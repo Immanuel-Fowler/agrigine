@@ -30,7 +30,7 @@ Accounts are a Supabase project; its URL and publishable key are in `lib/supabas
 
 ## The MCP server
 
-`worker/src/` is a stateless MCP server (JSON-RPC over HTTP at `/mcp`). Twelve tools: five on the public data, four that read a signed-in person's own account with a personal key from the Profile page, three that create reports and templates and share them with a key allowed to write.
+`worker/src/` is a stateless MCP server (JSON-RPC over HTTP at `/mcp`). Fourteen tools: five on the public data, five that read a signed-in person's own account with a personal key from the Profile page, four that create and change reports and templates and share them with a key allowed to write.
 
 ```bash
 claude mcp add --transport http agrigine https://agrigine-mcp.agrigine-mcp.workers.dev/mcp

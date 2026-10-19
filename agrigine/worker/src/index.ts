@@ -12,7 +12,7 @@ const INSTRUCTIONS = [
   'Use find_places to turn a county or city name into a FIPS code, get_county_season for one season, get_county_history for trends,',
   'get_daily_weather for day-by-day conditions, and rank_counties to compare a state\'s counties.',
   'my_farms, my_records, my_reports and my_templates read the connected person\'s own farms, field records, models, saved reports and templates when they connected with a personal key from their Profile page.',
-  'create_report, save_template and share_item make reports and templates in their account and share them with other accounts by email; they work only with a key the person marked as allowed to write.',
+  'create_report and save_report make and change reports in their account (get_report shows one in full), save_template keeps a block layout, and share_item shares reports, templates and views with other accounts by email; the write tools work only with a key the person marked as allowed to write.',
   'Say where numbers come from, and say when the data cannot answer a question rather than guessing.',
 ].join(' ');
 

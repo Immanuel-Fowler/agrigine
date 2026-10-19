@@ -386,6 +386,64 @@ export const TOOLS: Record<string, Tool> = {
     },
   },
 
+  get_report: {
+    description: 'One of the connected person\'s saved reports in full: its places, crop, years, and every block with its id and options, so you can change it with save_report. Needs a personal key.',
+    inputSchema: { type: 'object', properties: { spec_id: { type: 'string', description: 'The report\'s id from my_reports.' } }, required: ['spec_id'] },
+    account: true,
+    run: async (env, a, ctx) => {
+      const out = await account<{ report_id: string; updated_at: string; spec: unknown } | null>(env, ctx, 'mcp_report', { p_spec_id: String(a.spec_id) });
+      if (!out) throw new ToolError('No saved report has that id. my_reports lists them.');
+      return { ...out, open_at: `/reports?id=${String(a.spec_id)}` };
+    },
+  },
+
+  save_report: {
+    description: 'Saves changes to one of the connected person\'s existing reports: a new title, places, crop, years or focus season, blocks to add at the end, blocks to remove by id, or a whole new block list. Fields left out stay as they are. Use create_report for a new report. Needs a personal key allowed to write.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        spec_id: { type: 'string', description: 'The report\'s id from my_reports.' },
+        title: { type: 'string' }, author: { type: 'string' },
+        places: { type: 'array', items: { type: 'string' }, description: 'Replaces the places: county FIPS codes and/or state codes, up to 6.' },
+        crop: { type: 'string', enum: Object.keys(CROP_KEYS) },
+        from_year: { type: 'integer' }, to_year: { type: 'integer' }, focus_year: { type: 'integer' },
+        blocks: { ...BLOCKS_SCHEMA, description: 'Replaces every block. ' + BLOCKS_SCHEMA.description },
+        add_blocks: { ...BLOCKS_SCHEMA, description: 'Blocks to add at the end. ' + BLOCKS_SCHEMA.description },
+        remove_block_ids: { type: 'array', items: { type: 'string' }, description: 'Ids of blocks to remove (see get_report).' },
+      },
+      required: ['spec_id'],
+    },
+    account: true, writes: true,
+    run: async (env, a, ctx) => {
+      const cur = await account<{ report_id: string; spec: { scope: { places: string[]; crop: CropKey; from: number; to: number; year: number }; blocks: { id: string; type: string; options: unknown }[]; title: string; author: string; createdAt: string } & Record<string, unknown> } | null>(env, ctx, 'mcp_report', { p_spec_id: String(a.spec_id) });
+      if (!cur) throw new ToolError('No saved report has that id. my_reports lists them.');
+      const ix = await loadIndex(env), spec = { ...cur.spec }, scope = { ...spec.scope };
+      if (a.places != null) {
+        scope.places = (Array.isArray(a.places) ? a.places : []).map(String).slice(0, 6).map(p => {
+          const up = p.toUpperCase();
+          if (/^\d{5}$/.test(p)) { if (!ix.counties.some(c => c.f === p)) throw new ToolError(`FIPS ${p} is not in Agrigine.`); return `c:${p}`; }
+          if (STATES[up]) return `s:${up}`;
+          throw new ToolError(`"${p}" is neither a county FIPS code nor a state code.`);
+        });
+        if (!scope.places.length) throw new ToolError('Give at least one place.');
+      }
+      if (a.crop != null) { const k = CROP_KEYS[String(a.crop).toUpperCase()]; if (!k) throw new ToolError(`crop must be one of ${Object.keys(CROP_KEYS).join(', ')}.`); scope.crop = k; }
+      const years = ix.years;
+      if (a.from_year != null) scope.from = Number(a.from_year);
+      if (a.to_year != null) scope.to = Number(a.to_year);
+      if (a.focus_year != null) scope.year = Number(a.focus_year);
+      if (!years.includes(scope.from) || !years.includes(scope.to) || scope.from > scope.to) throw new ToolError(`Years must be ${years[0]} to ${years[years.length - 1]}, from before to.`);
+      scope.year = Math.min(scope.to, Math.max(scope.from, scope.year));
+      let blocks = a.blocks != null ? cleanBlocks(a.blocks) : [...spec.blocks];
+      if (Array.isArray(a.remove_block_ids)) { const drop = new Set(a.remove_block_ids.map(String)); blocks = blocks.filter(b => !drop.has(b.id)); }
+      if (a.add_blocks != null) blocks = [...blocks, ...cleanBlocks(a.add_blocks)];
+      if (!blocks.length) throw new ToolError('A report needs at least one block.');
+      const next = { ...spec, scope, blocks, title: a.title != null ? String(a.title).slice(0, 120) : spec.title, author: a.author != null ? String(a.author).slice(0, 80) : spec.author, updatedAt: new Date().toISOString() };
+      const out = await account<{ report_id: string; spec_id: string; title: string }>(env, ctx, 'mcp_save_report', { p_spec: next });
+      return { ...out, blocks: blocks.map(b => ({ id: b.id, type: b.type })), open_at: `/reports?id=${out.spec_id}` };
+    },
+  },
+
   save_template: {
     description: 'Saves a block layout as a report template in the connected person\'s account, private or public. Needs a personal key allowed to write.',
     inputSchema: {

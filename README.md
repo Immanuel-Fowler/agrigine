@@ -103,7 +103,7 @@ DSU-Hackathon/
 │   │   └── api/                      # small per-county and per-state files the MCP server reads
 │   ├── worker/                       # MCP server on Cloudflare Workers (own package.json)
 │   │   ├── src/index.ts              # MCP protocol: JSON-RPC over HTTP at /mcp
-│   │   ├── src/tools.ts              # the 12 tools: public data, account reads, account writes
+│   │   ├── src/tools.ts              # the 14 tools: public data, account reads, account writes
 │   │   ├── src/data.ts               # reads and caches the site's /data files
 │   │   └── wrangler.jsonc            # Worker name and the data URL
 │   ├── docs/                         # UI brief for AI, UI inventory, meteorology data plan
@@ -388,13 +388,13 @@ A Next.js app in `agrigine/`. The top bar switches between Explore, Report and P
 
 ### AI assistants (MCP)
 
-Agrigine is also usable from an AI assistant. The MCP server (`agrigine/worker/`) gives Claude Code, Claude Desktop or any MCP client twelve tools:
+Agrigine is also usable from an AI assistant. The MCP server (`agrigine/worker/`) gives Claude Code, Claude Desktop or any MCP client fourteen tools:
 
 | Tools | Needs | Use |
 |---|---|---|
 | `find_places`, `get_county_season`, `get_county_history`, `get_daily_weather`, `rank_counties` | nothing | Ask about any county, crop, season or date; rank a state's counties |
-| `my_farms`, `my_records`, `my_reports`, `my_templates` | a personal key | Your farms and models, field records, saved reports and templates |
-| `create_report`, `save_template`, `share_item` | a key allowed to write | Build a report in your account (opens in the report builder), save a template, share any of them with another account by email |
+| `my_farms`, `my_records`, `my_reports`, `get_report`, `my_templates` | a personal key | Your farms and models, field records, saved reports (one in full with `get_report`) and templates |
+| `create_report`, `save_report`, `save_template`, `share_item` | a key allowed to write | Build a report in your account (opens in the report builder), change a saved one (title, places, years, blocks), save a template, share any of them with another account by email |
 
 Set-up: Profile → *AI assistants* → *Create key* (tick "can create reports and templates, and share them" if you want the write tools) → run the command it shows, which is `claude mcp add --transport http agrigine <server URL> --header "Authorization: Bearer agk_…"`. Without a key the public tools still work. Keys are shown once and stored only as a hash; you can see when each was last used and revoke it. No key can delete anything, change farm records, or read another account. How it works inside is in [ARCHITECTURE.md](ARCHITECTURE.md) → *The MCP server*.
 

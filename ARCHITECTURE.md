@@ -95,7 +95,7 @@ There is no application server. "Backend" here means the data pipeline, the file
 |---|---|---|
 | **Data pipeline** | `pipeline/` (Python) | One puller per public source (Census, NOAA nClimGrid-Daily, Drought Monitor, NASS bulk file, Soil Data Access, RMA, Storm Events, NASA POWER, MODIS via ORNL), each writing one parquet table under `data/national/` and resumable; `derive.py` builds the season table; `build_app.py` writes the app's files. No account or key anywhere. |
 | **Static data** | `agrigine/public/data/` | `index.json` (counties, cities, states, file layouts); `geo.json`; `season/common.bin` and `season/<crop>.bin` (int16 `[field][county][year]`); `daily/<year>/<channel>.bin` (int16 `[county][day]`); `drought/<year>.bin`; `storms/<year>.json`; `county/<fips>.json` and `county/<fips>.daily.bin`; `api/` for the MCP server. |
-| **MCP server** | `agrigine/worker/` (TypeScript on Cloudflare Workers) | Lets AI assistants use Agrigine over the Model Context Protocol: twelve tools, five on the public data, four that read a person's own account with a personal key, three that create reports and templates and share them with a key allowed to write. Stateless JSON-RPC over HTTP. See *The MCP server* below. |
+| **MCP server** | `agrigine/worker/` (TypeScript on Cloudflare Workers) | Lets AI assistants use Agrigine over the Model Context Protocol: fourteen tools, five on the public data, five that read a person's own account with a personal key, four that create and change reports and templates and share them with a key allowed to write. Stateless JSON-RPC over HTTP. See *The MCP server* below. |
 | **Accounts** | Supabase (Postgres + Auth), client in `agrigine/lib/account.ts` and `lib/supabase.ts` | Tables `reports`, `report_shares`, `templates`, `views`, `item_shares`, `farm_records`, `farm_uploads`, `farms`, `farm_models`, `mcp_keys`. Row-level security limits every table to its owner (public templates are readable by all); sharing and the MCP account tools go through `SECURITY DEFINER` functions that look up accounts by email or a key's hash and enforce end dates. |
 
 ### Libraries
@@ -147,7 +147,9 @@ assistant ──POST /mcp (JSON-RPC)──▶ Worker (index.ts)
 | `my_records` | personal key | Their uploaded field records, optionally by county and crop |
 | `my_reports` | personal key | Their saved reports: title, scope, blocks |
 | `my_templates` | personal key | Templates they own, were shared, or that are public, with blocks |
+| `get_report` | personal key | One saved report in full: scope and every block with its id and options |
 | `create_report` | key allowed to write | A report in their account from places, crop, years and typed blocks (or a template); returns the link to open it |
+| `save_report` | key allowed to write | Changes to an existing report: title, places, crop, years, focus season; blocks added, removed by id, or replaced |
 | `save_template` | key allowed to write | A block layout saved as a template, private or public |
 | `share_item` | key allowed to write | Share a report, template or saved view with another account by email, with an end date (reports always end) |
 

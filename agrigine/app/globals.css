@@ -686,3 +686,46 @@ button.tl-date:hover, button.tl-date:focus-visible { border-bottom-color: var(--
 .lp-ftoggle { margin: 0; }
 .lp-fnow { font-weight: 800; color: var(--accent); font-size: 12.5px; padding-left: 22px; }
 .lp-farms ul li .lp-fp, .lp-farms ul li .lp-fs { padding-left: 22px; }
+
+/* ---------- Share dialog, used for reports, templates and views ---------- */
+.dlg-back { position: fixed; inset: 0; background: rgba(11, 21, 32, .45); display: grid; place-items: center; z-index: 60; padding: max(16px, env(safe-area-inset-left, 0px)); }
+.dlg { width: min(520px, 100%); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 60px rgba(11, 21, 32, .35); max-height: 90dvh; overflow: auto; }
+.dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dlg-head h2 { margin: 0; font-size: 18px; }
+.dlg-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.dlg-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; }
+.dlg-row .rb-field { min-width: 0; }
+.dlg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dlg-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.dlg-list li span small { display: block; color: var(--muted); }
+.dlg-link { display: flex; gap: 8px; align-items: center; }
+.dlg-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+@media (max-width: 600px) { .dlg-row { grid-template-columns: 1fr; } }
+
+/* ---------- Library page ---------- */
+.lib { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; box-sizing: border-box; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 22px; }
+.lib h1 { margin: 0; font: 800 clamp(30px, 5vw, 42px)/1 var(--f-display); }
+.lib .lede { margin: 0; color: var(--ink-2); max-width: 72ch; }
+.lib-tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--line); }
+.lib-tabs button { font: inherit; font-weight: 700; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 10px 14px; color: var(--muted); cursor: pointer; }
+.lib-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.lib-sec { display: flex; flex-direction: column; gap: 10px; }
+.lib-sec h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.lib-card { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.lib-card h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.lib-card p { margin: 0; font-size: 13px; color: var(--ink-2); }
+.lib-card .meta { font-size: 12px; color: var(--muted); }
+.lib-card .acts { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: auto; }
+.lib-card .acts .btn { padding: 5px 10px; font-size: 12.5px; }
+.lib-empty { color: var(--muted); font-size: 14px; }
+.lib-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.lib-form .rb-field { flex: 1; min-width: 200px; }
+.pill-pub { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft, rgba(94, 197, 126, .15)); border-radius: 999px; padding: 2px 8px; }
+
+/* Save view (Explore top bar) */
+.saveview { position: relative; }
+.seg-btn { font: inherit; font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.seg-btn[aria-expanded="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.saveview-pop { position: absolute; top: calc(100% + 8px); right: 0; width: min(340px, 90vw); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: 0 12px 40px rgba(11, 21, 32, .25); z-index: 50; }
+@media (max-width: 600px) { .seg-btn { padding: 6px 9px; } }

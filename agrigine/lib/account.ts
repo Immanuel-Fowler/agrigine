@@ -1,6 +1,7 @@
 // Everything stored in a person's account: saved reports, shares with other accounts, and their own farm records.
 // The database's row-level security enforces who sees what; these functions just ask for it.
-import type { ReportSpec } from './report/spec';
+import type { BlockSpec, ReportSpec } from './report/spec';
+import type { CropKey } from './types';
 import { supabase } from './supabase';
 
 const fail = (error: { message: string } | null) => { if (error) throw new Error(error.message); };
@@ -237,4 +238,99 @@ export async function createMcpKey(label: string): Promise<string> {
 
 export async function revokeMcpKey(id: string) {
   fail((await supabase().from('mcp_keys').delete().eq('id', id)).error);
+}
+
+// ---------- templates: a report's block layout, saved to reuse, share or publish ----------
+
+export interface Template { id: string; owner: string; name: string; blurb: string; crop: CropKey; blocks: BlockSpec[]; is_public: boolean; updated_at: string }
+export interface SharedTemplate { id: string; name: string; blurb: string; crop: CropKey; blocks: BlockSpec[]; from: string; expiresAt: string | null; updatedAt: string }
+export interface PublicTemplate { id: string; name: string; blurb: string; crop: CropKey; blocks: BlockSpec[]; author: string; updatedAt: string }
+
+export async function listMyTemplates(userId: string): Promise<Template[]> {
+  const { data, error } = await supabase().from('templates').select('id, owner, name, blurb, crop, blocks, is_public, updated_at').eq('owner', userId).order('updated_at', { ascending: false });
+  fail(error);
+  return (data ?? []) as Template[];
+}
+export async function saveTemplate(t: { name: string; blurb: string; crop: CropKey; blocks: BlockSpec[]; is_public?: boolean }): Promise<Template> {
+  const { data, error } = await supabase().from('templates').insert({ ...t, is_public: t.is_public ?? false }).select('id, owner, name, blurb, crop, blocks, is_public, updated_at').single();
+  fail(error);
+  return data as Template;
+}
+export async function setTemplatePublic(id: string, is_public: boolean) {
+  fail((await supabase().from('templates').update({ is_public }).eq('id', id)).error);
+}
+export async function deleteTemplate(id: string) {
+  fail((await supabase().from('templates').delete().eq('id', id)).error);
+}
+export async function templatesSharedWithMe(): Promise<SharedTemplate[]> {
+  const { data, error } = await supabase().rpc('templates_shared_with_me');
+  fail(error);
+  return ((data ?? []) as { id: string; name: string; blurb: string; crop: CropKey; blocks: BlockSpec[]; shared_by_email: string; expires_at: string | null; updated_at: string }[])
+    .map(r => ({ id: r.id, name: r.name, blurb: r.blurb, crop: r.crop, blocks: r.blocks, from: r.shared_by_email, expiresAt: r.expires_at, updatedAt: r.updated_at }));
+}
+export async function publicTemplates(): Promise<PublicTemplate[]> {
+  const { data, error } = await supabase().rpc('public_templates');
+  fail(error);
+  return ((data ?? []) as { id: string; name: string; blurb: string; crop: CropKey; blocks: BlockSpec[]; author: string; updated_at: string }[])
+    .map(r => ({ id: r.id, name: r.name, blurb: r.blurb, crop: r.crop, blocks: r.blocks, author: r.author, updatedAt: r.updated_at }));
+}
+/** A template by id, from any list the signed-in person can see. */
+export async function findTemplate(id: string, userId: string | null): Promise<{ name: string; crop: CropKey; blocks: BlockSpec[] } | null> {
+  const lists = await Promise.all([publicTemplates(), ...(userId ? [listMyTemplates(userId), templatesSharedWithMe()] : [])]);
+  return (lists.flat() as { id: string; name: string; crop: CropKey; blocks: BlockSpec[] }[]).find(t => t.id === id) ?? null;
+}
+
+// ---------- saved views: an Explore view (its URL parameters) with a name ----------
+
+export interface SavedView { id: string; name: string; search: string; updated_at: string }
+export interface SharedView { id: string; name: string; search: string; from: string; expiresAt: string | null; updatedAt: string }
+
+export async function listMyViews(userId: string): Promise<SavedView[]> {
+  const { data, error } = await supabase().from('views').select('id, name, search, updated_at').eq('owner', userId).order('updated_at', { ascending: false });
+  fail(error);
+  return (data ?? []) as SavedView[];
+}
+export async function saveView(name: string, search: string): Promise<SavedView> {
+  const { data, error } = await supabase().from('views').insert({ name: name.trim().slice(0, 80) || 'Untitled view', search: search.slice(0, 2000) }).select('id, name, search, updated_at').single();
+  fail(error);
+  return data as SavedView;
+}
+export async function renameView(id: string, name: string) {
+  fail((await supabase().from('views').update({ name: name.trim().slice(0, 80) || 'Untitled view' }).eq('id', id)).error);
+}
+export async function deleteView(id: string) {
+  fail((await supabase().from('views').delete().eq('id', id)).error);
+}
+export async function viewsSharedWithMe(): Promise<SharedView[]> {
+  const { data, error } = await supabase().rpc('views_shared_with_me');
+  fail(error);
+  return ((data ?? []) as { id: string; name: string; search: string; shared_by_email: string; expires_at: string | null; updated_at: string }[])
+    .map(r => ({ id: r.id, name: r.name, search: r.search, from: r.shared_by_email, expiresAt: r.expires_at, updatedAt: r.updated_at }));
+}
+
+// ---------- sharing any item with another account ----------
+
+export type ShareKind = 'report' | 'template' | 'view';
+export interface ItemShare { id: string; email: string; expiresAt: string | null }
+
+/** Shares an item by email. Reports always end (1-365 days); templates and views may have no end date (days = null). */
+export async function shareItem(kind: ShareKind, id: string, email: string, days: number | null): Promise<string | null> {
+  if (kind === 'report') return shareReport(id, email, days ?? 90);
+  const { data, error } = await supabase().rpc('share_item', { p_kind: kind, p_item: id, p_email: email, p_days: days });
+  fail(error);
+  return data as string | null;
+}
+export async function listItemShares(kind: ShareKind, id: string): Promise<ItemShare[]> {
+  if (kind === 'report') return (await listShares(id)).map(s => ({ ...s }));
+  const { data, error } = await supabase().rpc('item_share_list', { p_kind: kind, p_item: id });
+  fail(error);
+  return ((data ?? []) as { share_id: string; email: string; expires_at: string | null }[]).map(r => ({ id: r.share_id, email: r.email, expiresAt: r.expires_at }));
+}
+export async function endItemShare(kind: ShareKind, shareId: string) {
+  if (kind === 'report') return endShare(shareId);
+  fail((await supabase().from('item_shares').delete().eq('id', shareId)).error);
+}
+/** Stops something shared with me from appearing in my library. */
+export async function leaveShare(kind: Exclude<ShareKind, 'report'>, itemId: string, userId: string) {
+  fail((await supabase().from('item_shares').delete().eq('kind', kind).eq('item_id', itemId).eq('shared_with', userId)).error);
 }

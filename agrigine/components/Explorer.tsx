@@ -17,6 +17,7 @@ import { GlobeIcon, MapIcon, ResetIcon } from './icons';
 import LayersPanel from './LayersPanel';
 import LoadingShell from './LoadingShell';
 import ProfilePanel from './profile/ProfilePanel';
+import SaveView from './SaveView';
 import SearchBox from './SearchBox';
 import Timeline from './Timeline';
 import TopBar from './TopBar';
@@ -214,10 +215,13 @@ function ExplorerReady({ bundle, outlines }: { bundle: Bundle; outlines: Outline
           active="explore"
           search={<SearchBox />}
           controls={
-            <div className="seg" role="group" aria-label="Map style">
-              <button aria-pressed={s.mode === 'globe'} aria-label="Globe" onClick={() => setMode('globe')}><GlobeIcon /><span className="seg-label">Globe</span></button>
-              <button aria-pressed={s.mode === 'map'} aria-label="Map" onClick={() => setMode('map')}><MapIcon /><span className="seg-label">Map</span></button>
-            </div>
+            <>
+              <div className="seg" role="group" aria-label="Map style">
+                <button aria-pressed={s.mode === 'globe'} aria-label="Globe" onClick={() => setMode('globe')}><GlobeIcon /><span className="seg-label">Globe</span></button>
+                <button aria-pressed={s.mode === 'map'} aria-label="Map" onClick={() => setMode('map')}><MapIcon /><span className="seg-label">Map</span></button>
+              </div>
+              <SaveView />
+            </>
           }
         />
         <main className="views">

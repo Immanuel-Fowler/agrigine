@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { use, useEffect, useMemo, useRef, useState } from 'react';
-import { deleteReport, endShare, listMyReports, listShares, saveReport, shareReport, sharedWithMe, type AccountReport, type Share, type SharedReport } from '@/lib/account';
+import { deleteReport, findTemplate, listMyReports, listMyTemplates, publicTemplates, saveReport, saveTemplate, sharedWithMe, templatesSharedWithMe, type AccountReport, type PublicTemplate, type SharedReport, type SharedTemplate, type Template } from '@/lib/account';
+import ShareDialog from '../ShareDialog';
 import { CROPS, CROP_TITLE } from '@/lib/constants';
 import { loadBundle, loadCrop, useCrop } from '@/lib/data';
 import { LAST_OBSERVED_YEAR, isPredictedYear, loadDailyYear } from '@/lib/daily';
@@ -20,7 +21,6 @@ import { BLOCKS, blockCrop, dailyChannelOf, type ReportCtx } from './blocks';
 const ALL_YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, j) => FIRST_YEAR + j);
 const yearOption = (y: number) => (isPredictedYear(y) ? `${y} · predicted` : String(y));
 const defaultsOf = (t: BlockType) => BLOCKS[t].defaults();
-const SHARE_DAYS = [7, 30, 90];
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const stamp = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -70,10 +70,15 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
   const [acct, setAcct] = useState<{ uid: string; reports: AccountReport[]; shared: SharedReport[] } | null>(null);
   const [acctReload, setAcctReload] = useState(0);
   const [sharedFrom, setSharedFrom] = useState<{ from: string; expiresAt: string } | null>(null);
-  const [shareEmail, setShareEmail] = useState('');
-  const [shareDays, setShareDays] = useState(30);
-  const [shares, setShares] = useState<{ rowId: string; list: Share[] } | null>(null);
-  const [sharesReload, setSharesReload] = useState(0);
+  const [sharing, setSharing] = useState(false);
+  // Templates: the account's own, those shared with it, and public ones; ?tpl=<id> starts a report from one.
+  const [tpls, setTpls] = useState<{ uid: string | null; mine: Template[]; shared: SharedTemplate[]; pub: PublicTemplate[] } | null>(null);
+  const [tplReload, setTplReload] = useState(0);
+  const wantedTpl = params.get('tpl');
+  const tplHandled = useRef(false);
+  const [tplName, setTplName] = useState('');
+  const [tplBlurb, setTplBlurb] = useState('');
+  const [tplOpen, setTplOpen] = useState(false);
   // A ?id= link to a report kept in the account rather than this browser opens once the account list arrives.
   const [wantedId, setWantedId] = useState(() => (params.get('id') && !browserStore.list().some(r => r.id === params.get('id')) ? params.get('id') : null));
   useEffect(() => {
@@ -87,12 +92,14 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
   const account = acct && acct.uid === uid ? acct : null;
   const inAccount = account?.reports.find(r => r.spec.id === spec.id) ?? null;
   useEffect(() => {
-    if (!inAccount) return;
     let live = true;
-    listShares(inAccount.rowId).then(list => live && setShares({ rowId: inAccount.rowId, list })).catch(() => undefined);
+    Promise.all([uid ? listMyTemplates(uid) : [], uid ? templatesSharedWithMe() : [], publicTemplates()])
+      .then(([mine, shared, pub]) => live && setTpls({ uid, mine, shared, pub }))
+      .catch(e => live && setNote(`Couldn’t load templates: ${(e as Error).message}`));
     return () => { live = false; };
-  }, [inAccount?.rowId, sharesReload]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shareList = inAccount && shares?.rowId === inAccount.rowId ? shares.list : [];
+  }, [uid, tplReload]);
+  const templates = tpls && tpls.uid === uid ? tpls : null;
+
   if (wantedId && account) {
     setWantedId(null);
     const hit = account.reports.find(r => r.spec.id === wantedId);
@@ -198,20 +205,29 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
     await deleteReport(r.rowId).catch(e => setNote((e as Error).message));
     setAcctReload(n => n + 1);
   };
-  const share = async () => {
-    if (!inAccount || !shareEmail.trim()) return;
-    try {
-      const until = await shareReport(inAccount.rowId, shareEmail, shareDays);
-      setNote(`Shared with ${shareEmail.trim()} until ${shortDate(until)}.`);
-      setShareEmail('');
-      setSharesReload(n => n + 1);
-    } catch (e) {
-      setNote((e as Error).message);
-    }
+  /** A new report from a saved template's blocks, keeping this report's places and years. */
+  const startFromBlocks = (blocks: ReportSpec['blocks'], crop: CropKey, name: string) => {
+    if (!confirmDiscard()) return;
+    const fresh = newReport('blank', { places: spec.scope.places, crop, from: spec.scope.from, to: spec.scope.to, year: spec.scope.year }, defaultsOf);
+    setSpec({ ...fresh, title: name, blocks: blocks.map(b => ({ id: newId(), type: b.type, options: { ...defaultsOf(b.type), ...b.options } })) });
+    setDirty(false); setNote(null); setSharedFrom(null);
   };
-  const stopSharing = async (s: Share) => {
-    await endShare(s.id).catch(e => setNote((e as Error).message));
-    setSharesReload(n => n + 1);
+  // ?tpl=<id> opens a report from that template once the template lists have arrived.
+  useEffect(() => {
+    if (!wantedTpl || !templates || tplHandled.current) return;
+    tplHandled.current = true;
+    findTemplate(wantedTpl, uid).then(t => {
+      if (!t) { setNote('That template is not shared with you, or no longer exists.'); return; }
+      startFromBlocks(t.blocks, t.crop, t.name);
+    }).catch(e => setNote((e as Error).message));
+  }, [wantedTpl, templates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveAsTemplate = async () => {
+    if (!uid) return;
+    try {
+      await saveTemplate({ name: tplName.trim() || spec.title || 'My template', blurb: tplBlurb.trim(), crop: spec.scope.crop, blocks: spec.blocks.map(b => ({ id: b.id, type: b.type, options: b.options })) });
+      setNote(`Saved “${tplName.trim() || spec.title}” as a template. Share it or make it public in your Library.`);
+      setTplName(''); setTplBlurb(''); setTplOpen(false); setTplReload(n => n + 1);
+    } catch (e) { setNote((e as Error).message); }
   };
 
   const places = useMemo(() => resolvePlaces(spec.scope.places, bundle, byFips), [spec.scope.places, bundle, byFips]);
@@ -276,6 +292,23 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
               </button>
             ))}
           </div>
+          {templates && (templates.mine.length + templates.shared.length + templates.pub.length) > 0 && (
+            <>
+              <h3>Templates</h3>
+              <ul className="rb-saved">
+                {templates.mine.map(t => (
+                  <li key={t.id}><button type="button" className="rb-open" onClick={() => startFromBlocks(t.blocks, t.crop, t.name)}><b>{t.name}</b><span>Yours · {t.blocks.length} blocks{t.is_public ? ' · public' : ''}</span></button></li>
+                ))}
+                {templates.shared.map(t => (
+                  <li key={t.id}><button type="button" className="rb-open" onClick={() => startFromBlocks(t.blocks, t.crop, t.name)}><b>{t.name}</b><span>From {t.from} · {t.blocks.length} blocks</span></button></li>
+                ))}
+                {templates.pub.filter(t => !templates.mine.some(m => m.id === t.id)).map(t => (
+                  <li key={t.id}><button type="button" className="rb-open" onClick={() => startFromBlocks(t.blocks, t.crop, t.name)}><b>{t.name}</b><span>Public · by {t.author} · {t.blocks.length} blocks</span></button></li>
+                ))}
+              </ul>
+              <p className="hint">Manage templates in your <Link href="/library#templates">Library</Link>.</p>
+            </>
+          )}
           {account && account.reports.length > 0 && (
             <>
               <h3>In your account</h3>
@@ -322,6 +355,16 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
           <h2>Report</h2>
           <label className="rb-field"><span>Title</span><input value={spec.title} maxLength={120} onChange={e => edit(s => ({ ...s, title: e.target.value }))} /></label>
           <label className="rb-field"><span>Prepared by</span><input value={spec.author} maxLength={80} placeholder="Your name or farm" onChange={e => edit(s => ({ ...s, author: e.target.value }))} /></label>
+          {uid ? (
+            !tplOpen ? <button type="button" className="btn" disabled={!spec.blocks.length} onClick={() => { setTplName(spec.title); setTplOpen(true); }}>Save as template</button> : (
+              <div className="acct-form">
+                <label className="rb-field"><span>Template name</span><input value={tplName} maxLength={80} onChange={e => setTplName(e.target.value)} /></label>
+                <label className="rb-field"><span>What it is for (optional)</span><input value={tplBlurb} maxLength={300} placeholder="e.g. Drought report card for a county program" onChange={e => setTplBlurb(e.target.value)} /></label>
+                <p className="hint">Keeps the blocks and their settings, not the places or years. You can share it or make it public from your Library.</p>
+                <div className="acct-actions"><button type="button" className="btn primary" onClick={saveAsTemplate}>Save template</button><button type="button" className="btn" onClick={() => setTplOpen(false)}>Cancel</button></div>
+              </div>
+            )
+          ) : <p className="hint"><Link href="/account?next=/reports">Sign in</Link> to save this layout as a template.</p>}
         </section>
 
         <section className="rb-sec">
@@ -329,27 +372,11 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
           {!uid ? (
             <p className="hint"><Link href="/account?next=/reports">Sign in</Link> to share reports with other Agrigine accounts.</p>
           ) : !inAccount ? (
-            <p className="hint">Save this report to your account, then share it with other accounts here.</p>
+            <p className="hint">Save this report to your account, then share it with other accounts.</p>
           ) : (
             <>
-              <div className="rb-share">
-                <label className="rb-field"><span>Their email</span><input type="email" value={shareEmail} placeholder="name@example.com" onChange={e => setShareEmail(e.target.value)} /></label>
-                <label className="rb-field"><span>For</span>
-                  <select value={shareDays} onChange={e => setShareDays(Number(e.target.value))}>{SHARE_DAYS.map(d => <option key={d} value={d}>{d} days</option>)}</select>
-                </label>
-                <button type="button" className="btn" disabled={!shareEmail.trim()} onClick={share}>Share</button>
-              </div>
-              {shareList.length > 0 && (
-                <ul className="rb-saved">
-                  {shareList.map(s => (
-                    <li key={s.id}>
-                      <span className="rb-open static"><b>{s.email}</b><span>{new Date(s.expiresAt) > new Date() ? `Until ${shortDate(s.expiresAt)}` : 'Expired'}</span></span>
-                      <button type="button" className="rb-x" onClick={() => stopSharing(s)} aria-label={`Stop sharing with ${s.email}`}>×</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="hint">They can open and copy the last saved version until the share ends. Your saved settings stay in your account.</p>
+              <button type="button" className="btn" onClick={() => setSharing(true)}>Share with an account…</button>
+              <p className="hint">They can open and copy the last saved version until the share ends. Everything you share is listed in your <Link href="/library">Library</Link>.</p>
             </>
           )}
         </section>
@@ -477,6 +504,7 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
           </footer>
         </article>
       </main>
+      {sharing && inAccount && <ShareDialog kind="report" id={inAccount.rowId} name={spec.title || 'Untitled report'} onClose={() => setSharing(false)} />}
     </div>
   );
 }

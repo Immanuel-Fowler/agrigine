@@ -135,7 +135,7 @@ def drought_daily() -> tuple[np.ndarray, np.ndarray]:
     dsci_w = d.pivot_table(index='map_date', columns='fips', values='dsci').reindex(columns=list(pos))
     d2_w = d.assign(d2=(d[['D2', 'D3', 'D4']].sum(axis=1) > 1).astype(float)).pivot_table(index='map_date', columns='fips', values='d2').reindex(columns=list(pos))
     # The map in effect on each day is the latest map dated on or before it.
-    wi = np.searchsorted(np.array(weeks), D.DATES.to_numpy(), side='right') - 1
+    wi = np.searchsorted(pd.to_datetime(pd.Index(weeks)).to_numpy().astype('datetime64[ns]'), D.DATES.to_numpy().astype('datetime64[ns]'), side='right') - 1
     dsci = np.where(wi[:, None] >= 0, dsci_w.to_numpy(np.float32)[np.maximum(wi, 0)], np.nan).astype(np.float32)
     d2 = np.where(wi[:, None] >= 0, d2_w.to_numpy(np.float32)[np.maximum(wi, 0)], np.nan).astype(np.float32)
     np.save(p1, dsci); np.save(p2, d2)
@@ -208,3 +208,43 @@ def cube_rows(cube: np.ndarray, seasons: list[int], days: np.ndarray) -> tuple[p
     sel = {f: cube[j][np.ix_(seasons, days)].astype(np.float32).reshape(-1) for j, f in enumerate(CUBE_FEATURES)}
     s_idx, d_idx, c_idx = np.meshgrid(seasons, days, np.arange(n_c), indexing='ij')
     return pd.DataFrame(sel), s_idx.reshape(-1), d_idx.reshape(-1), c_idx.reshape(-1)
+
+
+# ---------- Delta: the drought state of every county on every day ----------
+DROUGHT_FEATURES = ['dsci_now', 'd2_now', 'dsci_chg28', 'rain30_anom', 'wb30', 'wb30_anom', 'soil_now', 'soil_anom', 'tmax30_anom', 'vpd30']
+
+
+def drought_cube() -> np.ndarray:
+    """[feature][day][county] float16 of DROUGHT_FEATURES for every day 2000–2025: the drought map in effect, its 28-day
+    change, and the 30-day rain, water balance, soil moisture, high temperature and air dryness with their departures
+    from the calendar-day normal. Cached as drought_cube.npy (≈ 600 MB)."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    p = CACHE / 'drought_cube.npy'
+    if p.exists():
+        return np.load(p, mmap_mode='r')
+    tmax, rain, vpd, et0, soilm = D.daily('tmax_c'), D.daily('pcpn_mm'), D.daily('vpd_kpa'), D.daily('et0_mm'), D.daily('soil_wetness_pct')
+    dsci, d2 = drought_daily(); sl = slots()
+    rain30 = pd.DataFrame(np.asarray(rain)).rolling(30, min_periods=30).sum().to_numpy(np.float32)
+    tmax30 = pd.DataFrame(np.asarray(tmax)).rolling(30, min_periods=30).mean().to_numpy(np.float32)
+    wb30 = (rain30 - pd.DataFrame(np.asarray(et0)).rolling(30, min_periods=30).sum().to_numpy(np.float32)).astype(np.float32)
+    vpd30 = pd.DataFrame(np.asarray(vpd)).rolling(30, min_periods=30).mean().to_numpy(np.float32)
+    N = {name: normal_of(arr) for name, arr in (('tmax30', tmax30), ('rain30', rain30), ('wb30', wb30), ('soil', np.asarray(soilm)))}
+    ds = np.asarray(dsci); chg = np.full_like(ds, np.nan); chg[28:] = ds[28:] - ds[:-28]
+    cube = np.stack([ds, np.asarray(d2), chg, rain30 - N['rain30'][sl], wb30, wb30 - N['wb30'][sl], np.asarray(soilm), np.asarray(soilm) - N['soil'][sl],
+                     tmax30 - N['tmax30'][sl], vpd30]).astype(np.float16)
+    np.save(p, cube)
+    return np.load(p, mmap_mode='r')
+
+
+def drought_labels(horizon_days: int) -> np.ndarray:
+    """[day][county] 1 if any Drought Monitor map in the next `horizon_days` days (from tomorrow) shows D2+ on > 1% of the
+    county, 0 if none, NaN where the window runs past the record. Cached."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    p = CACHE / f'drought_label_{horizon_days}.npy'
+    if p.exists():
+        return np.load(p, mmap_mode='r')
+    _, d2 = drought_daily()
+    fwd = pd.DataFrame(np.asarray(d2)).rolling(horizon_days, min_periods=1).max().shift(-horizon_days).to_numpy(np.float32)
+    fwd[len(fwd) - horizon_days:] = np.nan
+    np.save(p, fwd)
+    return np.load(p, mmap_mode='r')

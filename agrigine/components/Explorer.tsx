@@ -58,9 +58,9 @@ function ExplorerReady({ bundle, outlines }: { bundle: Bundle; outlines: Outline
   useEffect(() => { const ix = dataIndex(); if (ix) loadDroughtYear(yearOf(s.day), order, ix.weekYears); if (s.metric === 'dStorms7') loadStormYear(yearOf(s.day)); }, [s.day, s.metric, order]);
   const [stormTick, setStormTick] = useState(0);
   useEffect(() => onStormYears(() => setStormTick(n => n + 1)), []);
-  const predict = usePredict();
+  const predict = usePredict(yearOf(s.day));
   const t = useMemo(() => dayContext(s.day, order, daily.data, daily.normals, predict),
-    [s.day, order, daily.data, daily.normals, daily.version, predict.index, dataVersion, stormTick]); // eslint-disable-line react-hooks/exhaustive-deps
+    [s.day, order, daily.data, daily.normals, daily.version, predict.index, predict.year, dataVersion, stormTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const myFarms = useMyFarms();
   const farmFips = useMemo(() => new Set(myFarms?.farms.map(f => f.fips) ?? []), [myFarms]);
   const style = useMemo(

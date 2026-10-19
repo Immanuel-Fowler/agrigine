@@ -17,6 +17,7 @@ One bundle cannot hold 3,100 counties, so the data is split by what a screen nee
   county/<fips>.daily.bin    int16 [channel][day 2000-01-01..2025-12-31]: all channels for one county (profiles)
 
   predict/index.json         the model cards and the serving table (with --with-predictions)
+  predict/<year>.bin         int16 [channel][county][day of year]: the day-by-day prediction channels (drought chance)
 
 Scales and field orders are written into index.json so the app never hard-codes them.
 Run after pipeline/derive.py: python3 pipeline/build_app.py [--with-predictions]
@@ -302,7 +303,13 @@ def main():
     (APP / 'index.json').write_text(json.dumps(index, separators=(',', ':')))
     if WITH_PREDICTIONS:
         (APP / 'predict').mkdir(exist_ok=True)
-        (APP / 'predict' / 'index.json').write_text(json.dumps(O.predict_index(), separators=(',', ':')))
+        # Day-by-day prediction channels (drought chance), one int16 file per year like the daily weather.
+        dp = O.daily_predictions()
+        if dp:
+            for y, arr in dp['years'].items():
+                arr.tofile(APP / 'predict' / f'{y}.bin')
+            log(f"  predict/<year>.bin: {', '.join(dp['layout']['channels'])}, {len(dp['years'])} years")
+        (APP / 'predict' / 'index.json').write_text(json.dumps(O.predict_index_with_daily(dp['layout'] if dp else None), separators=(',', ':')))
 
     # ---------- api/: small JSON files for the MCP Worker (10 ms of CPU per request: it cannot parse the big files) ----------
     log('api files')

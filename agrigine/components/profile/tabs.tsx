@@ -12,7 +12,7 @@ import { METRICS } from '@/lib/metrics';
 import { STORM_TYPES, eventDate, magnitude, money, seasonDays, seasonEvents, stormSeason } from '@/lib/storms';
 import { LAST_OBSERVED_YEAR, dayValue, droughtOn, formatDay, isPredictedDay, isPredictedYear, normalValue, seasonProgress, seasonToDate, seasonYearOf } from '@/lib/daily';
 import { savedModelValue } from '@/lib/farmmodel';
-import { TARGET_CROP, expectedYield, planting, scoreOf } from '@/lib/predict';
+import { TARGET_CROP, expectedYield, planting, predicted, scoreOf } from '@/lib/predict';
 import { LOSS_COLOR, LOSS_LABEL, insuranceSeason, mainCause } from '@/lib/insurance';
 import type { County, CropKey, CropSeries } from '@/lib/types';
 import { CropSpark, DailyYear, DroughtSeasonKey, MonthlyHigh, MonthlyRain, PeerStrip, WeeklyDrought, YearBars, severeColor } from '../charts';
@@ -78,6 +78,7 @@ function ThisDay({ c, k }: { c: County; k: CropKey }) {
   const wb = dayValue(t, 'wb30', c), wbNormal = normalValue(t, 'wb30', c);
   const future = isPredictedDay(s.day);
   const ey = expectedYield(t, k, c, seasonDays), season = seasonYearOf(s.day, k), plant = planting(c, season);
+  const p4 = predicted(t, 'drought_4w', c), p8 = predicted(t, 'drought_8w', c), drought4 = scoreOf(t.p?.index, 'Delta Beta', 'all days', '4w');
   // How the yield trend tested for this crop at this horizon (Alpha Beta), from the model cards.
   const trendScore = ey ? scoreOf(t.p?.index, 'Alpha Beta', TARGET_CROP[k], ey.season - LAST_OBSERVED_YEAR) : null;
   // The farmer's saved models switched on in My farms, for farms in this county
@@ -96,8 +97,17 @@ function ThisDay({ c, k }: { c: County; k: CropKey }) {
     <div className="blk">
       <h4>{formatDay(s.day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{future && <span className="pred-chip">Predicted</span>}</h4>
       <p className="cap">{CROP_TITLE[k]}: {seasonProgress(s.day, k).label.toLowerCase()}</p>
-      {future && <p className="cap">Every value for this date is predicted from data through Dec 31, 2025: the normal for the date, starting from the Dec 31 conditions where those last (soil moisture, water balance, drought).</p>}
-      {!t.data ? <p className="hint">Loading daily weather…</p> : (
+      {future && <p className="cap">Past the records, so the weather for this date is the county&apos;s normal for the date (2000–2025); the season&apos;s expected yield, acres, temperature, rain and freeze dates are the models&apos; predictions below. Day-by-day drought and soil-moisture forecasts for 2026–2028 are the next step of the model plan.</p>}
+      {future ? (
+        <dl className="facts">
+          <Fact term="Typical high for this date" value={hiNormal == null ? '—' : `${num(hiNormal, 1)} °C`} sub="The 2000–2025 average daily high for this date" />
+          <Fact term="Typical rain, last 30 days" value={r30Normal == null ? '—' : `${num(r30Normal)} mm`} sub="The 2000–2025 average 30-day total ending on this date" />
+          <Fact term="Typical root-zone soil moisture" value={soilNormal == null ? '—' : `${num(soilNormal)}% wet`} />
+          <Fact term="Typical water balance, last 30 days" value={wbNormal == null ? '—' : `${signed(wbNormal)} mm`} sub="Rain minus crop water demand" />
+          <Fact term="Typical air dryness (VPD)" value={vpd == null ? '—' : `${num(vpd, 2)} kPa`} />
+          <Fact term="Storms, a week like this" value={storms == null ? '—' : num(storms, 1)} sub="Average reports for these dates, 2000–2025" />
+        </dl>
+      ) : !t.data ? <p className="hint">Loading daily weather…</p> : (
         <dl className="facts">
           <Fact term="High and low" value={hi == null ? '—' : `${num(hi, 1)} / ${lo == null ? '—' : num(lo, 1)} °C`}
             sub={hi != null && hiNormal != null ? `The high is ${signed(hi - hiNormal, 1)} °C from normal for this date` : undefined} />
@@ -123,7 +133,9 @@ function ThisDay({ c, k }: { c: County; k: CropKey }) {
             value={!ey ? '—' : `${num(ey.bu!, 1)} ${YIELD_UNIT[k]}${ey.lo != null && ey.hi != null ? ` (${num(ey.lo)}–${num(ey.hi)})` : ''}`} sub={yieldNote} />
           <Fact term="Safe planting date" value={!plant ? '—' : dayOfYear(plant.safe)}
             sub={plant ? `After the county's 9-in-10 last spring freeze${plant.frostFree != null ? `; ${num(plant.frostFree)} frost-free days to the 1-in-10 first fall freeze` : ''}` : season > LAST_OBSERVED_YEAR ? 'No freeze record for this county' : 'Shown for predicted seasons; the freeze dates of recorded years are in the Weather tab'} />
-          <Fact term="Chance of severe drought" value="—" sub="Not predicted yet: the drought model is the next step of the model plan (models/PLAN.md)." />
+          <Fact term="Chance of severe drought" value={p4 == null ? '—' : `${num(p4)}% within 4 weeks · ${p8 == null ? '—' : num(p8)}% within 8`}
+            sub={p4 == null ? (t.p?.index?.daily ? 'Loading…' : 'Not predicted yet: the drought model is the next step of the model plan (models/PLAN.md).')
+              : `D2 or worse on the Drought Monitor${future ? ', fading from the Dec 31, 2025 outlook toward the county\'s usual rate' : ', as predicted on this date by a model that never saw this year'}.${drought4?.skill != null ? ` Tested 2016–2025: ${Math.round(drought4.skill * 100)}% better than the county's usual rate.` : ''}`} />
           {farmRows.map(r => <Fact key={r.id} term={r.term} value={r.value} sub={r.sub} />)}
         </dl>
       )}

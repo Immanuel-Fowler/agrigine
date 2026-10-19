@@ -5,7 +5,7 @@
 // prediction channels (drought chance, the in-season yield nowcast, frost risk by date) come back with the later
 // steps of models/PLAN.md and read null until then.
 import { useEffect, useState } from 'react';
-import { FIRST_YEAR, LAST_OBSERVED_YEAR, seasonYearOf, type DayContext } from './daily';
+import { FIRST_YEAR, LAST_OBSERVED_YEAR, LAST_YEAR, seasonYearOf, type DayContext } from './daily';
 import type { County, CropKey } from './types';
 
 export interface ModelTarget {
@@ -17,8 +17,12 @@ export interface ModelCard {
   code: string; id: string; name: string; family: string; kind: string; algorithm: string;
   target: string; horizon: string; baseline: string; test: string; run: string | null; targets: ModelTarget[];
 }
-export interface PredictIndex { years: number[]; observedThrough: number; builtAt: string; models: ModelCard[] }
-export interface PredictData { index: PredictIndex | null; missing: boolean }
+export interface PredictIndex {
+  years: number[]; observedThrough: number; builtAt: string; models: ModelCard[];
+  /** The day-by-day prediction channels in predict/<year>.bin ([channel][county][day of year] int16), when a daily model has run. */
+  daily?: { channels: string[]; scale: number; missing: number; unit: string };
+}
+export interface PredictData { index: PredictIndex | null; missing: boolean; year: Int16Array | null }
 
 /** The crop's name in the model cards' target column. */
 export const TARGET_CROP: Record<CropKey, string> = { C: 'corn', S: 'soybeans', W: 'wheat', G: 'sorghum', T: 'cotton', R: 'rice' };
@@ -26,6 +30,19 @@ export const TARGET_CROP: Record<CropKey, string> = { C: 'corn', S: 'soybeans', 
 let index: PredictIndex | null = null;
 let missing = false;
 let shared: Promise<void> | null = null;
+const years = new Map<number, Int16Array>();
+const pending = new Map<number, Promise<void>>();
+
+function loadYear(year: number) {
+  if (!index?.daily || year < FIRST_YEAR || year > LAST_YEAR || years.has(year)) return Promise.resolve();
+  if (!pending.has(year)) {
+    pending.set(year, fetch(`/data/predict/${year}.bin`)
+      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+      .then(b => { years.set(year, new Int16Array(b)); })
+      .catch(() => { pending.delete(year); }));
+  }
+  return pending.get(year)!;
+}
 
 function loadShared() {
   shared ??= fetch('/data/predict/index.json')
@@ -35,15 +52,16 @@ function loadShared() {
   return shared;
 }
 
-/** The model cards (null while they load; `missing` when this build has no predictions). */
-export function usePredict(): PredictData {
+/** The model cards (null while they load; `missing` when this build has no predictions), and the year's daily prediction file. */
+export function usePredict(year?: number): PredictData {
   const [, rerender] = useState(0);
   useEffect(() => {
     let live = true;
-    loadShared().then(() => live && rerender(n => n + 1));
+    const bump = () => live && rerender(n => n + 1);
+    loadShared().then(bump).then(() => { if (year != null) { loadYear(year).then(bump); loadYear(year + 1); } });
     return () => { live = false; };
-  }, []);
-  return { index, missing };
+  }, [year]);
+  return { index, missing, year: year == null ? null : years.get(year) ?? null };
 }
 
 export const modelCard = (ix: PredictIndex | null | undefined, code: string) => ix?.models.find(m => m.code === code) ?? null;
@@ -53,10 +71,14 @@ export function scoreOf(ix: PredictIndex | null | undefined, code: string, targe
   return modelCard(ix, code)?.targets.find(x => x.t === target && x.h === String(h)) ?? null;
 }
 
-/** Day-by-day prediction channels (drought_4w, drought_8w, yield_<crop>): not published yet, so null. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+/** A county's value for a day-by-day prediction channel (drought_4w, drought_8w) on the context's day, in the channel's unit (%). */
 export function predicted(t: DayContext | undefined, channel: string, c: County): number | null {
-  return null;
+  const p = t?.p, d = p?.index?.daily, ci = t?.order.get(c.f);
+  if (!t || !p?.year || !d || ci == null) return null;
+  const ch = d.channels.indexOf(channel);
+  if (ch < 0) return null;
+  const v = p.year[(ch * t.counties + ci) * t.days + t.index];
+  return v === undefined || v === d.missing ? null : v / d.scale;
 }
 
 export interface ExpectedYield {

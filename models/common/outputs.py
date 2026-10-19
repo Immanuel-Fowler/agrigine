@@ -19,6 +19,8 @@ from . import data as D
 FUTURE_YEARS = [D.LAST_YEAR + 1, D.LAST_YEAR + 2, D.LAST_YEAR + 3]
 # NASS production units per yield unit: corn, soybeans, wheat, sorghum in bushels; cotton 480-lb bales; rice cwt (100 lb).
 PRODUCTION_PER_YIELD = {'corn': 1, 'soybeans': 1, 'wheat': 1, 'sorghum': 1, 'cotton': 1 / 480, 'rice': 1 / 100}
+DAILY_CHANNELS = {'drought_4w': ('delta_beta', '4w'), 'drought_8w': ('delta_beta', '8w')}   # channel → (model folder, horizon)
+DAILY_SCALE = 10   # a probability p is stored as round(p × 100 × 10): percent with one decimal
 TYPICAL_CROP = ['max_drought_severity', 'weeks_in_d2_plus', 'mean_dsci', 'flowering_heat_days', 'longest_dry_spell_days', 'heavy_rain_days']
 
 
@@ -109,3 +111,33 @@ def predict_index() -> dict:
         models.append({'code': c['code'], 'id': c['working_id'], 'name': c['name'], 'family': c['family'], 'kind': c['kind'], 'algorithm': c['algorithm'],
                        'target': c['target'], 'horizon': c['horizon'], 'baseline': c['baseline'], 'test': c['test'], 'run': c.get('run_at'), 'targets': targets})
     return {'years': FUTURE_YEARS, 'observedThrough': D.LAST_YEAR, 'builtAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'models': models}
+
+
+def predict_index_with_daily(daily_layout: dict | None) -> dict:
+    ix = predict_index()
+    if daily_layout:
+        ix['daily'] = daily_layout
+    return ix
+
+
+def daily_predictions() -> dict | None:
+    """The day-by-day prediction channels as {year: int16 [channel][county][day of year]} for 2000–2028, plus the layout
+    for predict/index.json, or None when no daily model has run. 2000–2025 are each year's leave-one-year-out prediction;
+    2026–2028 the fade."""
+    import numpy as np
+    chans = [c for c, (slug, h) in DAILY_CHANNELS.items() if (D.OUT / slug / f'daily_{h}.npy').exists()]
+    if not chans:
+        return None
+    MISSING = -32768
+    years = {}
+    rec = {c: np.load(D.OUT / DAILY_CHANNELS[c][0] / f'daily_{DAILY_CHANNELS[c][1]}.npy', mmap_mode='r') for c in chans}
+    fut = {c: np.load(D.OUT / DAILY_CHANNELS[c][0] / f'future_{DAILY_CHANNELS[c][1]}.npy', mmap_mode='r') for c in chans}
+    rec_years = D.DATES.year.to_numpy()
+    fut_dates = pd.date_range(f'{D.LAST_YEAR + 1}-01-01', f'{D.LAST_YEAR + 3}-12-31'); fut_years = fut_dates.year.to_numpy()
+    def pack(a):
+        v = np.asarray(a, np.float32) * 100 * DAILY_SCALE
+        return np.where(np.isfinite(v), np.clip(np.round(v), 0, 32767), MISSING).astype('<i2')
+    for y in D.YEARS + FUTURE_YEARS:
+        src, mask = (rec, rec_years == y) if y <= D.LAST_YEAR else (fut, fut_years == y)
+        years[y] = np.stack([pack(src[c][mask].T) for c in chans])     # [channel][county][day]
+    return {'years': years, 'layout': {'channels': chans, 'scale': DAILY_SCALE, 'missing': MISSING, 'unit': '%'}}

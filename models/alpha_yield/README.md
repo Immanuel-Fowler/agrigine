@@ -5,7 +5,7 @@ Yield is a trend plus weather. The trend is predictable years out; the weather p
 | Model | Working id | Name | Algorithm | Status |
 |---|---|---|---|---|
 | Alpha Alpha | experimental | All of crop yield in one model | Multi-task neural network: a sequence encoder over daily weather plus a learned county embedding, with one output head per task | planned |
-| Alpha Beta | Y1 | Yield trend, 1–3 seasons ahead | Robust linear regression (Huber) on year, with empirical-Bayes shrinkage of each county's slope toward its state | planned |
+| Alpha Beta | Y1 | Yield trend, 1–3 seasons ahead | Plain OLS trailing trend (Huber + state shrinkage tested, did not win) | **serving** (mean for sorghum) |
 | Alpha Gamma | Y2 | Yield range | Quantile gradient-boosted trees (q10, q90) | planned |
 | Alpha Delta | Y3 | In-season yield nowcast | Gradient-boosted trees with absolute-error loss and monotone constraints | planned |
 | Alpha Epsilon | Y4 | Crop-loss warning | Gradient-boosted tree classifier with isotonic probability calibration | planned |
@@ -14,4 +14,15 @@ The plan for each is in [`../PLAN.md`](../PLAN.md) § 4. Each model folder holds
 
 ## Re-measured statistics (national data)
 
-To be filled when the family is started: the numbers the spec cites for the four-state data, measured again on all 3,109 counties, and whether each design still holds.
+The spec's justifying numbers, measured again on every county (reported seasons only; the detrended residual is the surprise against the trailing trend known the year before):
+
+| crop     |   counties |   under_10_seasons |   lag1_detrended |   trend_r2_median |   slope_per_decade_median | unit   |   n_seasons |
+|:---------|-----------:|-------------------:|-----------------:|------------------:|--------------------------:|:-------|------------:|
+| corn     |       2321 |                445 |            0.025 |             0.369 |                      21.3 | bu/ac  |       24413 |
+| soybeans |       1923 |                338 |            0.089 |             0.369 |                       6.3 | bu/ac  |       21724 |
+| wheat    |       2104 |                671 |            0.055 |             0.189 |                       6.1 | bu/ac  |       14274 |
+| sorghum  |        802 |                467 |            0.171 |             0.077 |                       5.6 | bu/ac  |        2353 |
+| cotton   |        580 |                197 |            0.028 |             0.266 |                     119.6 | lb/ac  |        5007 |
+| rice     |        112 |                 27 |            0.104 |             0.543 |                     563.8 | lb/ac  |         994 |
+
+What they say: once the trend is out, next season is essentially uncorrelated with this one for every crop (lag-1 ≤ 0.17; sorghum highest), so the years-ahead forecast is the trend and nothing more. The trend explains a third of within-county variance for corn, soybeans and rice and much less for sorghum (0.08), which is why the trend loses to the mean there. Thin counties (under 10 seasons) are a fifth of corn counties and over half of sorghum's, which is where any shrinkage would have to earn its keep; so far it has not.

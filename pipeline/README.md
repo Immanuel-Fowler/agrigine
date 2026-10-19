@@ -30,3 +30,17 @@ Yields are NASS `reported` only; `status` is `reported`, `suppressed` ((D) withh
 - Weather is nClimGrid-Daily (5 km grid averaged over the county), not ACIS station interpolation; values differ slightly.
 - MODIS is a centroid sample, not a full-county mean; large western counties are least representative.
 - Soil is aggregated over county overlaps (`laoverlap`), so a county split across survey areas combines them; the starter's numbers differ by a few percent.
+
+## Running the MODIS pull on another machine
+
+The MODIS pull is the slow one (~186,000 small requests to NASA's ORNL API; the server's rate, not the computer, sets the pace: about 4 days with 24 workers). `pipeline/remote_modis.sh` runs it on any Linux box you can ssh into and brings the results back:
+
+```bash
+pipeline/remote_modis.sh push   user@host        # the puller, the county list, and what is already pulled
+pipeline/remote_modis.sh start  user@host ~/agrigine-modis 24   # detached; survives logging out
+pipeline/remote_modis.sh status user@host        # the progress line, running or not
+pipeline/remote_modis.sh fetch  user@host        # copy the pulled counties (and the parquet when done) back here
+pipeline/remote_modis.sh stop   user@host
+```
+
+Progress is per county file, so `fetch` works mid-run and both machines can even take turns. Once everything is back, `python3 pipeline/modis.py` here finishes any stragglers and writes `data/national/modis/modis_county.parquet`; then `python3 pipeline/build_app.py --with-predictions`.

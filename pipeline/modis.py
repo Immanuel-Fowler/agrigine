@@ -8,6 +8,8 @@ Writes data/national/modis/modis_16day.parquet (fips, date, ndvi, evi) and modis
 ndvi_max, evi_mean, evi_max, peak_ndvi_doy).
 """
 import json
+import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -44,13 +46,38 @@ def county(fips, lon, lat, batches):
                 rec[name] = [(s['modis_date'], s['data']) for s in r['subset']]
             done[key] = rec; changed = True
             path.write_text(json.dumps(done))
+            if PROGRESS: PROGRESS.tick()
         except Exception as e:
             return {'fips': fips, 'batch': key, 'error': str(e)[:160]}
         time.sleep(0.2)
     if changed:
         path.write_text(json.dumps(done))
-        log(f'  {fips} done')
     return None
+
+
+class Progress:
+    """One line in the terminal: a bar, batches done of total, the rate and the time left. Resumed batches count as done."""
+    def __init__(self, total, already):
+        self.total, self.done, self.start_done = total, already, already
+        self.t0, self.last, self.lock = time.time(), 0.0, threading.Lock()
+
+    def tick(self, n=1, force=False):
+        with self.lock:
+            self.done += n
+            now = time.time()
+            if not force and now - self.last < 1:
+                return
+            self.last = now
+            fresh = self.done - self.start_done; el = now - self.t0
+            rate = fresh / el * 3600 if el > 0 and fresh else 0.0
+            left = (self.total - self.done) / (rate / 3600) if rate else float('nan')
+            eta = '—' if left != left else (f'{left / 86400:.1f} d' if left > 86400 else f'{left / 3600:.1f} h' if left > 3600 else f'{left / 60:.0f} min')
+            frac = self.done / self.total; bar = '#' * int(frac * 40) + '.' * (40 - int(frac * 40))
+            sys.stdout.write(f'\r[{bar}] {self.done:,}/{self.total:,} batches  {frac:6.1%}  {rate:,.0f}/h  ETA {eta}   ')
+            sys.stdout.flush()
+
+
+PROGRESS = None
 
 
 def summarize(fips):
@@ -75,13 +102,19 @@ def main():
     c = counties()
     ds = dates()
     batches = [ds[i:i + PER_CALL] for i in range(0, len(ds), PER_CALL)]
-    log(f'MODIS: {len(c):,} counties × {len(batches)} batches × {len(BANDS)} bands')
-    t0 = time.time(); failures = []; n = 0
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    workers = int(sys.argv[sys.argv.index('--workers') + 1]) if '--workers' in sys.argv else 4
+    global PROGRESS
+    already = sum(len(json.loads(p.read_text())) for p in RAW.glob('*.json'))
+    total = len(c) * len(batches)
+    log(f'MODIS: {len(c):,} counties × {len(batches)} batches × {len(BANDS)} bands = {total:,} batches; {already:,} already pulled; {workers} workers. Ctrl-C stops; rerun resumes.')
+    PROGRESS = Progress(total, already)
+    PROGRESS.tick(0, force=True)
+    failures = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         for r in pool.map(lambda x: county(x[0], x[1], x[2], batches), zip(c.fips, c.lon, c.lat)):
-            n += 1
             if r: failures.append(r)
-            if n % 50 == 0: log(f'  {n:,}/{len(c):,} counties in {time.time() - t0:.0f} s, {len(failures)} incomplete')
+    PROGRESS.tick(0, force=True); print()
+    log(f'pull finished: {len(failures)} incomplete counties (listed in modis_failures.json; rerun to retry)')
     save_failures(OUT / 'modis_failures.json', failures)
     rows = [r for f in c.fips for r in (summarize(f) or [])]
     d16 = pd.DataFrame(rows).sort_values(['fips', 'date'])

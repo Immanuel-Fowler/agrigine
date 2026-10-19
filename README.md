@@ -2,6 +2,8 @@
 
 An open-source research tool for county farm data that farmers can use too. Agrigine puts 26 years (2000–2025) of crop, weather, drought, soil, satellite, storm and crop-insurance data for **every county in the lower 48 states** on a 3D globe, for corn, soybeans, winter wheat, grain sorghum, cotton and rice. Click a county to see its full profile, or build a report to print or export. Every source is public and needs no account or API key, so anyone can rebuild the whole dataset.
 
+> **Urgent to-do: the MODIS satellite pull.** Greenness (NDVI/EVI) is the one data source not yet pulled for the whole country: 148 of 3,109 counties are done. It is slow because NASA's ORNL API answers ~186,000 small requests at its own pace (about 4 days with 24 workers), so run it on a machine that can stay on: `python3 pipeline/modis.py --workers 24` (resumable, shows a progress bar), or on a server over ssh with `pipeline/remote_modis.sh` (see [pipeline/README.md](pipeline/README.md)). Until it lands, the greenness layers are empty and the Eta (satellite) model family waits.
+
 It started as the DSU *Data to Harvest* hackathon entry (October 17–18, 2026) on four states; it now covers the country and is maintained as an open-source project. The hackathon write-up is kept at the end of this file.
 
 ## Who it is for, and what they decide

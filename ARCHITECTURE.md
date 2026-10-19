@@ -95,8 +95,8 @@ There is no application server. "Backend" here means the data pipeline, the file
 |---|---|---|
 | **Data pipeline** | `pipeline/` (Python) | One puller per public source (Census, NOAA nClimGrid-Daily, Drought Monitor, NASS bulk file, Soil Data Access, RMA, Storm Events, NASA POWER, MODIS via ORNL), each writing one parquet table under `data/national/` and resumable; `derive.py` builds the season table; `build_app.py` writes the app's files. No account or key anywhere. |
 | **Static data** | `agrigine/public/data/` | `index.json` (counties, cities, states, file layouts); `geo.json`; `season/common.bin` and `season/<crop>.bin` (int16 `[field][county][year]`); `daily/<year>/<channel>.bin` (int16 `[county][day]`); `drought/<year>.bin`; `storms/<year>.json`; `county/<fips>.json` and `county/<fips>.daily.bin`; `api/` for the MCP server. |
-| **MCP server** | `agrigine/worker/` (TypeScript on Cloudflare Workers) | Lets AI assistants query the data over the Model Context Protocol: `find_places`, `get_county_season`, `get_county_history`, `get_daily_weather`, `rank_counties`. Stateless JSON-RPC over HTTP; reads the `api/` files from the site and caches them at the edge. |
-| **Accounts** | Supabase (Postgres + Auth), client in `agrigine/lib/account.ts` and `lib/supabase.ts` | Tables `reports`, `report_shares`, `farm_records`, `farm_uploads`, `farms`, `farm_models`. Row-level security limits every table to its owner; sharing goes through three `SECURITY DEFINER` functions that look up an account by email and enforce the share's end date. |
+| **MCP server** | `agrigine/worker/` (TypeScript on Cloudflare Workers) | Lets AI assistants use Agrigine over the Model Context Protocol: twelve tools, five on the public data, four that read a person's own account with a personal key, three that create reports and templates and share them with a key allowed to write. Stateless JSON-RPC over HTTP. See *The MCP server* below. |
+| **Accounts** | Supabase (Postgres + Auth), client in `agrigine/lib/account.ts` and `lib/supabase.ts` | Tables `reports`, `report_shares`, `templates`, `views`, `item_shares`, `farm_records`, `farm_uploads`, `farms`, `farm_models`, `mcp_keys`. Row-level security limits every table to its owner (public templates are readable by all); sharing and the MCP account tools go through `SECURITY DEFINER` functions that look up accounts by email or a key's hash and enforce end dates. |
 
 ### Libraries
 
@@ -115,6 +115,61 @@ There is no application server. "Backend" here means the data pipeline, the file
 - An AI-readable interface: the same data, served to assistants through MCP without any extra infrastructure.
 
 ---
+
+## The MCP server
+
+The Model Context Protocol is how AI assistants (Claude Code, Claude Desktop, and any MCP client) call tools in another program. Agrigine's MCP server makes the same data and the same account features available to an assistant that the app shows to a person, without a second backend: it is one Cloudflare Worker, `agrigine/worker/src/`, deployed with `npm run deploy:mcp`.
+
+### How a request flows
+
+```
+assistant ──POST /mcp (JSON-RPC)──▶ Worker (index.ts)
+                                      │  tools/list, tools/call → tools.ts
+                                      ├─ public data: fetch /data/api/… from the Pages site (edge-cached, parsed once per instance)
+                                      └─ account data: POST /rest/v1/rpc/mcp_* to Supabase with the key's SHA-256
+                                              └─ SECURITY DEFINER function: hash → owner → that owner's rows only
+```
+
+- **Transport:** MCP's Streamable HTTP in its stateless form. Every request is a complete JSON-RPC message; there are no sessions, no server-to-client stream, nothing stored in the Worker.
+- **Public data** comes from the `api/` files that `pipeline/build_app.py` writes next to the app's data: `api/index.json` (every county, cities, file layouts), `api/county/<fips>.json` (one county's whole record), `api/season/<ST>-<crop>.json` (a state's counties for one crop, for ranking), plus the per-county daily file and the normals the app itself uses. They are small because the free tier allows 10 ms of CPU per request: parsing the app's 5 MB season binaries would blow that budget, a 30 KB county file does not.
+- **Account data** never passes through the Worker's own storage. The assistant sends a personal key as `Authorization: Bearer agk_…`; the Worker hashes it (SHA-256) and calls Supabase functions with the hash. `mcp_owner(hash)` resolves it to an account for reads, `mcp_writer(hash)` for writes and refuses keys not marked `can_write`. Each function then reads or writes only that owner's rows. The Worker holds the project's publishable key, which is public by design, and nothing else.
+
+### The tools
+
+| Tool | Needs | What it does |
+|---|---|---|
+| `find_places` | nothing | County and city names → FIPS codes |
+| `get_county_season` | nothing | One county, crop and season: yield vs trend, acres, season weather, drought, insurance by cause, storms, soil, irrigation, greenness |
+| `get_county_history` | nothing | A county's 2000–2025 series for a crop |
+| `get_daily_weather` | nothing | Day-by-day weather, soil moisture, water balance and the drought map for a date range |
+| `rank_counties` | nothing | A state's counties ranked by any season measure |
+| `my_farms` | personal key | The person's farms and saved farm models with their test scores and predictions |
+| `my_records` | personal key | Their uploaded field records, optionally by county and crop |
+| `my_reports` | personal key | Their saved reports: title, scope, blocks |
+| `my_templates` | personal key | Templates they own, were shared, or that are public, with blocks |
+| `create_report` | key allowed to write | A report in their account from places, crop, years and typed blocks (or a template); returns the link to open it |
+| `save_template` | key allowed to write | A block layout saved as a template, private or public |
+| `share_item` | key allowed to write | Share a report, template or saved view with another account by email, with an end date (reports always end) |
+
+Tool descriptions carry the block types and their options, so an assistant can build a report that the report builder opens as-is: the spec it writes is the same settings format the builder saves and loads.
+
+### Personal keys
+
+Made on the Profile page under *AI assistants*. A key is 32 random bytes, shown once; only its SHA-256 goes into `mcp_keys` with a label, the `can_write` flag and a last-used time. The person chooses read-only (default) or "can create reports and templates, and share them", sees every key's permission and last use, and can revoke any key. No key can delete anything, change farm records, or read another account; a revoked key fails at the next call.
+
+### Connecting
+
+```bash
+claude mcp add --transport http agrigine https://agrigine-mcp.agrigine-mcp.workers.dev/mcp                      # public data only
+claude mcp add --transport http agrigine https://agrigine-mcp.agrigine-mcp.workers.dev/mcp \
+  --header "Authorization: Bearer agk_…"                                                                        # with a personal key
+```
+
+Any other MCP client takes the same URL and header. The Profile page writes the exact command with the new key in it.
+
+### Adding a tool
+
+A tool is one entry in `TOOLS` in `worker/src/tools.ts`: a description, a JSON schema for its arguments, `run(env, args, ctx)`, and `account: true` or `writes: true` when it touches an account. Public-data tools read through `data.ts` (`loadIndex`, `loadCounty`, `loadSeason`, `loadCountyDaily`); account tools call `account(env, ctx, 'mcp_<function>', args)` with a matching `SECURITY DEFINER` function in Supabase. `tools/list` is built from the registry, so the client sees the new tool on its next connection.
 
 ## Predictive modeling
 

@@ -103,7 +103,7 @@ DSU-Hackathon/
 │   │   └── api/                      # small per-county and per-state files the MCP server reads
 │   ├── worker/                       # MCP server on Cloudflare Workers (own package.json)
 │   │   ├── src/index.ts              # MCP protocol: JSON-RPC over HTTP at /mcp
-│   │   ├── src/tools.ts              # the 5 read-only tools
+│   │   ├── src/tools.ts              # the 12 tools: public data, account reads, account writes
 │   │   ├── src/data.ts               # reads and caches the site's /data files
 │   │   └── wrangler.jsonc            # Worker name and the data URL
 │   ├── docs/                         # UI brief for AI, UI inventory, meteorology data plan
@@ -343,9 +343,8 @@ No fitted model. Spring risk on day d = share of 2000–2025 years whose last sp
   - Cloudflare serves and caches the files from its edge network. Requests and bandwidth for static files are free and unlimited.
   - The free plan allows up to 20,000 files per deploy and 25 MiB per file. The largest files are the per-crop season files at 5.5 MB; `wrangler` uploads only files whose content changed, so a data refresh re-uploads what the refresh touched.
   - There are no Pages Functions and no server rendering. Pages that need account data, such as Profile and My farm data, load it in the browser after the page opens.
-- **The MCP server: a Cloudflare Worker** (`agrigine/worker/`, deployed with `npm run deploy:mcp`).
-  - AI assistants such as Claude connect to it and call five read-only tools: `find_places`, `get_county_season`, `get_county_history`, `get_daily_weather` and `rank_counties`. With a personal key made on the Profile page (sent as `Authorization: Bearer agk_…`), four more read that person's own data: `my_farms`, `my_records`, `my_reports` and `my_templates`. A key its owner marked as allowed to write also unlocks `create_report` (a report in the account from places, crop, years and blocks or a template, opened at `/reports?id=…`), `save_template` and `share_item` (share a report, template or view with another account by email). Only the key's SHA-256 is stored; the Worker checks it through `SECURITY DEFINER` functions in Supabase (`mcp_owner` for reads, `mcp_writer` for writes), so it holds no secrets, and no key can delete anything or read another account.
-  - It stores no data of its own. It fetches small JSON files from the Pages site's `/data/api/` folder, which Cloudflare caches. The `DATA_BASE_URL` variable in `worker/wrangler.jsonc` says which site to read from.
+- **The MCP server: a Cloudflare Worker** (`agrigine/worker/`, deployed with `npm run deploy:mcp`). See *AI assistants (MCP)* below for what it does.
+  - It stores no data of its own. It fetches small JSON files from the Pages site's `/data/api/` folder, which Cloudflare caches, and calls Supabase functions for account data. The `DATA_BASE_URL`, `SUPABASE_URL` and `SUPABASE_ANON_KEY` variables in `worker/wrangler.jsonc` say where (all public values).
   - It speaks MCP over plain HTTP (JSON-RPC, stateless), so it needs no sessions or storage.
   - The free tier allows 100,000 requests a day and 10 ms of CPU per request. That limit is why the data is split into small files.
 - **Accounts: Supabase's hosted free tier**, with Postgres and Auth in the us-east-1 region.
@@ -385,7 +384,19 @@ A Next.js app in `agrigine/`. The top bar switches between Explore, Report and P
   - **Saving:** report settings are saved to your account when signed in (or in the browser), shared with other accounts for a set number of days, and downloadable as a file that rebuilds the same report.
 - **Predict (`/predict`):** farmers set their farm's location (a county, or their phone's location) and build a simple model from their own yields: *follow the county*, *your own trend*, or *weather-adjusted* (drought weeks and rain). Each is tested by leaving out one season at a time against just using their average, then predicts their farm's yield for 2026–2028 from the county forecasts. The models are tiny, so they're fitted in the browser; only the results are saved. Below that, what's predicted for every county and how each prediction tested.
 - **Library (`/library`):** everything an account keeps and everything shared with it, in three tabs. *Reports*: saved reports and ones shared with you. *Templates*: block layouts saved from the report builder ("Save as template"), templates shared with you, and public templates anyone can start from (`/reports?tpl=<id>`). *Views*: Explore views saved with a name from the "Save view" button (the layer, crop, date, filters, states and camera, which is the view's URL), rename, reopen, share. One share dialog serves all three: enter an email, pick how long (reports always end; templates and views may have no end date), see who has it, stop a share. Templates can also be made public.
-- **Profile (`/account`)** and **My farm data (`/data`):** sign in, saved and shared reports, and the farmer's own records.
+- **Profile (`/account`)** and **My farm data (`/data`):** sign in, saved and shared reports, personal keys for AI assistants, and the farmer's own records.
+
+### AI assistants (MCP)
+
+Agrigine is also usable from an AI assistant. The MCP server (`agrigine/worker/`) gives Claude Code, Claude Desktop or any MCP client twelve tools:
+
+| Tools | Needs | Use |
+|---|---|---|
+| `find_places`, `get_county_season`, `get_county_history`, `get_daily_weather`, `rank_counties` | nothing | Ask about any county, crop, season or date; rank a state's counties |
+| `my_farms`, `my_records`, `my_reports`, `my_templates` | a personal key | Your farms and models, field records, saved reports and templates |
+| `create_report`, `save_template`, `share_item` | a key allowed to write | Build a report in your account (opens in the report builder), save a template, share any of them with another account by email |
+
+Set-up: Profile → *AI assistants* → *Create key* (tick "can create reports and templates, and share them" if you want the write tools) → run the command it shows, which is `claude mcp add --transport http agrigine <server URL> --header "Authorization: Bearer agk_…"`. Without a key the public tools still work. Keys are shown once and stored only as a hash; you can see when each was last used and revoke it. No key can delete anything, change farm records, or read another account. How it works inside is in [ARCHITECTURE.md](ARCHITECTURE.md) → *The MCP server*.
 
 Satellite imagery is NASA's, through GIBS, and free with no key: Blue Marble when zoomed out, Landsat 30 m composites up close, and an optional MODIS photo of the date on the dial. Charts are hand-written SVG, with no chart library. All styles live in one CSS file with color tokens for light and dark mode, and chart colors are checked for colorblind safety.
 

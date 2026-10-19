@@ -81,6 +81,66 @@ Working id Y2 · Machine learning: Quantile gradient-boosted trees (LightGBM, ob
 - 23,526 ranges for 2026–2028.
 - Features: ['volatility', 'n_through', 'irrigated_share', 'droughty_pct', 'aws_100cm_mm', 'nccpi', 'lat', 'lon', 'h', 'region_code']
 
+## Beta · Land use
+
+### Beta Beta · Planted acres
+
+Working id L1 · Statistical model: Ridge regression on log changes in planted acres; a LightGBM (L1 loss) challenger replaces it only where it wins by 5%
+
+- **Target:** log(acres_planted[T+h] / acres_planted[T]), h = 1, 2, 3
+- **Grain / horizon:** County × crop × season; 1, 2, 3 seasons
+- **Features:** dlog1, dlog2, crop_mix, state_dlog1, anom_t0, harvest_ratio, irrigated_share, dsci_t0, log_acres, region_code, h
+- **Method:** Features: last two log changes, the county's crop mix, the state's acreage change, yield anomaly, harvest ratio, irrigated share and DSCI at the origin, log acres, climate region, horizon. Chosen variant per crop × horizon: {'corn@1': 'ridge', 'corn@2': 'ridge', 'corn@3': 'ridge', 'soybeans@1': 'ridge', 'soybeans@2': 'ridge', 'soybeans@3': 'ridge', 'wheat@1': 'ridge', 'wheat@2': 'ridge', 'wheat@3': 'ridge', 'sorghum@1': 'ridge', 'sorghum@2': 'ridge', 'sorghum@3': 'lgbm', 'cotton@1': 'ridge', 'cotton@2': 'ridge', 'cotton@3': 'ridge', 'rice@1': 'ridge', 'rice@2': 'ridge', 'rice@3': 'ridge'}.
+- **Baseline:** Last reported value (no change).
+- **Test:** MAE on log acres (a relative error), rolling origin 2016–2025; also MAE in acres and mean absolute percentage error.
+- **Run:** 2026-10-19T19:59:56+00:00 · 52 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| corn | 1 | 11,872 | 0.122 | 0.132 | +8% | — |  (+0.0 pts) | — | model |
+| corn | 2 | 11,826 | 0.127 | 0.130 | +2% | — |  (+0.0 pts) | — | baseline |
+| corn | 3 | 11,782 | 0.154 | 0.153 | -1% | — |  (+0.0 pts) | — | baseline |
+| soybeans | 1 | 10,749 | 0.101 | 0.109 | +7% | — |  (+0.0 pts) | — | model |
+| soybeans | 2 | 10,762 | 0.118 | 0.118 | +0% | — |  (+0.0 pts) | — | baseline |
+| soybeans | 3 | 10,737 | 0.134 | 0.136 | +1% | — |  (+0.0 pts) | — | baseline |
+| wheat | 1 | 5,550 | 0.211 | 0.212 | +0% | — |  (+0.0 pts) | — | baseline |
+| wheat | 2 | 5,939 | 0.257 | 0.244 | -5% | — |  (+0.0 pts) | — | baseline |
+| wheat | 3 | 5,904 | 0.307 | 0.295 | -4% | — |  (+0.0 pts) | — | baseline |
+| sorghum | 1 | 743 | 0.283 | 0.300 | +6% | — |  (+0.0 pts) | — | model |
+| sorghum | 2 | 749 | 0.354 | 0.341 | -4% | — |  (+0.0 pts) | — | baseline |
+| sorghum | 3 | 756 | 0.387 | 0.387 | -0% | — |  (+0.0 pts) | — | baseline |
+| cotton | 1 | 2,635 | 0.220 | 0.221 | +0% | — |  (+0.0 pts) | — | baseline |
+| cotton | 2 | 2,589 | 0.273 | 0.272 | -0% | — |  (+0.0 pts) | — | baseline |
+| cotton | 3 | 2,556 | 0.313 | 0.308 | -2% | — |  (+0.0 pts) | — | baseline |
+| rice | 1 | 434 | 0.204 | 0.211 | +3% | — |  (+0.0 pts) | — | baseline |
+| rice | 2 | 433 | 0.204 | 0.220 | +7% | — |  (+0.0 pts) | — | model |
+| rice | 3 | 427 | 0.209 | 0.270 | +22% | — |  (+0.0 pts) | — | model |
+
+- 10,086 acreage forecasts for 2026–2028.
+
+### Beta Gamma · Harvest ratio and production
+
+Working id L2 · Machine learning: Gradient-boosted trees (LightGBM) on the logit of harvested ÷ planted acres; production is yield × planted acres × ratio, never fitted
+
+- **Target:** logit(acres_harvested / acres_planted) at season end; production = yield × harvested acres
+- **Grain / horizon:** County × crop × season; Season end (with the season's weather); 1–3 seasons use the county mean ratio
+- **Features:** mean_dsci, weeks_in_d2_plus, extreme_heat_days, heavy_rain_days, precip_anomaly_pct, irrigated_share, ratio_mean, droughty_pct, region_code
+- **Method:** Season drought (mean DSCI, weeks in D2+), heat days, heavy-rain days, rain anomaly, irrigated share, the county's mean ratio through the prior season, drought-prone share, climate region.
+- **Baseline:** The county's mean harvest ratio through the previous season.
+- **Test:** MAE on the ratio, rolling origin 2016–2025; separately on seasons that ended under 0.8 (abandonment).
+- **Run:** 2026-10-19T20:02:07+00:00 · 12 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| corn | season_end | 14,371 | 0.100 | 0.149 | +33% | — |  (+0.0 pts) | — | model |
+| soybeans | season_end | 12,850 | 0.073 | 0.139 | +47% | — |  (+0.0 pts) | — | model |
+| wheat | season_end | 7,978 | 0.143 | 0.157 | +9% | — |  (+0.0 pts) | — | model |
+| sorghum | season_end | 1,350 | 0.122 | 0.180 | +32% | — |  (+0.0 pts) | — | model |
+| cotton | season_end | 3,049 | 0.111 | 0.166 | +33% | — |  (+0.0 pts) | — | model |
+| rice | season_end | 548 | 0.067 | 0.134 | +50% | — |  (+0.0 pts) | — | model |
+
+- 10,008 production forecasts derived from Alpha Beta × Beta Beta × the served ratio.
+
 ## The hackathon run (four states, October 2026)
 
 The first models were built on the hackathon's four-state data (253 counties, ACIS weather). Every score from that run is kept verbatim in [notebooks/BENCHMARKS_hackathon.md](notebooks/BENCHMARKS_hackathon.md); each national model card above says how it compares. Older national runs are in `models/outputs/history/<model>/` and show up in the *vs previous* and *vs first* columns.

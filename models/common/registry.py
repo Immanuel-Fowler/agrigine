@@ -173,7 +173,8 @@ def build() -> dict:
     for c in cards:
         for tgt, byh in c.scores.items():
             for h, s in byh.items():
-                key = f'{tgt}@{h}'
+                # Keyed by what is predicted (the working id names the quantity), then target and horizon.
+                key = f'{c.working_id}:{tgt}@{h}'
                 cur = serving.get(key)
                 cand = {'model': c.code, 'skill': s.get('skill'), 'decision': s.get('decision')}
                 if s.get('decision') == 'model' and (cur is None or (cand['skill'] or -1) > (cur.get('skill') or -1)):

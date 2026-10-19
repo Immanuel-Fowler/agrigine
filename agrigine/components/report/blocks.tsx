@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { binOf } from '@/lib/bins';
 import { SEVERITY, SEVERITY_SHORT, USDM } from '@/lib/colors';
-import { CROP_NAME, CROP_TITLE, MONTH_SHORT, SEASON_LABEL, SEASON_MONTHS, STATES } from '@/lib/constants';
+import { CROPS, CROP_NAME, CROP_TITLE, MONTH_SHORT, SEASON_LABEL, SEASON_MONTHS, STATES } from '@/lib/constants';
 import { LAST_OBSERVED_YEAR, LAST_YEAR as LAST_PREDICTED_YEAR, calendarSlot, dayContext, dayOf, dayValue, daysIn, formatDay, isPredictedYear, isoDay, normalValue, useDaily, type Channel } from '@/lib/daily';
 import { mean, num, present } from '@/lib/format';
 import { LOSS_COLOR, LOSS_GROUPS, LOSS_LABEL, insuranceSeason } from '@/lib/insurance';
@@ -21,6 +21,7 @@ import { farmRecordsIn, type FarmCrop, type FarmRecord, type SavedFarmModel } fr
 import { savedModelValue } from '@/lib/farmmodel';
 import { useAuth } from '@/lib/supabase';
 import { useEffect, useState } from 'react';
+import { loadCrop, useDataVersion } from '@/lib/data';
 
 export interface ReportCtx {
   bundle: Bundle;
@@ -47,7 +48,12 @@ export interface BlockDef {
   rows: (o: Opts, ctx: ReportCtx, daily?: DailyData) => Row[];
   /** Needs the day-by-day weather file for the report's season year. */
   daily?: boolean;
+  /** False for blocks that don't depend on the crop (notes, farm models), which get no crop picker. */
+  crop?: boolean;
 }
+
+/** A block's own crop, when it picked one instead of the report's. */
+export const blockCrop = (o: Opts): CropKey | null => (typeof o.crop === 'string' && (CROPS as string[]).includes(o.crop) ? (o.crop as CropKey) : null);
 
 // ---------- shared helpers ----------
 
@@ -321,7 +327,7 @@ const trend: BlockDef = {
   defaults: () => ({ metric: 'anom', chart: 'line' }),
   title: (o, ctx) => {
     const id = metricOpt(o, 'metric', 'anom'), name = metric(id).name;
-    if (chartOpt(o, TREND_CHARTS) !== 'pie') return `${name}, ${ctx.from}–${ctx.to}`;
+    if (chartOpt(o, TREND_CHARTS) !== 'pie') return `${name}, ${ctx.from}–${ctx.to}${metric(id).kind === 'yield' || metric(id).kind === 'insurance' || blockCrop(o) ? ` (${CROP_NAME[ctx.k]})` : ''}`;
     return pieOf(o, id) === 'share' ? `${name}: each place's share, ${span(coverYears(o, ctx))}` : `${name}: how the seasons split, ${span(coverYears(o, ctx))}`;
   },
   sources: o => [SOURCE[metric(metricOpt(o, 'metric', 'anom')).kind]],
@@ -968,6 +974,7 @@ function FarmView({ o, ctx }: { o: Opts; ctx: ReportCtx }) {
 
 const farm: BlockDef = {
   name: 'My farm models', blurb: 'Your saved farm models and their predicted yields, as a table, lines, bars or a pie. Visible only to you.',
+  crop: false,
   defaults: () => ({ farmId: null, chart: 'table' }),
   title: o => { const f = farmOf(o); return f ? `${f.name}: predicted yields` : 'My farm models'; },
   sources: () => ['The farm\'s own field records, modeled in Agrigine'],
@@ -988,7 +995,8 @@ const farm: BlockDef = {
 type XAxis = 'year' | MetricId;
 const XY_CHARTS = ['scatter', 'line', 'bars'] as const;
 const xAxisOpt = (o: Opts): XAxis => (o.x === 'year' ? 'year' : metricOpt(o, 'x', 'wk'));
-const pointsOpt = (o: Opts): 'seasons' | 'counties' => (o.points === 'counties' ? 'counties' : 'seasons');
+const pointsOpt = (o: Opts): 'seasons' | 'counties' | 'crops' => (o.points === 'counties' ? 'counties' : o.points === 'crops' ? 'crops' : 'seasons');
+const CROP_DOT: Record<CropKey, string> = { C: '#EDA100', S: '#1BAF7A', W: '#EB6834', G: '#E87BA4', T: '#2A78D6', R: '#008300' };
 /** Counties mode: the focus season only, or every season in the report's range. */
 const spanOpt = (o: Opts): 'focus' | 'all' => (o.span === 'all' ? 'all' : 'focus');
 const MAX_DOTS = 6000;
@@ -1008,6 +1016,23 @@ interface XYPoint extends ScatterPoint { place: string; placeId: string; period:
 function xyPoints(o: Opts, ctx: ReportCtx): { points: XYPoint[]; legend: { label: string; color: string }[] } {
   const x = xAxisOpt(o), yId = metricOpt(o, 'y', 'anom'), color = colorOpt(o);
   const points: XYPoint[] = [], legend: { label: string; color: string }[] = [];
+  if (pointsOpt(o) === 'crops') {
+    // One dot per place, crop and season; the crop gives the color, so crops compare on the same axes.
+    for (const k of CROPS) {
+      if (!ctx.bundle.cropsLoaded.includes(k)) continue;
+      let any = false;
+      for (const p of ctx.places) {
+        for (const year of ctx.years) {
+          const cx = { ...ctx, k }, xv = x === 'year' ? year : seasonValue(cx, p, x, year), yv = seasonValue(cx, p, yId, year);
+          if (xv == null || yv == null) continue;
+          any = true;
+          points.push({ x: xv, y: yv, color: CROP_DOT[k], label: `${p.short}, ${CROP_NAME[k]}, ${year}${predTag(year)}`, place: `${p.label} · ${CROP_NAME[k]}`, placeId: placeId(p), period: String(year), big: year === ctx.year });
+        }
+      }
+      if (any) legend.push({ label: CROP_TITLE[k], color: CROP_DOT[k] });
+    }
+    return { points, legend };
+  }
   if (pointsOpt(o) === 'seasons') {
     for (const p of ctx.places) {
       legend.push({ label: p.short, color: p.color });
@@ -1050,13 +1075,19 @@ function xyPoints(o: Opts, ctx: ReportCtx): { points: XYPoint[]; legend: { label
 
 function XYView({ o, ctx }: { o: Opts; ctx: ReportCtx }) {
   const x = xAxisOpt(o), yId = metricOpt(o, 'y', 'anom'), ym = metric(yId), kind = chartOpt(o, XY_CHARTS);
+  // Comparing crops needs every crop's season file.
+  const version = useDataVersion();
+  useEffect(() => { if (pointsOpt(o) === 'crops') for (const k of CROPS) loadCrop(k).catch(() => undefined); }, [o]);
+  void version;
   const { points, legend } = xyPoints(o, ctx);
-  const where = pointsOpt(o) === 'seasons' ? `each place's seasons, ${ctx.from}–${ctx.to}`
+  const where = pointsOpt(o) === 'crops' ? `each place's seasons for every crop it grows, ${ctx.from}–${ctx.to}` : pointsOpt(o) === 'seasons' ? `each place's seasons, ${ctx.from}–${ctx.to}`
     : `every county in ${[...new Set(ctx.places.map(p => STATES[p.state]))].join(', ')}${spanOpt(o) === 'all' ? `, every season ${ctx.from}–${ctx.to}${points.length >= MAX_DOTS - 10 ? ' (an even sample)' : ''}` : ` in ${ctx.year}${predTag(ctx.year)}`}`;
   if (!points.length) return <p className="r-empty">{ctx.bundle.cropsLoaded.includes(ctx.k) ? 'No values for this pair of variables.' : `Loading ${CROP_NAME[ctx.k]} seasons…`}</p>;
-  // Seasons on the x axis: lines or bars by place, as in Over the years.
+  // Seasons on the x axis: lines or bars by place (or by crop and place), as in Over the years.
   if (x === 'year' && (kind === 'line' || kind === 'bars')) {
-    const series = ctx.places.map(p => ({ label: p.short, color: p.color, values: ctx.years.map(y => seasonValue(ctx, p, yId, y)) }));
+    const series = pointsOpt(o) === 'crops'
+      ? CROPS.filter(k => ctx.bundle.cropsLoaded.includes(k)).flatMap(k => ctx.places.map(p => ({ label: `${CROP_TITLE[k]}, ${p.short}`, color: CROP_DOT[k], dashed: ctx.places.indexOf(p) > 0, values: ctx.years.map(y => seasonValue({ ...ctx, k }, p, yId, y)) }))).filter(s => s.values.some(v => v != null))
+      : ctx.places.map(p => ({ label: p.short, color: p.color, values: ctx.years.map(y => seasonValue(ctx, p, yId, y)) }));
     return (
       <>
         {series.length > 1 && <Legend items={series} />}
@@ -1068,10 +1099,12 @@ function XYView({ o, ctx }: { o: Opts; ctx: ReportCtx }) {
   // A measure on the x axis as bars: the average y in each of x's key bands.
   if (kind === 'bars' && x !== 'year') {
     const xm = metric(x), bins = xm.bins(ctx.k);
-    const groups = pointsOpt(o) === 'seasons' ? ctx.places.map(p => ({ label: p.short, color: p.color, key: p.label })) : [{ label: 'All counties', color: '#2A78D6', key: '' }];
+    const groups = pointsOpt(o) === 'seasons' ? ctx.places.map(p => ({ label: p.short, color: p.color, key: p.label }))
+      : pointsOpt(o) === 'crops' ? CROPS.filter(k => points.some(pt => pt.color === CROP_DOT[k])).map(k => ({ label: CROP_TITLE[k], color: CROP_DOT[k], key: `· ${CROP_NAME[k]}` }))
+      : [{ label: 'All counties', color: '#2A78D6', key: '' }];
     const series = groups.map(g => ({
       label: g.label, color: g.color,
-      values: bins.map((b, j) => { const sel = points.filter(pt => (g.key ? pt.place === g.key : true) && binOf(bins, pt.x) === bins[j]); return sel.length ? mean(sel.map(pt => pt.y)) : null; }),
+      values: bins.map((b, j) => { const sel = points.filter(pt => (g.key ? (g.key.startsWith('·') ? pt.place.endsWith(g.key) : pt.place === g.key) : true) && binOf(bins, pt.x) === bins[j]); return sel.length ? mean(sel.map(pt => pt.y)) : null; }),
     }));
     const n = bins.map((b, j) => points.filter(pt => binOf(bins, pt.x) === bins[j]).length);
     return (
@@ -1092,9 +1125,9 @@ function XYView({ o, ctx }: { o: Opts; ctx: ReportCtx }) {
       <ScatterChart points={points} xLabel={axisName(x)} yLabel={ym.name} fmtX={fmtX} fmtY={v => ym.short(v)} xUnit={xm && isMoney(x as MetricId) ? '$' : ''} yUnit={isMoney(yId) ? '$' : ''}
         lines={fit ? [{ a: fit.a, b: fit.b, color: '#14201A', label: `Fit: r = ${fit.r.toFixed(2)}` }] : []} label={`${ym.name} against ${axisName(x)}`} />
       <p className="r-cap">
-        One dot per {pointsOpt(o) === 'seasons' ? 'place and season' : 'county'}: {where}. {cap(ym.unit)} against {axisUnit(x) || 'the season'}.
+        One dot per {pointsOpt(o) === 'seasons' ? 'place and season' : pointsOpt(o) === 'crops' ? 'place, crop and season' : 'county'}: {where}. {cap(ym.unit)} against {axisUnit(x) || 'the season'}.
         {fit ? ` Dashed line: least-squares fit over ${fit.n} points, r = ${fit.r.toFixed(2)}${xm ? `, slope ${ym.short(fit.b)} per ${xm.unit.split(',')[0]}` : ''}. Correlation is not cause.` : ''}
-        {pointsOpt(o) === 'seasons' ? ' Larger dots: the focus season.' : ' Larger dots: the counties in this report.'}
+        {pointsOpt(o) === 'counties' ? ' Larger dots: the counties in this report.' : ' Larger dots: the focus season.'}
       </p>
     </>
   );
@@ -1108,13 +1141,14 @@ function XYEditor({ o, set }: { o: Opts; set: (patch: Opts) => void }) {
         <span>Dots are</span>
         <div className="seg wide" role="group" aria-label="What each dot is">
           <button type="button" aria-pressed={pts === 'seasons'} onClick={() => set({ points: 'seasons' })}>Seasons of each place</button>
-          <button type="button" aria-pressed={pts === 'counties'} onClick={() => set({ points: 'counties' })}>Counties, focus season</button>
+          <button type="button" aria-pressed={pts === 'crops'} onClick={() => set({ points: 'crops' })}>Crops of each place</button>
+          <button type="button" aria-pressed={pts === 'counties'} onClick={() => set({ points: 'counties' })}>Counties</button>
         </div>
       </div>
       <label className="rb-field">
         <span>Across (x axis)</span>
         <select value={x} onChange={e => set({ x: e.target.value })}>
-          {pts === 'seasons' && <option value="year">Season (year)</option>}
+          {pts !== 'counties' && <option value="year">Season (year)</option>}
           {CATEGORY_IDS.map(cat => (
             <optgroup key={cat} label={CATEGORIES[cat].name}>
               {PICKABLE.filter(id => metric(id).cat === cat).map(id => <option key={id} value={id}>{metric(id).name}</option>)}
@@ -1175,6 +1209,7 @@ const xy: BlockDef = {
 
 const notes: BlockDef = {
   name: 'Notes', blurb: 'Your own observations, decisions or methods, in your words.',
+  crop: false,
   defaults: () => ({ heading: 'Notes', text: '' }),
   title: o => (typeof o.heading === 'string' && o.heading.trim()) || 'Notes',
   sources: () => [],

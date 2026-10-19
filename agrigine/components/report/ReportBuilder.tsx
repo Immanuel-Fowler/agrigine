@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { deleteReport, endShare, listMyReports, listShares, saveReport, shareReport, sharedWithMe, type AccountReport, type Share, type SharedReport } from '@/lib/account';
 import { CROPS, CROP_TITLE } from '@/lib/constants';
-import { loadBundle, useCrop } from '@/lib/data';
+import { loadBundle, loadCrop, useCrop } from '@/lib/data';
 import { LAST_OBSERVED_YEAR, isPredictedYear, loadDailyYear } from '@/lib/daily';
 import { download, slug, toCsv, type Row } from '@/lib/report/csv';
 import { placeOptions, resolvePlaces } from '@/lib/report/places';
@@ -15,7 +15,7 @@ import {
 import { browserStore } from '@/lib/report/store';
 import { useAuth } from '@/lib/supabase';
 import type { Bundle, CropKey } from '@/lib/types';
-import { BLOCKS, dailyChannelOf, type ReportCtx } from './blocks';
+import { BLOCKS, blockCrop, dailyChannelOf, type ReportCtx } from './blocks';
 
 const ALL_YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, j) => FIRST_YEAR + j);
 const yearOption = (y: number) => (isPredictedYear(y) ? `${y} · predicted` : String(y));
@@ -217,7 +217,10 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
   const places = useMemo(() => resolvePlaces(spec.scope.places, bundle, byFips), [spec.scope.places, bundle, byFips]);
   const { crop: k, from, to, year } = spec.scope;
   // The crop's season file is decoded on demand; the context is rebuilt when it arrives so every block fills in.
+  // Blocks may pick their own crop; those files load too.
   const dataVersion = useCrop(k);
+  useEffect(() => { for (const b of spec.blocks) { const c = blockCrop(b.options); if (c) loadCrop(c).catch(() => undefined); } }, [spec.blocks]);
+  const ctxFor = (o: Record<string, unknown>): ReportCtx => { const c = blockCrop(o); return c && c !== k ? { ...ctx, k: c } : ctx; };
   const ctx: ReportCtx = useMemo(() => ({
     bundle, order, places, k, from, to, year, years: ALL_YEARS.filter(y => y >= from && y <= to),
   }), [bundle, order, places, k, from, to, year, dataVersion]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -234,7 +237,7 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
   const exportCsv = async () => {
     const channels = [...new Set(spec.blocks.filter(b => BLOCKS[b.type].daily).map(b => dailyChannelOf(b.options)))];
     const daily = channels.length ? await loadDailyYear(year, channels) : undefined;
-    const rows: Row[] = spec.blocks.flatMap(b => BLOCKS[b.type].rows(b.options, ctx, daily));
+    const rows: Row[] = spec.blocks.flatMap(b => BLOCKS[b.type].rows(b.options, ctxFor(b.options), daily));
     download(`${slug(spec.title)}.csv`, toCsv(rows), 'text/csv');
   };
   const exportSettings = () => download(`${slug(spec.title)}.agrigine-report.json`, JSON.stringify(spec, null, 2), 'application/json');
@@ -372,6 +375,7 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
 
         <section className="rb-sec">
           <h2>Crop and years</h2>
+          <p className="hint">The crop blocks use unless they pick their own (open a block to change its crop).</p>
           <div className="seg wide" role="group" aria-label="Crop">
             {CROPS.map(c => <button key={c} type="button" aria-pressed={c === k} onClick={() => editScope({ crop: c })}>{CROP_TITLE[c]}</button>)}
           </div>
@@ -397,14 +401,27 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
               return (
                 <li key={b.id} className="rb-block">
                   <div className="rb-block-head">
-                    <button type="button" className="rb-block-name" aria-expanded={Editor ? isOpen : undefined} disabled={!Editor} onClick={() => setOpen(isOpen ? null : b.id)}>
-                      {def.name}{Editor && <span aria-hidden>{isOpen ? '▾' : '▸'}</span>}
+                    <button type="button" className="rb-block-name" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : b.id)}>
+                      {def.name}{blockCrop(b.options) && blockCrop(b.options) !== k && <small className="rb-crop">{CROP_TITLE[blockCrop(b.options)!]}</small>}<span aria-hidden>{isOpen ? '▾' : '▸'}</span>
                     </button>
                     <button type="button" className="rb-x" disabled={j === 0} onClick={() => moveBlock(b.id, -1)} aria-label={`Move ${def.name} up`}>↑</button>
                     <button type="button" className="rb-x" disabled={j === spec.blocks.length - 1} onClick={() => moveBlock(b.id, 1)} aria-label={`Move ${def.name} down`}>↓</button>
                     <button type="button" className="rb-x" onClick={() => editBlock(b.id, () => null)} aria-label={`Remove ${def.name}`}>×</button>
                   </div>
-                  {Editor && isOpen && <div className="rb-block-body"><Editor o={b.options} set={patch => editBlock(b.id, x => ({ ...x, options: { ...x.options, ...patch } }))} /></div>}
+                  {isOpen && (
+                    <div className="rb-block-body">
+                      {def.crop !== false && (
+                        <label className="rb-field">
+                          <span>Crop</span>
+                          <select value={blockCrop(b.options) ?? ''} onChange={e => editBlock(b.id, x => ({ ...x, options: { ...x.options, crop: e.target.value || null } }))}>
+                            <option value="">Report&apos;s crop ({CROP_TITLE[k]})</option>
+                            {CROPS.map(c => <option key={c} value={c}>{CROP_TITLE[c]}</option>)}
+                          </select>
+                        </label>
+                      )}
+                      {Editor && <Editor o={b.options} set={patch => editBlock(b.id, x => ({ ...x, options: { ...x.options, ...patch } }))} />}
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -448,8 +465,8 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
             const blank = b.type === 'notes' && !String(b.options.text ?? '').trim();
             return (
               <section key={b.id} className={`rsec${blank ? ' r-placeholder' : ''}`}>
-                <h2>{def.title(b.options, ctx)}</h2>
-                <View o={b.options} ctx={ctx} />
+                <h2>{def.title(b.options, ctxFor(b.options))}</h2>
+                <View o={b.options} ctx={ctxFor(b.options)} />
               </section>
             );
           })}

@@ -398,6 +398,7 @@ button.tl-date:hover, button.tl-date:focus-visible { border-bottom-color: var(--
 .rb-block-name:disabled { cursor: default; color: var(--ink); }
 .rb-block-name span { color: var(--muted); font-size: 11px; }
 .rb-block-body { padding: 4px 10px 12px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
+.rb-crop { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--accent); }
 .rb-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
 .rb-checks { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .rb-checks fieldset { border: 0; margin: 0 0 6px; padding: 0; }

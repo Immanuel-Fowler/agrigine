@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { deleteReport, findTemplate, listMyReports, listMyTemplates, publicTemplates, saveReport, saveTemplate, sharedWithMe, templatesSharedWithMe, type AccountReport, type PublicTemplate, type SharedReport, type SharedTemplate, type Template } from '@/lib/account';
 import ShareDialog from '../ShareDialog';
+import PickerModal, { type PickSection } from './PickerModal';
 import { CROPS, CROP_TITLE } from '@/lib/constants';
 import { loadBundle, loadCrop, useCrop } from '@/lib/data';
 import { LAST_OBSERVED_YEAR, isPredictedYear, loadDailyYear } from '@/lib/daily';
@@ -71,6 +72,7 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
   const [acctReload, setAcctReload] = useState(0);
   const [sharedFrom, setSharedFrom] = useState<{ from: string; expiresAt: string } | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [picker, setPicker] = useState<'templates' | 'reports' | null>(null);
   // Templates: the account's own, those shared with it, and public ones; ?tpl=<id> starts a report from one.
   const [tpls, setTpls] = useState<{ uid: string | null; mine: Template[]; shared: SharedTemplate[]; pub: PublicTemplate[] } | null>(null);
   const [tplReload, setTplReload] = useState(0);
@@ -276,6 +278,18 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
   const sources = [...new Set(spec.blocks.flatMap(b => BLOCKS[b.type].sources(b.options)))];
   const generated = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
+  const templateSections = (): PickSection[] => [
+    { title: 'Built in', items: TEMPLATES.map(t => ({ id: t.id, name: t.name, sub: t.who, blurb: t.blurb, onPick: () => start(t.id) })) },
+    { title: 'Yours', empty: uid ? 'No templates yet. Save the current layout with “Save as template”.' : 'Sign in to keep templates.', items: (templates?.mine ?? []).map(t => ({ id: t.id, name: t.name, sub: `${t.blocks.length} blocks · ${stamp(t.updated_at)}`, blurb: t.blurb || undefined, tag: t.is_public ? 'Public' : undefined, onPick: () => startFromBlocks(t.blocks, t.crop, t.name) })) },
+    { title: 'Shared with you', empty: 'Nothing yet.', items: (templates?.shared ?? []).map(t => ({ id: t.id, name: t.name, sub: `From ${t.from} · ${t.blocks.length} blocks`, blurb: t.blurb || undefined, onPick: () => startFromBlocks(t.blocks, t.crop, t.name) })) },
+    { title: 'Public', empty: 'None published yet.', items: (templates?.pub ?? []).filter(t => !templates?.mine.some(m => m.id === t.id)).map(t => ({ id: t.id, name: t.name, sub: `By ${t.author} · ${t.blocks.length} blocks`, blurb: t.blurb || undefined, onPick: () => startFromBlocks(t.blocks, t.crop, t.name) })) },
+  ];
+  const reportSections = (): PickSection[] => [
+    { title: 'In your account', empty: uid ? 'No saved reports yet. Press Save to account.' : 'Sign in to keep reports in your account.', items: (account?.reports ?? []).map(r => ({ id: r.rowId, name: r.spec.title, sub: `Saved ${stamp(r.updatedAt)} · ${CROP_TITLE[r.spec.scope.crop]} · ${r.spec.blocks.length} blocks`, current: r.spec.id === spec.id, onPick: () => openSaved(r.spec), actions: [{ label: 'Delete', danger: true, onClick: () => removeFromAccount(r) }] })) },
+    { title: 'Shared with you', empty: 'Nothing yet.', items: (account?.shared ?? []).map(r => ({ id: r.rowId, name: r.spec.title, sub: `From ${r.from} · until ${shortDate(r.expiresAt)}`, onPick: () => openShared(r) })) },
+    { title: 'Saved in this browser', empty: 'Nothing saved in this browser.', items: saved.map(r => ({ id: r.id, name: r.title, sub: `Saved ${stamp(r.updatedAt)} · ${CROP_TITLE[r.scope.crop]} · ${r.blocks.length} blocks`, current: r.id === spec.id, onPick: () => openSaved(r), actions: [...(uid ? [{ label: 'Move to account', title: 'Keep it in your account instead of this browser', onClick: () => moveToAccount(r) }] : []), { label: 'Delete', danger: true, onClick: () => remove(r) }] })) },
+  ];
+
   return (
     <div className="rb" data-pane={pane}>
       <div className="seg wide rb-switch" role="group" aria-label="Show">
@@ -285,69 +299,11 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
       <aside className="rb-side" aria-label="Report settings">
         <section className="rb-sec">
           <h2>Start from</h2>
-          <div className="rb-templates">
-            {TEMPLATES.map(t => (
-              <button key={t.id} type="button" onClick={() => start(t.id)} title={t.blurb}>
-                <b>{t.name}</b><span>{t.who}</span>
-              </button>
-            ))}
+          <div className="rb-start">
+            <button type="button" className="btn" onClick={() => setPicker('templates')}>Templates…</button>
+            <button type="button" className="btn" onClick={() => setPicker('reports')}>Saved reports…</button>
           </div>
-          {templates && (templates.mine.length + templates.shared.length + templates.pub.length) > 0 && (
-            <>
-              <h3>Templates</h3>
-              <ul className="rb-saved">
-                {templates.mine.map(t => (
-                  <li key={t.id}><button type="button" className="rb-open" onClick={() => startFromBlocks(t.blocks, t.crop, t.name)}><b>{t.name}</b><span>Yours · {t.blocks.length} blocks{t.is_public ? ' · public' : ''}</span></button></li>
-                ))}
-                {templates.shared.map(t => (
-                  <li key={t.id}><button type="button" className="rb-open" onClick={() => startFromBlocks(t.blocks, t.crop, t.name)}><b>{t.name}</b><span>From {t.from} · {t.blocks.length} blocks</span></button></li>
-                ))}
-                {templates.pub.filter(t => !templates.mine.some(m => m.id === t.id)).map(t => (
-                  <li key={t.id}><button type="button" className="rb-open" onClick={() => startFromBlocks(t.blocks, t.crop, t.name)}><b>{t.name}</b><span>Public · by {t.author} · {t.blocks.length} blocks</span></button></li>
-                ))}
-              </ul>
-              <p className="hint">Manage templates in your <Link href="/library#templates">Library</Link>.</p>
-            </>
-          )}
-          {account && account.reports.length > 0 && (
-            <>
-              <h3>In your account</h3>
-              <ul className="rb-saved">
-                {account.reports.map(r => (
-                  <li key={r.rowId} aria-current={r.spec.id === spec.id ? 'true' : undefined}>
-                    <button type="button" className="rb-open" onClick={() => openSaved(r.spec)}><b>{r.spec.title}</b><span>Saved {stamp(r.updatedAt)}</span></button>
-                    <button type="button" className="rb-x" onClick={() => removeFromAccount(r)} aria-label={`Delete ${r.spec.title}`}>×</button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {account && account.shared.length > 0 && (
-            <>
-              <h3>Shared with you</h3>
-              <ul className="rb-saved">
-                {account.shared.map(r => (
-                  <li key={r.rowId}>
-                    <button type="button" className="rb-open" onClick={() => openShared(r)}><b>{r.spec.title}</b><span>From {r.from} · until {shortDate(r.expiresAt)}</span></button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {saved.length > 0 && (
-            <>
-              <h3>Saved in this browser</h3>
-              <ul className="rb-saved">
-                {saved.map(r => (
-                  <li key={r.id} aria-current={r.id === spec.id ? 'true' : undefined}>
-                    <button type="button" className="rb-open" onClick={() => openSaved(r)}><b>{r.title}</b><span>Saved {stamp(r.updatedAt)}</span></button>
-                    {uid && <button type="button" className="rb-x" onClick={() => moveToAccount(r)} aria-label={`Move ${r.title} to your account`} title="Move to your account">↑</button>}
-                    <button type="button" className="rb-x" onClick={() => remove(r)} aria-label={`Delete ${r.title}`}>×</button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          <p className="hint">{templates ? `${TEMPLATES.length + templates.mine.length + templates.shared.length + templates.pub.filter(t => !templates.mine.some(m => m.id === t.id)).length} templates` : `${TEMPLATES.length} templates`} · {(account?.reports.length ?? 0) + (account?.shared.length ?? 0) + saved.length} saved reports{!uid ? '' : ''}</p>
           {!uid && <p className="hint"><Link href="/account?next=/reports">Sign in</Link> to keep reports in your account on every device and share them.</p>}
         </section>
 
@@ -505,6 +461,14 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
         </article>
       </main>
       {sharing && inAccount && <ShareDialog kind="report" id={inAccount.rowId} name={spec.title || 'Untitled report'} onClose={() => setSharing(false)} />}
+      {picker === 'templates' && (
+        <PickerModal title="Start from a template" lede="Built-in templates, your own, ones shared with you, and public ones. A template is a block layout; your places and years stay." onClose={() => setPicker(null)}
+          sections={templateSections()} footer={<>Save the current layout with “Save as template” under Report. Manage templates in your <Link href="/library#templates">Library</Link>.</>} />
+      )}
+      {picker === 'reports' && (
+        <PickerModal title="Open a saved report" lede="Reports in your account, reports shared with you, and reports saved in this browser." onClose={() => setPicker(null)}
+          sections={reportSections()} footer={!uid ? <><Link href="/account?next=/reports">Sign in</Link> to keep reports in your account on every device.</> : <>Share or delete reports in your <Link href="/library#reports">Library</Link> too.</>} />
+      )}
     </div>
   );
 }

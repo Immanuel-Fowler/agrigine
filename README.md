@@ -180,7 +180,13 @@ Every scale and field order is written into `index.json`, so the app reads the l
 
 ## Predictive modeling
 
-> **Status.** The models and scores below were built on the hackathon's four-state data. The pipeline is now national, and the notebooks are being rewritten to train on `data/national/`; until that lands, the app shows records only (2000–2025) and the predicted layers are empty. The methods and the test protocol stay the same.
+> **Status.** The models and scores below were built on the hackathon's four-state data (253 counties, four crops) and **cannot be re-run**: all three notebooks read paths the national pipeline does not write. Until the national models land, the app shows records only (2000–2025) and the predicted layers are empty. The test protocol stays the same.
+>
+> The modeling is being rebuilt around the data rather than around hand-picked targets. Two design documents replace the planning part of this section:
+> - **[models/INVENTORY.md](models/INVENTORY.md)** — every data point the project keeps: coverage measured from `data/national/`, whether it is a model input or a target, how the app serves it, and how it is predicted today. Of the 249 county-level series the app serves, 4 are predicted by something that was tested against a baseline; the rest are extended past 2025 by a flat county average, a median or the last value — or not at all.
+> - **[models/GROUPS.md](models/GROUPS.md)** — those data points grouped onto 12 target families (row grain, distribution, horizon, baseline), with one model family, split, metric and fallback per group, and the measured diagnostics that say which groups can beat their baseline and which should not claim to.
+>
+> The tables in the rest of this section describe the four-state models being retired. [models/README.md](models/README.md) describes the package that replaces the notebooks' modeling code.
 
 Every layer in the app is predicted, for every county and every day, through December 31, 2028. Drag the date dial past 2025 and everything on screen is a prediction, marked **Predicted**. The work is in three notebooks in `notebooks/`, which write their results into the app's own file formats.
 

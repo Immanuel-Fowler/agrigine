@@ -43,13 +43,14 @@ DSU-Hackathon/
 │   ├── derive.py                     # the season table (county × crop × year), freeze dates, monthly weather
 │   └── build_app.py                  # writes agrigine/public/data/ in the layout the app loads
 ├── data/national/                    # pipeline output (gitignored): one parquet table per source, raw/ caches
-├── notebooks/                        # predictive modeling; see "Predictive modeling"
-│   ├── directions_check.py           # the hackathon's held-out checks (four-state data) → directions_check.md
-│   ├── Agrigine_Forecasts.ipynb      # 2026–2028 season forecasts: 4 candidate models, tested on 2016–2025
-│   ├── Agrigine_Daily_Predictions.ipynb  # day by day: season yield, drought chance, frost risk, typical weather
-│   ├── Agrigine_2026_2028.ipynb      # every layer for every day of 2026–2028, pre-run into app files
-│   ├── Predictive_Model.ipynb        # the team's original Colab notebook, kept for reference
-│   ├── forecasts/                    # model outputs: forecasts CSV, test scores, saved models (.joblib)
+├── models/                           # the predictive models; see "Predictive modeling" and models/PLAN.md
+│   ├── PLAN.md                       # the eight families, every model, the build order, Pantheon
+│   ├── common/                       # data loaders, feature blocks, the backtest, metrics, registry, trend fits, app writers
+│   ├── alpha_yield/ … theta_farm/    # one folder per family, one per model: model.py, run.py, README (the card)
+│   ├── pantheon/                     # the agent (planned)
+│   └── outputs/                      # forecasts, backtests, cards and run history (parquet gitignored; cards tracked)
+├── notebooks/                        # the hackathon-era notebooks (four-state data), kept for history
+│   ├── BENCHMARKS_hackathon.md       # the four-state scores, verbatim, never used by the app
 │   └── .venv/                        # Python with the pinned versions (gitignored)
 ├── agrigine/                         # the web app (Next.js) and its data pipeline
 │   ├── app/                          # pages
@@ -80,7 +81,7 @@ DSU-Hackathon/
 │   │   ├── metrics.ts                # every map layer: how to read it, color it, format it
 │   │   ├── state.ts                  # Explore state (reducer) and URL parsing
 │   │   ├── daily.ts                  # dates, and the daily weather reader (per-channel year files, per-county files)
-│   │   ├── predict.ts                # reader for the prediction files: season yield, drought chance, frost
+│   │   ├── predict.ts                # the model cards (predict/index.json) and the predicted-season readers
 │   │   ├── data.ts                   # loads the index, outlines and season files; crops and county detail on demand
 │   │   ├── compute.ts, bins.ts, colors.ts   # turning values into map colors
 │   │   ├── insurance.ts, storms.ts          # insurance and storm summaries
@@ -92,14 +93,14 @@ DSU-Hackathon/
 │   ├── public/data/                  # files the browser downloads (1.6 GB, gitignored; built by pipeline/build_app.py)
 │   │   ├── index.json                # every county: name, place, soil, crops; cities; states; file layouts
 │   │   ├── geo.json                  # county outlines
-│   │   ├── season/                   # common.bin + one <crop>.bin per crop: [field][county][year] int16
+│   │   ├── season/                   # common.bin + one <crop>.bin per crop: [field][county][year] int16, 2000–2028 (2026–2028 predicted, status p)
 │   │   ├── drought/<year>.bin        # the year's weekly Drought Monitor maps for every county
 │   │   ├── storms/<year>.json        # the year's storm reports by county
 │   │   ├── county/<fips>.json        # one county's storm reports, insurance rows, weekly drought
 │   │   ├── county/<fips>.daily.bin   # one county's daily weather, every channel, 2000–2025
 │   │   ├── daily/<year>/<channel>.bin  # one channel for every county, one year (what the map colors by)
 │   │   ├── daily/normals.bin         # 2000–2025 averages by calendar day
-│   │   ├── predict/                  # written by the notebooks (being retrained on the national data)
+│   │   ├── predict/index.json        # the model cards and the serving table (build_app.py --with-predictions)
 │   │   └── api/                      # small per-county and per-state files the MCP server reads
 │   ├── worker/                       # MCP server on Cloudflare Workers (own package.json)
 │   │   ├── src/index.ts              # MCP protocol: JSON-RPC over HTTP at /mcp
@@ -180,139 +181,60 @@ Every scale and field order is written into `index.json`, so the app reads the l
 
 ## Predictive modeling
 
-> **Status.** The models and scores below were built on the hackathon's four-state data. The pipeline is now national, and the notebooks are being rewritten to train on `data/national/`; until that lands, the app shows records only (2000–2025) and the predicted layers are empty. The methods and the test protocol stay the same.
+Every prediction in the app comes from [`models/`](models/): eight model families named by Greek letters, each with specialist models and, later, an experimental *Alpha* model that tries to learn the whole family at once, plus Pantheon, the agent that will call them. The plan, family by family and step by step, is [models/PLAN.md](models/PLAN.md). Every score is in [BENCHMARKS.md](BENCHMARKS.md), generated from the model cards, with each earlier run of a model kept and compared (*vs previous*, *vs first*). The four-state hackathon scores are kept separately in [notebooks/BENCHMARKS_hackathon.md](notebooks/BENCHMARKS_hackathon.md) and are not used anywhere.
 
-Every layer in the app is predicted, for every county and every day, through December 31, 2028. Drag the date dial past 2025 and everything on screen is a prediction, marked **Predicted**. The work is in three notebooks in `notebooks/`, which write their results into the app's own file formats.
-
-### What's predicted, and how
-
-The rule: use a model only where it beats a simple baseline on years it never saw; otherwise say what's typical. Each of 2016–2025 was predicted using only earlier seasons, and the scores below come from that test.
-
-| What | Method | How it tested |
+| Family | Covers | Built so far |
 |---|---|---|
-| **Yields, 1–3 seasons ahead** | Four candidates per crop and horizon (county average, county trend, gradient boosting, neural network); the winner must cut the county average's error by 5% | Corn 41% and soybeans 46% better than the county average (county trend wins); sorghum 21–31% (gradient boosting, neural network); wheat 8% |
-| **A season's yield, day by day** | Gradient boosting on season-to-date rain, heat, water balance, soil moisture and drought; centered on the trend, with rules that more heat or drought can only lower it | Soybeans 11% closer than the trend at harvest. Corn, wheat and sorghum don't beat the trend yet, so they're labeled experimental. On August 1 its inspection list catches 36% of corn losses (drought list: 33%) and 43% of soybean losses (40%) |
-| **Chance of severe drought in 4 and 8 weeks** | Gradient boosting classifier on current drought, recent rain, water balance and soil moisture | 87% better than each county's usual rate at 4 weeks (78% at 8); 15% better than assuming nothing changes; ranks counties that turn dry at 0.93 |
-| **Frost risk by date, safe planting date** | Each county's 26 years of freeze dates | Safe dates set from 2000–2018 saw a later frost in 9.7% of 2019–2025 springs (goal: 10% or less) |
-| **Satellite greenness** | Gradient boosting | 16–18% better than the county average one season ahead |
-| **Daily weather, soil moisture, water balance, drought map (2026–2028)** | The normal for each date, starting from the Dec 31, 2025 conditions and fading at the rate the data shows | Soil moisture 69% better than plain normals in the first month, 39% in months 2–3; 30-day rain and water balance about 30% in the first month; single-day weather gains nothing, so it's just the normal |
-| **Season weather, freeze dates, storms, insurance payouts (2026–2028)** | The county's typical season (insurance: 2016–2025 average) | Nothing beat the county average years ahead; the weather can't be known that far out |
-| **Acres, irrigated share / soil** | Latest values / unchanged | These change slowly or not at all |
+| Alpha | Crop yield | Alpha Beta (trend, 1–3 seasons), Alpha Gamma (yield range) |
+| Beta | Land use | Beta Beta (planted acres), Beta Gamma (harvest ratio, production) |
+| Gamma | Season weather | Gamma Beta (season temperature), Gamma Gamma (rain distribution) |
+| Delta | Drought and water | next: Delta Beta, the 4- and 8-week drought chance |
+| Epsilon | Frost and planting | Epsilon Alpha (freeze dates, safe planting) |
+| Zeta | Risk and loss | planned |
+| Eta | Satellite | waiting for the MODIS pull |
+| Theta | Your farm | the browser farm models (below); Theta Alpha planned |
 
-Crop numbers are **seasonal**: every day carries the expected yield of the season it belongs to, as known on that day. Before planting that's the trend; during the season it's that day's prediction; after harvest it's the final prediction. It never means "this much is harvested today".
+### The rule
 
-### Pre-run, not hosted
+A model is used only where it beats a named baseline on years it never saw. Every model is tested the same way (`models/common/backtest.py`): a **rolling-origin backtest** over the test years 2016–2025, where the model for test year Y and horizon h is fitted on rows whose answer year is ≤ Y − h, and scored on the rows whose answer year is Y; scores are pooled over the ten years, and reported by climate region too. *Skill* = 1 − error(model) ÷ error(baseline). A model **serves** the app only where skill ≥ 5% (`MIN_GAIN = 0.05` in `models/common/metrics.py`); elsewhere the baseline is shown and labeled as such. A challenger replaces a simpler candidate only by the same 5%. The baseline is always what a user would otherwise rely on: the county's own average, last year's value, the flat 26-year mean, the county's own quantiles.
 
-Every prediction starts from the same point, the last day of data (December 31, 2025), so each one comes out the same no matter who asks. They're computed once and served as files, like the daily weather. That makes them instant and free, with no model server to keep awake. When new data arrives (the 2026 season), the notebooks re-run and the files are republished. A hosted model would only be needed for predictions personalized to a farmer's own uploaded data.
+### What is predicted today
 
-### How a forecast gets into the app
+Step 1 of the plan, *the annual engine*: the season-level fields of 2026–2028 for every county and crop. Horizon h = 1, 2, 3 seasons from the records' end (2025). Full tables, per crop and horizon, are in each model's README and in BENCHMARKS.md.
 
-1. **Data.** `python3 pipeline/pull_all.py`, then `pipeline/derive.py` and `pipeline/build_app.py`, refresh everything in `data/national/` and the app's recorded files (see "How the data is stored").
-2. **Notebooks**, in this order, using the kernel *Agrigine model (sklearn 1.6.1)* from `notebooks/.venv`. Each runs in a few minutes or less on an Apple Silicon Mac, training on all cores at once.
-   1. `Agrigine_Forecasts.ipynb` tests the candidate models and writes 2026–2028 season forecasts to `notebooks/forecasts/`.
-   2. `Agrigine_Daily_Predictions.ipynb` writes the day-by-day predictions for 2000–2025 to `agrigine/public/data/predict/`. Each year comes from a model that never saw it, so the past shows what the model would have said at the time.
-   3. `Agrigine_2026_2028.ipynb` reads both and writes every layer for 2026–2028: `daily/2026.bin` to `2028.bin`, `predict/2026.bin` to `2028.bin`, and `predict/future.json`.
-3. **The app reads them.**
-   - `lib/data.ts` appends `future.json` to each county's series as it loads, so every season layer, chart and profile reads 2026–2028 like any other year. Predicted yields carry the status `p`.
-   - `lib/daily.ts` loads the predicted daily files exactly like recorded ones. `lib/predict.ts` reads the prediction channels.
-   - Layers built on predictions are entries in `lib/metrics.ts` marked `predicted: true`.
-   - Any date after 2025 is labeled Predicted on the dial, in the key, in tooltips and in profiles.
-4. **Publish.** `cd agrigine && npm run deploy`.
+| Model | Predicts | Method | Baseline | National result, one season ahead | Serves |
+|---|---|---|---|---|---|
+| [Alpha Beta](models/alpha_yield/alpha_beta_yield_trend/) (Y1) | Yield per acre, 1–3 seasons | Trailing linear trend through the county's last 15 reported seasons (≥ 6), extended h years. A Huber line with its slope shrunk toward the state's never beat it by 5%. | County expanding mean | corn +35%, soybeans +34%, rice +33%, wheat +13%, cotton +11%, sorghum −4% | The trend; the county mean for sorghum |
+| [Alpha Gamma](models/alpha_yield/alpha_gamma_yield_range/) (Y2) | The 8-in-10 yield range (q10, q90 as % of the trend) | Quantile LightGBM (α = 0.1, 0.9) on county volatility, irrigation, soil, region, horizon; the band widened by conformal calibration on the latest known year | The county's own empirical q10/q90 | corn +5% (coverage 0.79), cotton +5%; others within ±3% | The model for corn and cotton at h = 1; the county's quantiles elsewhere |
+| [Beta Beta](models/beta_land/beta_beta_planted_acres/) (L1) | Planted acres | Ridge regression on the change in log acres (last two changes, crop mix, the state's change, yield anomaly, drought, irrigation). A LightGBM challenger never won by 5%. | Last reported value | corn +8%, soybeans +7%, sorghum +6%; rice +22% three seasons out; wheat and cotton 0 | The model where it clears 5%; the last value elsewhere |
+| [Beta Gamma](models/beta_land/beta_gamma_harvest_production/) (L2) | Harvest ratio (harvested ÷ planted); production = yield × harvested acres | LightGBM on the logit of the ratio from the season's drought and weather, irrigation and the county's mean ratio | The county's mean ratio | +33% corn, +47% soybeans, +9% wheat, +32% sorghum, +33% cotton, +50% rice (at season end) | The model at season end; the county's mean ratio for 2026–2028, whose weather is unknown |
+| [Gamma Beta](models/gamma_climate/gamma_beta_season_temperature/) (C1) | Season mean temperature, GDD, hot nights, heat days per crop window | Per-county linear warming trend (OLS; Poisson for counts) with the slope shrunk toward the climate region's median (k = 48 won nearly everywhere) | The flat 2000–2025 mean, which is biased cold by 0.3–0.6 °C and 45–135 GDD | temperature +6–14%, GDD +8–16%, hot nights +7–23%; heat days lose at every horizon | The trend for temperature, GDD and hot nights (not cotton's temperature); the flat mean for heat days |
+| [Gamma Gamma](models/gamma_climate/gamma_gamma_rain_distribution/) (C2) | Season rain as p10 / p50 / p90 | The county's empirical quantiles, pooled with its 4 nearest counties under 20 seasons; a conformal quantile LightGBM challenger scored for the record | The county's own quantiles | 0 to +1% (rain has no year-to-year memory: detrended lag-1 autocorrelation within ±0.1 of zero); the challenger −7 to −27% | The distribution, labeled *typical* |
+| [Epsilon Alpha](models/epsilon_frost/epsilon_alpha_freeze_dates/) (F1) | Last spring and first fall freeze (q10/q50/q90), safe planting date, frost-free days | The county's quantiles shifted by a shrunk linear trend; a conformal quantile LightGBM with the year as an input as the challenger | The county's flat quantiles | both lose (−2 to −10%), although the fall freeze drifts later by 3 days per decade in 81% of counties: the year-to-year spread (sd 11 days) swamps it | The flat quantiles; the safe date is the spring q90 (it misses 13% of springs, not 10%) |
 
-**To add a new forecast:**
-1. **Build and test it** in a notebook against a simple baseline (the county average or the trend).
-2. **Write it out:** as a new channel in `predict/<year>.bin` (add it to `CHANNELS` in `Agrigine_Daily_Predictions.ipynb`), or as season values in `future.json` (`Agrigine_2026_2028.ipynb`).
-3. **Add a layer** in `lib/metrics.ts` with `predicted: true` that reads it with `predicted(t, '<channel>', c)`.
-4. **Optionally show it** in the county profile (`components/profile/tabs.tsx`). Then rebuild and deploy.
+What no model claims yet is the county's typical season, labeled as such: drought summary, derived weather, storms and insurance payouts (2000–2025 means), irrigation (last value), monthly weather (means). The day-by-day layers past 2025 show the normal for the date; the daily channels, the weekly drought map and the drought chance for 2026–2028 are steps 2 and 4 of the plan (Delta family), the in-season yield nowcast and loss warning step 3 (Alpha Delta, Alpha Epsilon).
+
+Crop numbers stay **seasonal**: a predicted day carries the expected yield of the season it belongs to, with its range, never "this much is harvested today".
+
+### How a model reaches the app
+
+1. `python -m models.<family>.<model>.run` backtests the candidates, fits the final model, and writes `models/outputs/<model>/forecast.parquet`, `backtest.parquet`, `scores.json` and the model card `card.json`; every run is also appended to `models/outputs/history/<model>/`.
+2. `python -m models.common.registry` merges the cards into `models/outputs/registry.json` with the serving table (per working id, target and horizon: model or baseline); `--benchmarks > BENCHMARKS.md` regenerates the benchmarks with the run-to-run comparison.
+3. `python3 pipeline/build_app.py --with-predictions` calls `models/common/outputs.py`, which turns the served forecasts into the app's own formats: three more years in `season/<crop>.bin` (status letter `p`, with the yield range `yl`/`yh` and the rain range `rl`/`rh`), in `season/common.bin` (freeze medians, safe planting date `sp`, frost-free days `fd`, typical monthly weather) and in the `api/` files the MCP server reads; and `predict/index.json`, the model cards and the serving table for the Predict page.
+4. The app reads them like any other year: `lib/daily.ts` runs the dial to 2028; `lib/data.ts` decodes the ranges; `lib/predict.ts` reads the cards; the county profile's *Predictions for this season* and the Predict page show what served and how it tested; any date after 2025 is labeled Predicted.
+5. `cd agrigine && npm run deploy`.
+
+**To add a model:** a folder under its family with `model.py` (fit/predict and the baseline), `run.py` (the backtest through `models/common/backtest.py`, the forecasts, the card through `models/common/registry.save`), and a README with the result table; then a writer in `models/common/outputs.py` if it adds a field, a field in `pipeline/build_app.py`'s tables, and a reader in the app.
 
 ### Training details
 
-Everything needed to reproduce the models. Scores for all of them are in [BENCHMARKS.md](BENCHMARKS.md).
+**Environment.** Apple M2 (8 cores, 16 GB), macOS 15.3.2, Python 3.11 in `notebooks/.venv`: LightGBM 4.7, scikit-learn 1.6.1, NumPy 2.2.6, pandas 2.2.3, pyarrow (`models/requirements.txt`). `random_state = 0` everywhere; a re-run gives the same numbers. Every model fits in seconds to a few minutes; step 1 as a whole in about 15 minutes.
 
-**Environment.** Apple M2 (8 cores, 16 GB), macOS 15.3.2. Python 3.11 in `notebooks/.venv` with NumPy 2.2.6 (on Apple Accelerate), scikit-learn 1.6.1, pandas 2.2.3, pyarrow, joblib, threadpoolctl, matplotlib. Kernel name *Agrigine model (sklearn 1.6.1)*. No GPU: the models are small, so moving data to the GPU costs more than it saves. Every fit runs in its own process (`joblib.Parallel`, `n_jobs = os.cpu_count()` = 8) held to one BLAS thread (`threadpool_limits(1)`), and large arrays are passed as arguments so joblib memory-maps them instead of copying. All random seeds are `random_state=0`, so a re-run gives the same numbers.
+**Data.** The national tables in `data/national/` (see *Data sources*), read through `models/common/data.py`: the season table (county × crop × year, 203,892 rows), NASS by practice, SSURGO soil, freeze dates, monthly weather, weekly drought, insurance, storms, and the daily channels as memory-mapped `[day × county]` arrays. Six crops, 2000–2025. Missing values stay missing.
 
-**Data.** 253 counties in California, Delaware, Iowa and Nebraska, 2000–2025, from the repo's `data/` folder. Yields: USDA NASS county yields, only rows with status *reported* (230 counties have any). Weather: NOAA ACIS daily. Soil moisture, air dryness, crop water demand: NASA POWER daily. Drought: U.S. Drought Monitor weekly maps (the map in effect each day). Greenness: NASA MODIS. Soil: NRCS SSURGO (available water storage to 100 cm, drought-prone share, crop productivity index). Missing values stay missing; no value is invented.
+**Shared feature blocks** (`models/common/blocks.py`, cached as parquet): **S** place (lat, lon, climate region, soil water, drought-prone share, NCCPI), **L** history (trailing trend level and slope through the origin, seasons count, expanding mean, volatility, state median slope; window 15, ≥ 6 points), **U** land use (acres, harvest ratio, irrigated share, irrigated and dryland yields, crop mix), **C/W/D** the season's climate, weather and drought fields, plus the daily cubes for the in-season models. Every block is computed through the origin year only, so no training row sees its answer year.
 
-**Test protocol, shared by every model.** Rolling-origin backtest: each of the test years 2016–2025 is predicted by a model trained only on data that had finished before it. Scores are pooled over the ten years. A model is kept only where it beats a plain baseline; otherwise the baseline is what the app shows, and says so. The baseline is always the thing a user would otherwise rely on: the place's own average, the trend, the usual rate, or the normal.
-
-**Data splits at a glance.**
-
-| Model | Training set | Test set | Folds | What stops leakage |
-|---|---|---|---|---|
-| Season forecasts (h = 1, 2, 3) | Rows whose answer year ≤ Y − h, with an answer; fold skipped under 50 rows | Rows with answer year = Y, Y ∈ 2016…2025; skipped under 5 rows | 10 per target × horizon (390; 1,536 fits) | Inputs are values at origin T ≤ Y − h only; the expanding mean is through T |
-| Day-by-day yield | Every 7th day of every season < Y, all counties with a target | Every day of season Y, Y ∈ 2016…2025 | 40 | The trailing trend uses only seasons before Y; normals for anomalies are 2000–2025 means (a known, minor leak, shared by all folds) |
-| Drought chance (4, 8 wk) | Every 7th day from 2000-01-18 to Dec 31 of Y−1 minus the horizon (28 / 56 days) | Every day of Y, Y ∈ 2016…2025 | 20 | No training label window reaches into Y; the usual-rate baseline is computed from 2000–2015 only |
-| Frost | Freeze dates 2000–2018 | Springs 2019–2025 | 1 | Fixed split |
-| Fade | Normals and fade curves from 2000–2025 | 365 days after Dec 31 of 2015…2024 | 10 | Fade curves are pooled over the whole record (shared by all origins) |
-| Farm models | The farm's other seasons | Each season in turn | n seasons | Leave-one-season-out |
-
-**Every threshold, in one place.** Model kept over the place average only if skill ≥ 5% (`MIN_GAIN = 0.05`). Fold needs ≥ 50 training and ≥ 5 test rows. Trailing trend needs ≥ 6 reported seasons within the last 15. Forecast needs ≥ 5 past values. Heat day: Tmax ≥ 35 °C; hot night: Tmin ≥ 22 °C; freeze: Tmin ≤ 0 °C; GDD base 10 °C, cap 30 °C. Severe drought: D2+ on > 1% of the county. Drought label horizons 28 and 56 days. Safe planting: spring frost risk ≤ 10%. Loss (inspection-list test): yield ≤ −10% vs trend. Fade curve cut to 0 once autocorrelation < 0.05; lags to 400 days (160 weeks for DSCI). Normals smoothed ±7 days. Insurance causes under $1 dropped. Farm models need 3 / 5 / 8 seasons (ratio / trend / weather); ranges are q10–q90 (season forecasts) or ±1.28 × RMSE (farm models).
-
-#### Season forecasts, 1–3 years ahead (`Agrigine_Forecasts.ipynb`)
-
-| | |
-|---|---|
-| Targets | 13: corn, soybean, winter wheat and sorghum yield (bu/ac); May–Sep rain, average temperature, days at 35 °C+, growing degree days (base 10 °C, cap 30 °C); May–Sep mean DSCI and weeks with D2+ on more than 1% of the county; May–Sep root-zone soil moisture; peak NDVI; mean EVI. County-wide measures use one fixed May–September window for every county. |
-| Rows | One per place (county, or county × crop) and origin year T, with the answer at T + h. Corn one year ahead: 4,661 rows with an answer. 39 training tables (13 targets × 3 horizons). |
-| Inputs (21 for a crop target) | The target's last three values (T, T−1, T−2); six drivers at T and T−1 (May–Sep rain, temperature, heat days, DSCI, soil moisture, peak NDVI); the place's average of the target through T and how many years it rests on; the origin year; soil water storage and drought-prone share; crop productivity index (crop targets only); state as a category. Stored as float32. |
-| Horizons | h = 1, 2, 3 (2026, 2027, 2028 from origin 2025). |
-| Train / test split | For test year Y and horizon h, train on rows whose answer year ≤ Y − h (so no training answer is later than what the forecaster could know), test on rows with answer year = Y. A fold runs only with ≥ 50 training rows and ≥ 5 test rows. 1,536 fits in total, 67 s on 8 cores. |
-| Candidate 1: place average | The place's expanding mean of the target through T (falls back to the training mean). The baseline. |
-| Candidate 2: county trend | `Ridge(alpha=10)` on the answer year plus a one-hot of the county: one shared slope, one level per county. |
-| Candidate 3: gradient boosting | `HistGradientBoostingRegressor(max_iter=250, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=30, l2_regularization=1.0, random_state=0)`; numeric inputs passed through unchanged (trees handle gaps natively); state ordinal-encoded and declared categorical. |
-| Candidate 4: neural network | Numeric inputs: median imputation with missing-indicator columns, then standardized; state one-hot. `MLPRegressor(hidden_layer_sizes=(32, 16), alpha=2.0, max_iter=600, early_stopping=True, n_iter_no_change=20, random_state=0)` (ReLU, Adam, 10% of training rows held out internally for early stopping). The target is standardized too (`TransformedTargetRegressor`). |
-| Score | MAE pooled over the ten test years. Skill = 1 − MAE / MAE(place average). |
-| Selection | Per target and horizon, the lowest MAE among models with skill ≥ 5% (`MIN_GAIN = 0.05`); if none, the place average. |
-| Range | The winner's 10th and 90th percentile test errors, added to the forecast (an 80% range). |
-| Final fit | The winner is refit on every season through 2025 and run from origin 2025. Places with fewer than five past values get no forecast. |
-| Output | `notebooks/forecasts/forecasts_2026_2028.csv`, `backtest_scores.csv`, `forecasts.json`, `forecast_models.joblib`. |
-
-#### Season yield, day by day (`Agrigine_Daily_Predictions.ipynb`, section 2)
-
-| | |
-|---|---|
-| Target | The season's NASS yield as a percentage above or below the county's **trailing trend**: a straight line through up to 15 earlier reported seasons (at least 6), so the trend is known before the season starts. County-seasons with a yield and a trend: corn 3,591, soybeans 3,152, winter wheat 1,074, sorghum 264. |
-| Seasons | Corn May 1–Sep 30; soybeans May 1–Oct 31; sorghum Jun 1–Oct 31; winter wheat Sep 1 (year before) – Jun 30. |
-| Inputs (23), on day d of the season | How far into the season d is; season-to-date rain, growing degree days, days at 35 °C+ and nights at 22 °C+, with rain and GDD also against their own 2000–2025 normal for that day of the season; last-30-day mean high and its departure from normal; 30-day rain departure; 30-day water balance and its departure; 30-day air dryness; soil moisture now, its departure, and its season-to-date mean; DSCI now and season-to-date mean; season-to-date weeks of D2+; soil water storage; drought-prone share; crop productivity index; state (categorical). Built as arrays `[feature, season, day, county]` (481 MB for the four crops). |
-| Model | `HistGradientBoostingRegressor(loss='absolute_error', max_iter=200, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=200, l2_regularization=2.0, random_state=0)` with **monotonic constraints**: season-to-date heat days, hot nights, 30-day high departure, air dryness, DSCI now, season-to-date DSCI and weeks of D2+ may only lower the prediction (`monotonic_cst = −1`), all other inputs unconstrained. Kept deliberately simple because all counties share one year's weather, so 26 seasons are only about 20 independent examples. |
-| Centering | The model is trained on each season's distance from the training seasons' mean anomaly, so an ordinary season predicts the trend (0%) rather than whatever the training years happened to average. |
-| Training sample | Every 7th day of each training season (days 7, 14, …), every county with a target. Testing uses every day. |
-| Train / test split | Test year Y trained on seasons before Y: 40 folds (4 crops × 10 years), 10 s. The app's files use leave-one-year-out over all of 2000–2025 (each year by a model that never saw it), so dragging the dial through a past season shows what the model would have said at the time. |
-| Baseline | The trend alone (a 0% anomaly). Skill = 1 − MAE(model) / MAE(trend), by day of season. |
-| Also scored | The August 1 inspection list: the model's list (counties furthest below trend on Aug 1) versus the drought list (counties in D2+ on the last map before Aug 1), same length, judged by real losses caught (final yield ≥ 10% below trend). |
-| Final models | One per crop, trained on all 26 seasons, saved to `notebooks/forecasts/daily/daily_models.joblib` with the input list. |
-
-#### Chance of severe drought within 4 and 8 weeks (`Agrigine_Daily_Predictions.ipynb`, section 3)
-
-| | |
-|---|---|
-| Target | 1 if any Drought Monitor map in the next 28 (or 56) days, starting the next day, shows D2 or worse on more than 1% of the county. |
-| Inputs (15), on day d | DSCI now; D2+ share now; DSCI change over the last 28 days; 30-day rain departure from normal; 30-day water balance and its departure; soil moisture now and its departure; 30-day high departure; 30-day air dryness; sine and cosine of the day of year; soil water storage; drought-prone share; state (categorical). 9,862 days × 253 counties × 15 inputs (150 MB). |
-| Model | `HistGradientBoostingClassifier(max_iter=250, learning_rate=0.08, max_leaf_nodes=31, min_samples_leaf=200, l2_regularization=1.0, random_state=0)`; probabilities from `predict_proba`. |
-| Training sample | Every 7th day from January 18, 2000 (two weeks of maps behind every row) up to the last day whose whole label window ends before the test year. |
-| Train / test split | 20 folds (2 horizons × 10 test years), 25 s. For the app's files, leave-one-year-out with the weeks whose label window reaches into the held-out year also left out. |
-| Baselines | The county's usual rate for that calendar month, computed from 2000–2015 only; and "same as now" (probability 1 if in D2+ today, else 0). |
-| Score | Brier score (mean squared error of the probability), skill = 1 − Brier(model) / Brier(usual rate), and AUC; reported for all days and for days not yet in severe drought (the onsets). |
-| Final models | One per horizon, trained on all years, saved in `daily_models.joblib`. |
-
-#### Frost risk and typical weather (`Agrigine_Daily_Predictions.ipynb`, sections 4–5)
-
-No fitted model. Spring risk on day d = share of 2000–2025 years whose last spring freeze (daily low ≤ 0 °C) fell on or after d (a spring with no freeze counts as no risk); fall risk = share whose first fall freeze fell on or before d. Safe planting date = first day at ≤ 10% spring risk. Tested by building the safe dates from 2000–2018 and counting 2019–2025 springs with a frost after them, on the 251 counties that freeze in most springs. Typical weather = 10th, 50th and 90th percentiles of the daily high and of 30-day rain for each county and calendar day, pooling the week either side.
-
-#### Every layer for 2026–2028 (`Agrigine_2026_2028.ipynb`)
-
-| Layer group | Rule |
-|---|---|
-| Daily measures (13 channels) | Normal for each county and calendar day = the 2000–2025 mean for that day, smoothed over ±7 days. Fade factor for lag L = correlation between a departure and the departure L days later, pooled over counties, forced non-increasing and cut to 0 once below 0.05 (lags up to 400). Predicted value = normal + (Dec 31, 2025 departure) × fade(L). Tested with origins Dec 31 of 2015–2024 over the following 365 days against the normal alone. |
-| Weekly Drought Monitor map | DSCI fades from the Dec 30, 2025 value to the county's normal for that week of the year with the same method (lags to 160 weeks; half-life 30 weeks). The level shown is the level most often seen historically at that DSCI (10-point bins). 156 predicted weekly maps. |
-| Chance of severe drought | Fades from the last 2025 prediction toward the county's usual rate for the month, at the rate measured from the label series. |
-| Season yields | The Section 1 winners. When the winner is the county trend, the season is on trend (anomaly 0%) and the forecast is its trend; otherwise the anomaly is the forecast against the county's trailing trend. Status `p`. |
-| Greenness | Peak NDVI and mean EVI from the Section 1 winners; other satellite fields the county mean / median. |
-| Season weather, drought, freeze dates | County mean (median for drought level) over 2000–2025. |
-| Storms | County mean count by type and mean crop damage per crop season, 2000–2025. |
-| Insurance | Mean payout by cause and by month of loss over the 2016–2025 crop years; causes under $1 dropped. |
-| Acres, irrigation, soil | Acres: mean of the last three reported seasons. Irrigated share and irrigated/non-irrigated yields: last value. Soil: unchanged. |
-| Output | `agrigine/public/data/daily/2026–2028.bin`, `predict/2026–2028.bin`, `predict/future.json` (0.97 MB). |
+**Every threshold, in one place.** Model over baseline and challenger over candidate: skill ≥ 5%. Fold needs ≥ 50 training and ≥ 5 test rows. Trailing trend: last 15 reported seasons, ≥ 6 (else the state slope through the county's mean). Alpha Gamma: LightGBM `num_leaves 15, min_data_in_leaf 100, learning_rate 0.05, 400 trees, reg_lambda 1, subsample 0.8, colsample 0.9`; the band widened by the 80% quantile of max(lo − y, y − hi) on the latest known year; county quantiles need ≥ 5 seasons. Beta Beta: `Ridge(alpha=1)` on median-filled features; challenger LightGBM L1, 300 trees. Beta Gamma: LightGBM L2, 15 leaves, 100 per leaf, 300 trees; ratio clipped to [0.01, 0.99] before the logit; abandonment = a season ending under 0.8. Gamma Beta: slope shrinkage w = n/(n + k), k ∈ {0, 6, 12, 24, 48} chosen on horizon 1; Poisson trend by 25 Newton steps, step clipped to ±0.2. Gamma Gamma: 4 nearest counties pooled under 20 seasons. Epsilon Alpha: k ∈ {6, 12, 24, 48, ∞}; neighbors pooled under 8 seasons; safe date = spring q90, frost-free days = fall q10 − spring q90. Season windows: corn May 1–Sep 30, soybeans May 1–Oct 31, sorghum Jun 1–Oct 31, winter wheat Sep 1–Jun 30 (the year before), cotton Apr 15–Oct 31, rice Apr 1–Sep 30; GDD base/cap 10/30 °C (sorghum 10/38, wheat 0/26, cotton 15.6/35, rice 10/35); heat day Tmax ≥ 35 °C (sorghum 38, wheat 26, rice 35, cotton 35); hot night Tmin ≥ 22 °C; freeze Tmin ≤ 0 °C; severe drought D2+ on > 1% of the county.
 
 #### Farm models (`agrigine/lib/farmmodel.ts`, in the browser)
 
@@ -322,13 +244,13 @@ No fitted model. Spring risk on day d = share of 2000–2025 years whose last sp
 | Models | *Follow the county*: ratio of the farm's yields to the county's over the same seasons (needs ≥ 3). *Your own trend*: least squares line on year (≥ 5). *Weather-adjusted*: least squares on year, season rain anomaly ÷ 10 and weeks of D2+, with ridge shrinkage 1.0 on the non-intercept terms (≥ 8). |
 | Test | Leave-one-season-out: each season predicted by the model fitted to the farm's other seasons. Baseline: the mean of the other seasons. Skill = 1 − MAE / MAE(baseline). |
 | Range | Prediction ± 1.28 × RMSE of the leave-one-out errors (80%). |
-| Prediction | 2026–2028 from the county's forecast yield, rain anomaly (0, on normal) and drought weeks (county mean). |
+| Prediction | 2026–2028 from the county's served yield (Alpha Beta), rain anomaly (0, typical) and drought weeks (the county's mean). |
 
 ### Limits
 
-- **The 2026–2028 daily values are expected values, not weather forecasts.** Weather can't be known years ahead, and a predicted day's rain is that date's average, not a storm.
-- **Day-by-day yields for corn, wheat and sorghum don't yet beat the trend line in testing.** All counties share one year's weather, so 26 seasons are only about 20 independent examples. Adding irrigation as an input is the next step.
-- **Storms and insurance payouts for future seasons are averages.** Single storms can't be predicted.
+- **2026–2028 is the expected season, not a weather forecast.** Weather years ahead cannot be known; rain is a range, temperature is on its trend, drought and storms are the county's typical season.
+- **The ranges are honest but wide.** The 8-in-10 yield band is ±10–20% for corn; the safe planting date misses about one spring in eight.
+- **Day-by-day layers past 2025 are the normal for the date** until the Delta family's models land.
 
 ## Tech stack
 

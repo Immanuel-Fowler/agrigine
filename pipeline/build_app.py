@@ -16,11 +16,19 @@ One bundle cannot hold 3,100 counties, so the data is split by what a screen nee
   daily/normals.bin          int16 [channel][county][slot 0-365]: rain30, tmax, vpd, wb30, soil (2000-2025 means)
   county/<fips>.daily.bin    int16 [channel][day 2000-01-01..2025-12-31]: all channels for one county (profiles)
 
+  predict/index.json         the model cards and the serving table (with --with-predictions)
+
 Scales and field orders are written into index.json so the app never hard-codes them.
-Run after pipeline/derive.py: python3 pipeline/build_app.py
+Run after pipeline/derive.py: python3 pipeline/build_app.py [--with-predictions]
+
+With --with-predictions the season files carry three more years (2026–2028, status letter p) from the models in
+models/ (models/common/outputs.py): yields on trend with their range, planted acres and production, season temperature
+on its warming trend, rain as a distribution, freeze dates and the safe planting date; everything no model claims is the
+county's typical season. Daily, drought and storm files stay 2000–2025.
 """
 import json
 import shutil
+import sys
 
 import numpy as np
 import pandas as pd
@@ -28,11 +36,18 @@ import pandas as pd
 from common import NAT, REPO, YEARS, counties, log
 
 APP = REPO / 'agrigine' / 'public' / 'data'
+WITH_PREDICTIONS = '--with-predictions' in sys.argv
+if WITH_PREDICTIONS:
+    sys.path.insert(0, str(REPO))
+    from models.common import outputs as O
+    OUT_YEARS = list(YEARS) + O.FUTURE_YEARS
+else:
+    OUT_YEARS = list(YEARS)
 CROPS = {'corn': 'C', 'soybeans': 'S', 'wheat': 'W', 'sorghum': 'G', 'cotton': 'T', 'rice': 'R'}
 CROP_INDEX = {k: j for j, k in enumerate(CROPS.values())}
-STATUS = {'reported': 'r', 'not_reported': 'n', 'suppressed': 's'}
+STATUS = {'reported': 'r', 'not_reported': 'n', 'suppressed': 's', 'predicted': 'p'}
 MISSING = -32768
-NY = len(YEARS)
+NY = len(OUT_YEARS)
 LOSS_GROUPS = ['drought', 'heat', 'wet', 'hail', 'wind', 'freeze', 'price', 'other']
 STORM_TYPE = {'Hail': 0, 'Thunderstorm Wind': 1, 'High Wind': 1, 'Strong Wind': 1, 'Tornado': 2, 'Flash Flood': 3, 'Flood': 3}
 # Crop season windows (lib/storms.ts WINDOWS): start month, day, end month, day, starts the year before harvest
@@ -53,10 +68,13 @@ CROP_FIELDS = [
     ('gd', 'gdd', 1), ('sv', 'max_drought_severity', 1), ('wk', 'weeks_in_d2_plus', 1), ('ds', 'mean_dsci', 1),
     ('hn', 'hot_nights', 1), ('fh', 'flowering_heat_days', 1), ('dry', 'longest_dry_spell_days', 1), ('hr', 'heavy_rain_days', 1),
     ('sh', 'irrigated_share', 1000), ('yi', 'yield_irrigated', 10), ('yn', 'yield_non_irrigated', 10),
+    # predicted seasons only: the yield range (% of the expected yield) and the rain range (mm)
+    ('yl', 'yield_q10_pct', 10), ('yh', 'yield_q90_pct', 10), ('rl', 'precip_p10_mm', 1), ('rh', 'precip_p90_mm', 1),
 ] + [(f'i{g}', f'ins_{g}', 1e-3) for g in range(8)] \
   + [('s0', 'storm_0', 1), ('s1', 'storm_1', 1), ('s2', 'storm_2', 1), ('s3', 'storm_3', 1), ('s4', 'storm_4', 1), ('sd', 'storm_damage', 1e-3)]
 COMMON_FIELDS = [('nm', 'ndvi_mean', 1000), ('nx', 'ndvi_max', 1000), ('em', 'evi_mean', 1000), ('na', 'ndvi_anomaly_pct', 10), ('pk', 'peak_ndvi_doy', 1),
-                 ('ls', 'last_spring_freeze_doy', 1), ('ff', 'first_fall_freeze_doy', 1), ('sr', 'spring_rain_mm', 1)] \
+                 ('ls', 'last_spring_freeze_doy', 1), ('ff', 'first_fall_freeze_doy', 1), ('sr', 'spring_rain_mm', 1),
+                 ('sp', 'safe_planting_doy', 1), ('fd', 'frost_free_days', 1)] \
   + [(f'mp{m}', f'rain_m{m}', 1) for m in range(1, 13)] + [(f'mx{m}', f'tmax_m{m}', 10) for m in range(1, 13)]
 
 
@@ -67,7 +85,7 @@ def pack(values, scale):
 
 def grid(df, col, order, scale):
     """[county][year] int16 from a long table with fips, year."""
-    piv = df.pivot_table(index='fips', columns='year', values=col, aggfunc='first').reindex(index=order, columns=list(YEARS))
+    piv = df.pivot_table(index='fips', columns='year', values=col, aggfunc='first').reindex(index=order, columns=OUT_YEARS)
     return pack(piv.to_numpy(), scale)
 
 
@@ -104,9 +122,12 @@ def main():
     storms['t'] = storms.type.map(STORM_TYPE).fillna(4).astype(int)
     storms['dmg'] = storms.crop_damage_usd.fillna(0)
     crops_of = {}
+    future = O.future_crop_rows(season) if WITH_PREDICTIONS else None
     for crop, k in CROPS.items():
         s = season[season.crop.eq(crop)].merge(irr[irr.crop.eq(crop)], on=['fips', 'crop', 'year'], how='left') \
                                         .merge(ins_season[ins_season.crop.eq(crop)], on=['fips', 'crop', 'year'], how='left')
+        for col in ['yield_q10_pct', 'yield_q90_pct', 'precip_p10_mm', 'precip_p90_mm']:
+            s[col] = np.nan
         # Storm counts and crop damage per crop season
         rows = []
         for y in YEARS:
@@ -119,12 +140,20 @@ def main():
         s = s.merge(pd.concat(rows), on=['fips', 'year'], how='left')
         for col in [f'storm_{t}' for t in range(5)] + ['storm_damage'] + [f'ins_{g}' for g in range(8)]:
             s[col] = s[col].fillna(0)
+        grown = s.groupby('fips').yield_per_acre.apply(lambda v: v.notna().any())
+        if WITH_PREDICTIONS:
+            # The model rows, plus what no model claims: typical payouts and storms (2000–2025 means), the last irrigation values.
+            f = future[future.crop.eq(crop)].copy()
+            typical = [f'storm_{t}' for t in range(5)] + ['storm_damage'] + [f'ins_{g}' for g in range(8)]
+            f = f.merge(s.groupby('fips')[typical].mean().reset_index(), on='fips', how='left')
+            last = s.sort_values('year').groupby('fips')[['irrigated_share', 'yield_irrigated', 'yield_non_irrigated']].last().reset_index()
+            f = f.merge(last, on='fips', how='left')
+            s = pd.concat([s, f], ignore_index=True)
         arr = np.stack([grid(s, col, order, sc) for _, col, sc in CROP_FIELDS])
         arr.tofile(APP / 'season' / f'{k}.bin')
-        st = s.pivot_table(index='fips', columns='year', values='status', aggfunc='first').reindex(index=order, columns=list(YEARS)).fillna('-')
+        st = s.pivot_table(index='fips', columns='year', values='status', aggfunc='first').reindex(index=order, columns=OUT_YEARS).fillna('-')
         letters = st.apply(lambda r: ''.join(STATUS.get(v, '-') for v in r), axis=1)
         (APP / 'season' / f'{k}.status').write_text(''.join(letters))
-        grown = s.groupby('fips').yield_per_acre.apply(lambda v: v.notna().any())
         for f in grown[grown].index:
             crops_of.setdefault(f, []).append(k)
         log(f'  {crop}: {int(grown.sum()):,} counties, {arr.nbytes / 1e6:.1f} MB')
@@ -146,6 +175,9 @@ def main():
         log('  no MODIS table yet: greenness left empty')
         for _, col, _ in COMMON_FIELDS[:5]:
             common[col] = np.nan
+    common['safe_planting_doy'] = np.nan; common['frost_free_days'] = np.nan
+    if WITH_PREDICTIONS:
+        common = pd.concat([common, O.future_common_rows()], ignore_index=True)
     np.stack([grid(common, col, order, sc) for _, col, sc in COMMON_FIELDS]).tofile(APP / 'season' / 'common.bin')
 
     # ---------- weekly drought, per year ----------
@@ -256,7 +288,7 @@ def main():
     drought_share = {fips_state[st]: [int(round(v * 100)) for v in row] for st, row in share.iterrows() if st in fips_state}
     index = {
         'droughtShare': drought_share,
-        'years': list(YEARS), 'weekStart': str(pd.Timestamp(weeks[0]).date()), 'nWeeks': len(weeks), 'weekYears': week_years,
+        'years': OUT_YEARS, 'observedThrough': int(YEARS[-1]), 'weekStart': str(pd.Timestamp(weeks[0]).date()), 'nWeeks': len(weeks), 'weekYears': week_years,
         'daily': {'channels': CHANNELS, 'scale': SCALE, 'missing': MISSING, 'normals': ['rain30', 'tmax', 'vpd', 'wb30', 'soil'], 'normalScale': [1, 10, 100, 1, 1]},
         'season': {'crop': [[n, sc] for n, _, sc in CROP_FIELDS], 'common': [[n, sc] for n, _, sc in COMMON_FIELDS], 'crops': list(CROPS.values()), 'lossGroups': LOSS_GROUPS},
         'states': {code: name for code, name in sorted(set(zip(c.state, c.state_name)))},
@@ -268,6 +300,9 @@ def main():
         'cities': [[r.name, r.state, r.fips, round(float(r.lon), 3), round(float(r.lat), 3), int(r.population)] for r in cities.itertuples() if r.fips in pos],
     }
     (APP / 'index.json').write_text(json.dumps(index, separators=(',', ':')))
+    if WITH_PREDICTIONS:
+        (APP / 'predict').mkdir(exist_ok=True)
+        (APP / 'predict' / 'index.json').write_text(json.dumps(O.predict_index(), separators=(',', ':')))
 
     # ---------- api/: small JSON files for the MCP Worker (10 ms of CPU per request: it cannot parse the big files) ----------
     log('api files')
@@ -288,11 +323,13 @@ def main():
         rec = {'f': f, 'n': c.county.iloc[j], 's': c.state.iloc[j], 'c': index['counties'][j]['c'], 'aws': index['counties'][j]['aws'], 'dr': index['counties'][j]['dr'],
                'nc': index['counties'][j]['nc'], 'd': {}, 'ir': {}, 'sw': {},
                'md': None if all(v is None for v in nm) else {'nm': nm, 'nx': g('nx'), 'em': g('em'), 'na': g('na'), 'pk': g('pk')},
-               'fz': {'ls': g('ls'), 'ff': g('ff'), 'sr': g('sr')}, 'wkc': detail.get('wkc'), 'ev': detail.get('ev', []), 'ins': detail.get('ins', [])}
+               'fz': {'ls': g('ls'), 'ff': g('ff'), 'sr': g('sr'), 'sp': g('sp'), 'fd': g('fd')}, 'wkc': detail.get('wkc'), 'ev': detail.get('ev', []), 'ins': detail.get('ins', [])}
         for k in crops_of.get(f, []):
             b = crop_bins[k]; v = lambda name: unpack(b[cf[name][0]], cf[name][1], j)
             st = crop_status[k][j * NY:(j + 1) * NY]
             rec['d'][k] = {'y': v('y'), 'a': v('a'), 'st': st, 'ap': v('ap'), 'ah': v('ah'), 'pr': v('pr'), 'pa': v('pa'), 'tv': v('tv'), 'ht': v('ht'), 'gd': v('gd'), 'sv': v('sv'), 'wk': v('wk'), 'ds': v('ds')}
+            if WITH_PREDICTIONS:
+                rec['d'][k]['rg'] = {'yl': v('yl'), 'yh': v('yh'), 'rl': v('rl'), 'rh': v('rh')}
             sh = v('sh')
             if any(x is not None for x in sh):
                 rec['ir'][k] = {'sh': sh, 'yi': v('yi'), 'yn': v('yn')}
@@ -304,7 +341,7 @@ def main():
     for key, rows in seasons.items():
         (APP / 'api' / 'season' / f'{key}.json').write_text(json.dumps(rows, separators=(',', ':')))
     (APP / 'api' / 'index.json').write_text(json.dumps({
-        'years': list(YEARS), 'weekStart': index['weekStart'], 'states': index['states'],
+        'years': OUT_YEARS, 'observedThrough': int(YEARS[-1]), 'weekStart': index['weekStart'], 'states': index['states'],
         'daily': {'channels': CHANNELS, 'scale': SCALE, 'missing': MISSING, 'days': len(DATES), 'normals': {'channels': index['daily']['normals'], 'scale': index['daily']['normalScale'], 'days': 366}},
         'counties': [{'f': x['f'], 'n': x['n'], 's': x['s'], 'i': j, 'c': x['c'], 'crops': x['crops']} for j, x in enumerate(index['counties'])],
         'cities': index['cities'],

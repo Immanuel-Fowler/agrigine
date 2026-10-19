@@ -1,7 +1,7 @@
 // The MCP tools: read-only questions an AI assistant can ask about Agrigine's county data.
 import { account, loadCounty, loadCountyDaily, loadIndex as loadIndexFile, loadNormals, loadSeason, type County, type CropKey, type Ctx, type Env, type Index } from './data';
 
-const FIRST_YEAR = 2000, LAST_YEAR = 2025;
+const FIRST_YEAR = 2000, LAST_YEAR = 2028, LAST_OBSERVED_YEAR = 2025; // 2026–2028 are predicted seasons (status p)
 const DAY0 = Date.UTC(2000, 0, 1), DAY = 864e5;
 const CROPS: Record<string, CropKey> = { corn: 'C', soybeans: 'S', winter_wheat: 'W', wheat: 'W', sorghum: 'G', cotton: 'T', rice: 'R' };
 const CROP_NAME: Record<CropKey, string> = { C: 'corn', S: 'soybeans', W: 'winter wheat', G: 'grain sorghum', T: 'upland cotton', R: 'rice' };
@@ -10,7 +10,8 @@ const CROP_INDEX: Record<CropKey, number> = { C: 0, S: 1, W: 2, G: 3, T: 4, R: 5
 const STATES: Record<string, string> = {};
 const loadIndex = async (env: Env) => { const ix = await loadIndexFile(env); if (!Object.keys(STATES).length) Object.assign(STATES, ix.states); return ix; };
 const DROUGHT = ['none', 'D0 abnormally dry', 'D1 moderate', 'D2 severe', 'D3 extreme', 'D4 exceptional'];
-const STATUS: Record<string, string> = { r: 'reported', n: 'not reported by NASS', s: 'planted, but no grain harvested', '-': 'no record' };
+const STATUS: Record<string, string> = { r: 'reported', p: 'predicted (2026–2028, from the models in models/)', n: 'not reported by NASS', s: 'planted, but no grain harvested', '-': 'no record' };
+const hasYield = (st: string) => st === 'r' || st === 'p';
 const LOSS = ['drought', 'heat', 'too_wet', 'hail', 'wind', 'freeze', 'price_decline', 'other'];
 const STORMS = ['hail', 'damaging_wind', 'tornado', 'flood', 'other'];
 // [start month, start day, end month, end day, starts the year before harvest]
@@ -145,7 +146,7 @@ function cleanBlocks(raw: unknown) {
 
 const PLACE = { type: 'string', description: 'A county ("Polk County, Iowa"), a city ("Ames, IA") or a 5-digit county FIPS code ("19153").' };
 const CROP = { type: 'string', enum: Object.keys(CROPS), description: 'The crop.' };
-const YEAR = { type: 'integer', minimum: FIRST_YEAR, maximum: LAST_YEAR, description: 'The harvest year. Winter wheat 2012 grew from fall 2011 to June 2012.' };
+const YEAR = { type: 'integer', minimum: FIRST_YEAR, maximum: LAST_YEAR, description: 'The harvest year, 2000–2028; 2026–2028 are predicted seasons from the models in models/. Winter wheat 2012 grew from fall 2011 to June 2012.' };
 const SOURCES = 'USDA NASS yields; NOAA ACIS weather; U.S. Drought Monitor; USDA RMA crop insurance; NOAA Storm Events; USDA NRCS SSURGO soils; NASA MODIS.';
 
 export const TOOLS: Record<string, Tool> = {
@@ -174,7 +175,7 @@ export const TOOLS: Record<string, Tool> = {
       const sw = c.sw?.[k], ir = c.ir?.[k];
       return {
         ...label(c), ...(via ? { matched_by: via } : {}), crop: CROP_NAME[k], year: y, season_window: WINDOW_LABEL[k],
-        yield: { status: STATUS[d.st[i]] ?? 'no record', bushels_per_acre: d.st[i] === 'r' ? d.y[i] : null, vs_county_trend_pct: d.st[i] === 'r' ? d.a[i] : null, acres_planted: ap, acres_harvested: d.ah[i] },
+        yield: { status: STATUS[d.st[i]] ?? 'no record', bushels_per_acre: hasYield(d.st[i]) ? d.y[i] : null, vs_county_trend_pct: hasYield(d.st[i]) ? d.a[i] : null, acres_planted: ap, acres_harvested: d.ah[i] },
         weather: {
           rain_mm: d.pr[i], rain_vs_normal_pct: d.pa[i], average_temp_c: d.tv[i], days_at_35c_or_hotter: d.ht[i], growing_degree_days: d.gd[i],
           hot_nights: at(sw?.hn, i), heat_days_at_flowering: at(sw?.fh, i), longest_dry_spell_days: at(sw?.dry, i), heavy_rain_days: at(sw?.hr, i),
@@ -203,7 +204,7 @@ export const TOOLS: Record<string, Tool> = {
         const ins = insurance(c, k, i).total, ap = d.ap[i];
         return {
           year: FIRST_YEAR + i, yield_status: STATUS[d.st[i]] ?? 'no record',
-          bushels_per_acre: d.st[i] === 'r' ? d.y[i] : null, vs_trend_pct: d.st[i] === 'r' ? d.a[i] : null,
+          bushels_per_acre: hasYield(d.st[i]) ? d.y[i] : null, vs_trend_pct: hasYield(d.st[i]) ? d.a[i] : null,
           worst_drought: d.sv[i] == null ? null : DROUGHT[d.sv[i]!], weeks_d2_or_worse: d.wk[i], rain_vs_normal_pct: d.pa[i],
           days_35c_or_hotter: d.ht[i], insurance_paid_usd: ins, insurance_per_acre_usd: ap ? round(ins / ap, 2) : null,
         };
@@ -281,8 +282,8 @@ export const TOOLS: Record<string, Tool> = {
       try { rows = await loadSeason(env, st, k); } catch { return { note: `No ${STATES[st]} county has a NASS ${CROP_NAME[k]} record.` }; }
       const value = (r: (typeof rows)[string]) => {
         switch (m) {
-          case 'yield_vs_trend': return r.st[i] === 'r' ? r.a[i] : null;
-          case 'yield': return r.st[i] === 'r' ? r.y[i] : null;
+          case 'yield_vs_trend': return hasYield(r.st[i]) ? r.a[i] : null;
+          case 'yield': return hasYield(r.st[i]) ? r.y[i] : null;
           case 'weeks_in_severe_drought': return r.wk[i];
           case 'rain_vs_normal': return r.pa[i];
           case 'days_35c_or_hotter': return r.ht[i];

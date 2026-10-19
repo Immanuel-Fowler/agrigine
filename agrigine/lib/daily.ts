@@ -11,8 +11,8 @@ import type { County, CropKey } from './types';
 export const DAY_MS = 864e5;
 const EPOCH = Date.UTC(2000, 0, 1);
 export const FIRST_YEAR = 2000;
-/** The dial runs to the last recorded year; predicted seasons return when the models are retrained on the national data. */
-export const LAST_YEAR = 2025;
+/** The dial runs three years past the records: the season files carry 2026–2028 from models/ (status letter p). */
+export const LAST_YEAR = 2028;
 export const LAST_OBSERVED_YEAR = 2025;
 
 export const dayOf = (y: number, m: number, d: number) => Math.round((Date.UTC(y, m - 1, d) - EPOCH) / DAY_MS);
@@ -202,6 +202,9 @@ export function dayContext(day: number, order: Map<string, number>, data: Map<Ch
 /** A county's value for one channel on the context's day, or another day of the same year. */
 export function dayValue(t: DayContext | undefined, ch: Channel, c: County, index = t?.index ?? 0) {
   if (!t) return null;
+  // Past the records: the normal for the date where a channel has one (day-by-day channels for 2026–2028 are a later step of models/PLAN.md).
+  const wanted = t.day - t.index + index;
+  if (wanted > LAST_OBSERVED_DAY) return ch in NORMAL ? normalValue(t, ch as keyof typeof NORMAL, c, calendarSlot(wanted)) : null;
   const yearData = t.data?.get(ch);
   if (yearData) {
     const ci = t.order.get(c.f);

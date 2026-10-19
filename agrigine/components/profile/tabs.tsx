@@ -6,13 +6,13 @@ import { CROP_KEY, CROP_LABEL } from '@/lib/farmcsv';
 import { modelName } from '@/lib/farms';
 import { useAuth } from '@/lib/supabase';
 import { RAMP, SEVERITY, SEVERITY_SHORT, USDM } from '@/lib/colors';
-import { CROPS, CROP_NAME, CROP_TITLE, SEASON_LABEL, SEVERE_WEEKS, STATES } from '@/lib/constants';
+import { CROPS, CROP_NAME, CROP_TITLE, SEASON_LABEL, SEVERE_WEEKS, STATES, YIELD_UNIT } from '@/lib/constants';
 import { dayOfYear, median, num, pct, plural, present, signed, thousands } from '@/lib/format';
 import { METRICS } from '@/lib/metrics';
 import { STORM_TYPES, eventDate, magnitude, money, seasonDays, seasonEvents, stormSeason } from '@/lib/storms';
 import { LAST_OBSERVED_YEAR, dayValue, droughtOn, formatDay, isPredictedDay, isPredictedYear, normalValue, seasonProgress, seasonToDate, seasonYearOf } from '@/lib/daily';
 import { savedModelValue } from '@/lib/farmmodel';
-import { calendarValue, expectedYield, frostRisk, predicted } from '@/lib/predict';
+import { TARGET_CROP, expectedYield, planting, scoreOf } from '@/lib/predict';
 import { LOSS_COLOR, LOSS_LABEL, insuranceSeason, mainCause } from '@/lib/insurance';
 import type { County, CropKey, CropSeries } from '@/lib/types';
 import { CropSpark, DailyYear, DroughtSeasonKey, MonthlyHigh, MonthlyRain, PeerStrip, WeeklyDrought, YearBars, severeColor } from '../charts';
@@ -77,9 +77,9 @@ function ThisDay({ c, k }: { c: County; k: CropKey }) {
   const vpd = dayValue(t, 'vpd', c), et0 = dayValue(t, 'et0', c), soil = dayValue(t, 'soil', c), soilNormal = normalValue(t, 'soil', c);
   const wb = dayValue(t, 'wb30', c), wbNormal = normalValue(t, 'wb30', c);
   const future = isPredictedDay(s.day);
-  const ey = expectedYield(t, k, c, seasonDays), p4 = predicted(t, 'drought_4w', c), p8 = predicted(t, 'drought_8w', c);
-  const frost = frostRisk(t, c), hiLo = calendarValue(t, 'tmax_p10', c), hiHi = calendarValue(t, 'tmax_p90', c);
-  const scores = t.p?.index?.scores, skill = scores?.crops_end_of_season_skill[k];
+  const ey = expectedYield(t, k, c, seasonDays), season = seasonYearOf(s.day, k), plant = planting(c, season);
+  // How the yield trend tested for this crop at this horizon (Alpha Beta), from the model cards.
+  const trendScore = ey ? scoreOf(t.p?.index, 'Alpha Beta', TARGET_CROP[k], ey.season - LAST_OBSERVED_YEAR) : null;
   // The farmer's saved models switched on in My farms, for farms in this county
   const farmRows = (myFarms?.farms.filter(f => f.fips === c.f) ?? []).flatMap(f => (myFarms?.models ?? [])
     .filter(m => m.farm_id === f.id && s.shownModels.includes(m.id)).flatMap(m => {
@@ -88,12 +88,10 @@ function ThisDay({ c, k }: { c: County; k: CropKey }) {
         value: `${num(v.value, 1)} bu/ac${v.low != null ? ` (${num(Math.max(0, v.low))}–${num(v.high!)})` : ''}`,
         sub: `${season} season, ${v.predicted ? 'predicted' : 'estimated'} by your ${modelName(m.kind).toLowerCase()} model` }] : [];
     }));
-  const reported = ey && c.d[k] && ey.season <= LAST_OBSERVED_YEAR && c.d[k]!.st[ey.season - 2000] === 'r' ? c.d[k]!.y[ey.season - 2000] : null;
-  const yieldNote = !ey ? undefined
-    : ey.season > LAST_OBSERVED_YEAR ? `The ${ey.season} season, predicted from data through 2025 (${ey.phase === 'before' ? 'before planting' : ey.phase === 'after' ? 'after harvest' : 'in season'}).`
-    : ey.phase === 'before' ? `The ${ey.season} season hasn't started, so the expectation is the county's trend.`
-    : `The ${ey.season} season as predicted ${ey.phase === 'after' ? 'at harvest' : 'on this date'} from conditions so far${reported != null ? `; NASS later reported ${num(reported, 1)} bu/ac` : ''}.`
-      + (skill == null ? '' : skill > 0 ? ` In testing it beat the trend alone by ${Math.round(skill * 100)}% at harvest.` : ' In testing it didn\'t yet beat the trend alone; treat it as experimental.');
+  const yieldNote = !ey
+    ? (season > LAST_OBSERVED_YEAR ? `No ${CROP_NAME[k]} forecast for ${c.n} County: it needs six reported seasons for a trend.` : `The in-season nowcast for recorded seasons is a later step of the model plan; the ${season} record is in the Crops tab.`)
+    : `The ${ey.season} season on the county's yield trend from the records through 2025, with its 8-in-10 range.`
+      + (!trendScore ? '' : trendScore.serves === 'model' ? ` In testing, the trend came ${Math.round((trendScore.skill ?? 0) * 100)}% closer than the county's average ${ey.season - LAST_OBSERVED_YEAR} season${ey.season - LAST_OBSERVED_YEAR > 1 ? 's' : ''} out.` : ` For ${CROP_NAME[k]} the trend did not beat the county's average in testing, so this is the average.`);
   return (
     <div className="blk">
       <h4>{formatDay(s.day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{future && <span className="pred-chip">Predicted</span>}</h4>
@@ -118,16 +116,14 @@ function ThisDay({ c, k }: { c: County; k: CropKey }) {
           {k !== 'W' && <Fact term="Season so far" value={gdd == null ? 'Not started' : `${num(gdd)} GDD`} sub={hot == null ? undefined : `${plural(hot, 'day')} at 35 °C or hotter`} />}
         </dl>
       )}
-      <h4 className="sub-h">Predictions for this date</h4>
-      {!t.p?.index ? <p className="hint">Loading predictions…</p> : (
+      <h4 className="sub-h">Predictions for this season</h4>
+      {!t.p?.index && !t.p?.missing ? <p className="hint">Loading predictions…</p> : (
         <dl className="facts">
-          <Fact term={`This season's expected ${CROP_NAME[k]} yield`}
-            value={!ey ? '—' : ey.bu != null ? `${num(ey.bu, 1)} bu/ac (${pct(ey.pct, 1)} vs trend)` : `${pct(ey.pct, 1)} vs trend`} sub={yieldNote ?? (c.d[k] ? undefined : `${c.n} County has no ${CROP_NAME[k]} record`)} />
-          <Fact term="Chance of severe drought" value={p4 == null ? '—' : `${num(p4)}% within 4 weeks · ${p8 == null ? '—' : num(p8)}% within 8`}
-            sub={`D2 or worse on the Drought Monitor.${scores ? ` Tested ${scores.tested_on[0]}–${scores.tested_on[1]}: ${scores.drought[0]['Skill vs usual rate']} better than the county's usual rate.` : ''}`} />
-          <Fact term="Frost risk" value={!frost ? '—' : frost.pct <= 0 ? 'None in 2000–2025' : `${num(frost.pct)}%`}
-            sub={!frost ? undefined : frost.spring ? 'Share of 2000–2025 springs with a freeze after this date' : 'Share of 2000–2025 falls with a freeze by this date'} />
-          <Fact term="Typical high for this date" value={hiLo == null || hiHi == null ? '—' : `${num(hiLo, 1)}–${num(hiHi, 1)} °C`} sub="8 in 10 years, 2000–2025" />
+          <Fact term={`${season} expected ${CROP_NAME[k]} yield`}
+            value={!ey ? '—' : `${num(ey.bu!, 1)} ${YIELD_UNIT[k]}${ey.lo != null && ey.hi != null ? ` (${num(ey.lo)}–${num(ey.hi)})` : ''}`} sub={yieldNote} />
+          <Fact term="Safe planting date" value={!plant ? '—' : dayOfYear(plant.safe)}
+            sub={plant ? `After the county's 9-in-10 last spring freeze${plant.frostFree != null ? `; ${num(plant.frostFree)} frost-free days to the 1-in-10 first fall freeze` : ''}` : season > LAST_OBSERVED_YEAR ? 'No freeze record for this county' : 'Shown for predicted seasons; the freeze dates of recorded years are in the Weather tab'} />
+          <Fact term="Chance of severe drought" value="—" sub="Not predicted yet: the drought model is the next step of the model plan (models/PLAN.md)." />
           {farmRows.map(r => <Fact key={r.id} term={r.term} value={r.value} sub={r.sub} />)}
         </dl>
       )}

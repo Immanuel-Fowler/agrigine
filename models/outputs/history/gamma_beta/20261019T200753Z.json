@@ -1,0 +1,3627 @@
+{
+ "code": "Gamma Beta",
+ "working_id": "C1",
+ "family": "Gamma \u00b7 Season weather",
+ "name": "Season temperature",
+ "kind": "stat",
+ "algorithm": "Per-county linear warming trend (OLS on year) for season mean temperature and GDD, Poisson log-linear trend for heat days and hot nights; each slope shrunk toward the climate region's median slope, w = n/(n+k)",
+ "target": "Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window at T+h, h = 1, 2, 3",
+ "grain": "County \u00d7 crop window \u00d7 season",
+ "horizon": "1, 2, 3 seasons",
+ "features": [
+  "year (trend)",
+  "climate region (slope prior)"
+ ],
+ "method": "k chosen per crop and target on horizon 1 from (0, 6, 12, 24, 48) (k = 0 is the county's own slope, large k is the region's). Chosen: {'corn:tavg_c': 48, 'corn:gdd': 48, 'corn:extreme_heat_days': 48, 'corn:hot_nights': 48, 'soybeans:tavg_c': 48, 'soybeans:gdd': 48, 'soybeans:extreme_heat_days': 48, 'soybeans:hot_nights': 48, 'wheat:tavg_c': 48, 'wheat:gdd': 48, 'wheat:extreme_heat_days': 48, 'wheat:hot_nights': 48, 'sorghum:tavg_c': 48, 'sorghum:gdd': 48, 'sorghum:extreme_heat_days': 48, 'sorghum:hot_nights': 48, 'cotton:tavg_c': 48, 'cotton:gdd': 48, 'cotton:extreme_heat_days': 48, 'cotton:hot_nights': 48, 'rice:tavg_c': 12, 'rice:gdd': 0, 'rice:extreme_heat_days': 48, 'rice:hot_nights': 48}. Rows with under 6 seasons get the region slope through their mean.",
+ "baseline": "The flat mean of every season through the origin (what the app showed).",
+ "test": "MAE and bias in the target's unit, rolling origin 2016\u20132025, pooled over the ten years.",
+ "scores": {
+  "corn:tavg_c": {
+   "1": {
+    "n": 23210,
+    "mae_model": 0.5575035682684312,
+    "mae_baseline": 0.5921465557873637,
+    "bias_model": -0.045949112089536635,
+    "bias_baseline": -0.353805164293798,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": {
+     "0": 0.5588173103952346,
+     "6": 0.5583784554028371,
+     "12": 0.5581103275141645,
+     "24": 0.5577967337631655,
+     "48": 0.5575035682684312
+    },
+    "skill": 0.058504076702546315,
+    "decision": "model"
+   },
+   "2": {
+    "n": 23210,
+    "mae_model": 0.5547994561249793,
+    "mae_baseline": 0.5967652298015139,
+    "bias_model": -0.06315932347605677,
+    "bias_baseline": -0.3715808322390166,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.07032208242174665,
+    "decision": "model"
+   },
+   "3": {
+    "n": 23210,
+    "mae_model": 0.5429317475090061,
+    "mae_baseline": 0.5967200556842628,
+    "bias_model": -0.05646274752258266,
+    "bias_baseline": -0.38383316622985314,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.09013993691493627,
+    "decision": "model"
+   }
+  },
+  "corn:gdd": {
+   "1": {
+    "n": 23210,
+    "mae_model": 60.94533136134797,
+    "mae_baseline": 66.10840752829016,
+    "bias_model": -5.550653114893656,
+    "bias_baseline": -43.40707387005217,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": {
+     "0": 61.0806538935935,
+     "6": 61.03665503431126,
+     "12": 61.00909863202604,
+     "24": 60.97629417232627,
+     "48": 60.94533136134797
+    },
+    "skill": 0.07810014429303447,
+    "decision": "model"
+   },
+   "2": {
+    "n": 23210,
+    "mae_model": 60.60022748206542,
+    "mae_baseline": 66.75739334791017,
+    "bias_model": -8.02265939217824,
+    "bias_baseline": -45.65381240866139,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.09223196948023882,
+    "decision": "model"
+   },
+   "3": {
+    "n": 23210,
+    "mae_model": 59.01014926862965,
+    "mae_baseline": 67.0233929091738,
+    "bias_model": -8.412794283169617,
+    "bias_baseline": -47.356672355769085,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.11955890761011201,
+    "decision": "model"
+   }
+  },
+  "corn:extreme_heat_days": {
+   "1": {
+    "n": 23210,
+    "mae_model": 5.058807119172777,
+    "mae_baseline": 4.7753256361802805,
+    "bias_model": 0.5820337027247271,
+    "bias_baseline": 0.3665869041168173,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": {
+     "0": 5.2057816015871685,
+     "6": 5.1127508555371834,
+     "12": 5.086397165005071,
+     "24": 5.068807782052586,
+     "48": 5.058807119172777
+    },
+    "skill": -0.059363801464071386,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 23210,
+    "mae_model": 5.48683349831563,
+    "mae_baseline": 4.852849229384917,
+    "bias_model": 0.8449643597536055,
+    "bias_baseline": 0.39804001340878953,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.13064165791342108,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 23210,
+    "mae_model": 6.116302659379202,
+    "mae_baseline": 4.890162510355213,
+    "bias_model": 1.6393245191423989,
+    "bias_baseline": 0.4730166757669681,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.2507360739909079,
+    "decision": "baseline"
+   }
+  },
+  "corn:hot_nights": {
+   "1": {
+    "n": 23210,
+    "mae_model": 3.9488592110159404,
+    "mae_baseline": 4.3327631893258225,
+    "bias_model": 0.7521173910480855,
+    "bias_baseline": -2.553599397789304,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": {
+     "0": 4.265399607425271,
+     "6": 4.060966143471845,
+     "12": 4.0052509166502235,
+     "24": 3.9690135707120473,
+     "48": 3.9488592110159404
+    },
+    "skill": 0.0886048836584622,
+    "decision": "model"
+   },
+   "2": {
+    "n": 23210,
+    "mae_model": 4.029974761340289,
+    "mae_baseline": 4.405962379236189,
+    "bias_model": 0.9947254225304777,
+    "bias_baseline": -2.6658843324439068,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.08533609357805749,
+    "decision": "model"
+   },
+   "3": {
+    "n": 23210,
+    "mae_model": 4.328022600150936,
+    "mae_baseline": 4.470092479146095,
+    "bias_model": 1.6998817738662326,
+    "bias_baseline": -2.7422599710233366,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.031782313153015274,
+    "decision": "baseline"
+   }
+  },
+  "soybeans:tavg_c": {
+   "1": {
+    "n": 19230,
+    "mae_model": 0.5773315402674567,
+    "mae_baseline": 0.6140138198039781,
+    "bias_model": -0.0784512032667491,
+    "bias_baseline": -0.41119083299893555,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": {
+     "0": 0.5783097313678205,
+     "6": 0.5779884988329091,
+     "12": 0.5777886889831519,
+     "24": 0.577553078616714,
+     "48": 0.5773315402674567
+    },
+    "skill": 0.059741781623469103,
+    "decision": "model"
+   },
+   "2": {
+    "n": 19230,
+    "mae_model": 0.5868379884240762,
+    "mae_baseline": 0.6254886203552045,
+    "bias_model": -0.1025927867538702,
+    "bias_baseline": -0.4315531923842615,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.061792702014593415,
+    "decision": "model"
+   },
+   "3": {
+    "n": 19230,
+    "mae_model": 0.5841604374754049,
+    "mae_baseline": 0.6295094934521607,
+    "bias_model": -0.1058187941864675,
+    "bias_baseline": -0.44650630250536694,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.07203871656973204,
+    "decision": "model"
+   }
+  },
+  "soybeans:gdd": {
+   "1": {
+    "n": 19230,
+    "mae_model": 73.31092780974937,
+    "mae_baseline": 82.07860949784934,
+    "bias_model": -13.604119319722418,
+    "bias_baseline": -61.88909749269934,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": {
+     "0": 73.42515778394304,
+     "6": 73.388060301047,
+     "12": 73.3647728667737,
+     "24": 73.33712840336521,
+     "48": 73.31092780974937
+    },
+    "skill": 0.10682054364395277,
+    "decision": "model"
+   },
+   "2": {
+    "n": 19230,
+    "mae_model": 74.41372507074988,
+    "mae_baseline": 83.7588392726843,
+    "bias_model": -17.954564211761785,
+    "bias_baseline": -64.99962368256855,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.11157167748600927,
+    "decision": "model"
+   },
+   "3": {
+    "n": 19230,
+    "mae_model": 74.80053167794281,
+    "mae_baseline": 84.83420234349167,
+    "bias_model": -19.92988849810126,
+    "bias_baseline": -67.40256276384204,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.11827388468772015,
+    "decision": "model"
+   }
+  },
+  "soybeans:extreme_heat_days": {
+   "1": {
+    "n": 19230,
+    "mae_model": 4.859223290903444,
+    "mae_baseline": 4.541850141861672,
+    "bias_model": 0.8509174153800572,
+    "bias_baseline": 0.9041128062335233,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": {
+     "0": 4.949691203380393,
+     "6": 4.89484581770273,
+     "12": 4.878534558760393,
+     "24": 4.866722184440065,
+     "48": 4.859223290903444
+    },
+    "skill": -0.06987750346859367,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 19230,
+    "mae_model": 5.3092358992860476,
+    "mae_baseline": 4.617254304407845,
+    "bias_model": 1.1853118592553264,
+    "bias_baseline": 0.960200169728063,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.14986863388001082,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 19230,
+    "mae_model": 5.950658684739922,
+    "mae_baseline": 4.648894518645486,
+    "bias_model": 2.063556910534829,
+    "bias_baseline": 1.0611241352581129,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.2800158534192172,
+    "decision": "baseline"
+   }
+  },
+  "soybeans:hot_nights": {
+   "1": {
+    "n": 19230,
+    "mae_model": 4.236062381803618,
+    "mae_baseline": 4.562359357338751,
+    "bias_model": 0.8463730353553502,
+    "bias_baseline": -2.566698303036893,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": {
+     "0": 4.429376954220372,
+     "6": 4.311750785009535,
+     "12": 4.2766472428688544,
+     "24": 4.251615040348974,
+     "48": 4.236062381803618
+    },
+    "skill": 0.07151934996314369,
+    "decision": "model"
+   },
+   "2": {
+    "n": 19230,
+    "mae_model": 4.34507898768014,
+    "mae_baseline": 4.634979499763785,
+    "bias_model": 1.1184266435995907,
+    "bias_baseline": -2.6782552453145843,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.06254623393661596,
+    "decision": "model"
+   },
+   "3": {
+    "n": 19230,
+    "mae_model": 4.609038562036336,
+    "mae_baseline": 4.698243098144367,
+    "bias_model": 1.8547503382048216,
+    "bias_baseline": -2.7507675029477467,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.01898678596330272,
+    "decision": "baseline"
+   }
+  },
+  "wheat:tavg_c": {
+   "1": {
+    "n": 21040,
+    "mae_model": 0.7141379761937185,
+    "mae_baseline": 0.8061378135694907,
+    "bias_model": -0.2787169824953527,
+    "bias_baseline": -0.5797740775933348,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": {
+     "0": 0.7147359042431765,
+     "6": 0.7145324902602979,
+     "12": 0.7144098321868939,
+     "24": 0.7142688173008556,
+     "48": 0.7141379761937185
+    },
+    "skill": 0.11412420534946355,
+    "decision": "model"
+   },
+   "2": {
+    "n": 21040,
+    "mae_model": 0.7473789692964035,
+    "mae_baseline": 0.8244791648062014,
+    "bias_model": -0.332138320483519,
+    "bias_baseline": -0.605167324330411,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.0935138191489906,
+    "decision": "model"
+   },
+   "3": {
+    "n": 21040,
+    "mae_model": 0.7117312746107249,
+    "mae_baseline": 0.823281469016043,
+    "bias_model": -0.3340254848907833,
+    "bias_baseline": -0.6177901894824831,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.1354946013040218,
+    "decision": "model"
+   }
+  },
+  "wheat:gdd": {
+   "1": {
+    "n": 21040,
+    "mae_model": 150.87496656530539,
+    "mae_baseline": 172.29486069460168,
+    "bias_model": -50.24678588506759,
+    "bias_baseline": -125.93248400906917,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": {
+     "0": 150.93705643019138,
+     "6": 150.9145484084734,
+     "12": 150.90154957626729,
+     "24": 150.88739924827763,
+     "48": 150.87496656530539
+    },
+    "skill": 0.12432114366582159,
+    "decision": "model"
+   },
+   "2": {
+    "n": 21040,
+    "mae_model": 162.1385922626391,
+    "mae_baseline": 177.80774106563538,
+    "bias_model": -59.61427669915588,
+    "bias_baseline": -131.50924791368837,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.08812410927155434,
+    "decision": "model"
+   },
+   "3": {
+    "n": 21040,
+    "mae_model": 161.2866047501584,
+    "mae_baseline": 179.22227502010685,
+    "bias_model": -61.4632876639447,
+    "bias_baseline": -135.1122298641466,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.10007500612262765,
+    "decision": "model"
+   }
+  },
+  "wheat:extreme_heat_days": {
+   "1": {
+    "n": 21040,
+    "mae_model": 3.0264445460994036,
+    "mae_baseline": 2.5389076555434142,
+    "bias_model": 0.6767760883530819,
+    "bias_baseline": -0.6028084487282743,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": {
+     "0": 3.8869910443611078,
+     "6": 3.282737883230165,
+     "12": 3.1415008480955646,
+     "24": 3.061986042087561,
+     "48": 3.0264445460994036
+    },
+    "skill": -0.19202623990341205,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 21040,
+    "mae_model": 3.212861628928092,
+    "mae_baseline": 2.5170526156777764,
+    "bias_model": 1.0646482442401148,
+    "bias_baseline": -0.6230609722662066,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.27643800885066216,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 21040,
+    "mae_model": 4.301844700728043,
+    "mae_baseline": 2.5648740496119786,
+    "bias_model": 2.085994226168515,
+    "bias_baseline": -0.6292482632361063,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.6772147939891386,
+    "decision": "baseline"
+   }
+  },
+  "wheat:hot_nights": {
+   "1": {
+    "n": 21040,
+    "mae_model": 2.4503141721467623,
+    "mae_baseline": 2.1972008738927844,
+    "bias_model": 1.0716390355585885,
+    "bias_baseline": -1.372052150274214,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": {
+     "0": 3.948845999010942,
+     "6": 2.9256520227422307,
+     "12": 2.666584706122749,
+     "24": 2.5166771908583865,
+     "48": 2.4503141721467623
+    },
+    "skill": -0.11519806917131636,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 21040,
+    "mae_model": 2.769832567906745,
+    "mae_baseline": 2.215387893388733,
+    "bias_model": 1.5490850566200993,
+    "bias_baseline": -1.4370191971690174,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.25026979526818405,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 21040,
+    "mae_model": 3.9553543117037275,
+    "mae_baseline": 2.2498903487635515,
+    "bias_model": 2.8664603137904234,
+    "bias_baseline": -1.4929319710238065,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.7580209248319278,
+    "decision": "baseline"
+   }
+  },
+  "sorghum:tavg_c": {
+   "1": {
+    "n": 8020,
+    "mae_model": 0.5657227767056885,
+    "mae_baseline": 0.6287437245631323,
+    "bias_model": -0.11723886145954146,
+    "bias_baseline": -0.42916150654211493,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": {
+     "0": 0.5671092426908756,
+     "6": 0.5666396050519288,
+     "12": 0.5663549609768529,
+     "24": 0.5660269304919613,
+     "48": 0.5657227767056885
+    },
+    "skill": 0.1002331242371165,
+    "decision": "model"
+   },
+   "2": {
+    "n": 8020,
+    "mae_model": 0.5907814707447084,
+    "mae_baseline": 0.6421724582198741,
+    "bias_model": -0.14775716516008738,
+    "bias_baseline": -0.4500992231649155,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.08002676978334355,
+    "decision": "model"
+   },
+   "3": {
+    "n": 8020,
+    "mae_model": 0.5964470614020223,
+    "mae_baseline": 0.6487243582068893,
+    "bias_model": -0.15980575123684113,
+    "bias_baseline": -0.46589764693393054,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.0805847601427584,
+    "decision": "model"
+   }
+  },
+  "sorghum:gdd": {
+   "1": {
+    "n": 8020,
+    "mae_model": 71.85003404006663,
+    "mae_baseline": 82.09157443702,
+    "bias_model": -17.18107664352663,
+    "bias_baseline": -60.561405248667164,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": {
+     "0": 72.07488293106593,
+     "6": 71.99714279686388,
+     "12": 71.9507917316244,
+     "24": 71.89803991452447,
+     "48": 71.85003404006663
+    },
+    "skill": 0.12475750973457811,
+    "decision": "model"
+   },
+   "2": {
+    "n": 8020,
+    "mae_model": 73.85412440103816,
+    "mae_baseline": 83.72542661944651,
+    "bias_model": -21.616122366639267,
+    "bias_baseline": -63.49705627024246,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.11790088885752636,
+    "decision": "model"
+   },
+   "3": {
+    "n": 8020,
+    "mae_model": 73.84307380213441,
+    "mae_baseline": 84.58736707858934,
+    "bias_model": -23.145487378428655,
+    "bias_baseline": -65.65958024149928,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.12702006987015568,
+    "decision": "model"
+   }
+  },
+  "sorghum:extreme_heat_days": {
+   "1": {
+    "n": 8020,
+    "mae_model": 8.889934048008492,
+    "mae_baseline": 8.699283140446921,
+    "bias_model": 0.3730084499596117,
+    "bias_baseline": -0.4341788573051306,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": {
+     "0": 8.917565998514908,
+     "6": 8.908014312179406,
+     "12": 8.902375385887629,
+     "24": 8.895833143164026,
+     "48": 8.889934048008492
+    },
+    "skill": -0.021915703223309047,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 8020,
+    "mae_model": 9.407532210248462,
+    "mae_baseline": 8.835544569057499,
+    "bias_model": 0.5324678502561915,
+    "bias_baseline": -0.43600928124528027,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.06473711232175683,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 8020,
+    "mae_model": 10.048126362570178,
+    "mae_baseline": 8.90421947954458,
+    "bias_model": 1.2882347558506146,
+    "bias_baseline": -0.3637167981672609,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.12846795675392597,
+    "decision": "baseline"
+   }
+  },
+  "sorghum:hot_nights": {
+   "1": {
+    "n": 8020,
+    "mae_model": 5.982753149844153,
+    "mae_baseline": 6.523064247961528,
+    "bias_model": 0.8616119583482794,
+    "bias_baseline": -3.710952789041774,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": {
+     "0": 6.5723537171974,
+     "6": 6.185963336237614,
+     "12": 6.081295380667506,
+     "24": 6.016065845560532,
+     "48": 5.982753149844153
+    },
+    "skill": 0.08283087174654513,
+    "decision": "model"
+   },
+   "2": {
+    "n": 8020,
+    "mae_model": 6.0234620722677885,
+    "mae_baseline": 6.607876982503381,
+    "bias_model": 1.1010444643243087,
+    "bias_baseline": -3.881355116556321,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.08844215952915457,
+    "decision": "model"
+   },
+   "3": {
+    "n": 8020,
+    "mae_model": 6.411254206618072,
+    "mae_baseline": 6.6961168536853775,
+    "bias_model": 1.9051969725285158,
+    "bias_baseline": -4.011650657465952,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.042541468927700055,
+    "decision": "baseline"
+   }
+  },
+  "cotton:tavg_c": {
+   "1": {
+    "n": 5800,
+    "mae_model": 0.5561846338748178,
+    "mae_baseline": 0.5778321835035768,
+    "bias_model": -0.09881171577395909,
+    "bias_baseline": -0.3692576921654372,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": {
+     "0": 0.5571380218514086,
+     "6": 0.5568234190821535,
+     "12": 0.5566300907239692,
+     "24": 0.5564004687493714,
+     "48": 0.5561846338748178
+    },
+    "skill": 0.03746338512594294,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 5800,
+    "mae_model": 0.5791611389943124,
+    "mae_baseline": 0.587888761474855,
+    "bias_model": -0.12116685892323457,
+    "bias_baseline": -0.38644937582285316,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.014845703902635177,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 5800,
+    "mae_model": 0.5971758449061777,
+    "mae_baseline": 0.5927181080924219,
+    "bias_model": -0.12629548773247104,
+    "bias_baseline": -0.3989351036384499,
+    "unit": "\u00b0C",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.007520837904045896,
+    "decision": "baseline"
+   }
+  },
+  "cotton:gdd": {
+   "1": {
+    "n": 5800,
+    "mae_model": 82.38063906182462,
+    "mae_baseline": 85.48962456175941,
+    "bias_model": -11.470331275890183,
+    "bias_baseline": -53.970653363296414,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": {
+     "0": 82.5427399912427,
+     "6": 82.48832888322166,
+     "12": 82.45514065607317,
+     "24": 82.41650023151743,
+     "48": 82.38063906182462
+    },
+    "skill": 0.036366816626838716,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 5800,
+    "mae_model": 83.85646329801907,
+    "mae_baseline": 86.53889533813262,
+    "bias_model": -14.126860344469236,
+    "bias_baseline": -56.48164002802679,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.030996837082707285,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 5800,
+    "mae_model": 85.80253149266825,
+    "mae_baseline": 87.1160832148579,
+    "bias_model": -14.112682941928064,
+    "bias_baseline": -58.31066572214886,
+    "unit": "GDD",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.015078176999188342,
+    "decision": "baseline"
+   }
+  },
+  "cotton:extreme_heat_days": {
+   "1": {
+    "n": 5800,
+    "mae_model": 11.16766283838004,
+    "mae_baseline": 10.57313924279107,
+    "bias_model": 0.9846149380458677,
+    "bias_baseline": -1.3946993165775716,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": {
+     "0": 11.194664778243936,
+     "6": 11.184907803920646,
+     "12": 11.179367915627994,
+     "24": 11.173194507781108,
+     "48": 11.16766283838004
+    },
+    "skill": -0.056229619409800646,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 5800,
+    "mae_model": 11.655694390592574,
+    "mae_baseline": 10.675442473457478,
+    "bias_model": 1.2562549607204148,
+    "bias_baseline": -1.4528763280718242,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.09182307146259383,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 5800,
+    "mae_model": 11.99705851486573,
+    "mae_baseline": 10.675266977587274,
+    "bias_model": 2.219333131871031,
+    "bias_baseline": -1.4249565825874237,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.12381812464770747,
+    "decision": "baseline"
+   }
+  },
+  "cotton:hot_nights": {
+   "1": {
+    "n": 5800,
+    "mae_model": 8.768651296076985,
+    "mae_baseline": 10.47793856094566,
+    "bias_model": 1.4993805232654744,
+    "bias_baseline": -8.101724987552462,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": {
+     "0": 9.46729241789219,
+     "6": 9.020908157771727,
+     "12": 8.894366627525766,
+     "24": 8.812523335139515,
+     "48": 8.768651296076985
+    },
+    "skill": 0.16313201828074153,
+    "decision": "model"
+   },
+   "2": {
+    "n": 5800,
+    "mae_model": 9.003401576110733,
+    "mae_baseline": 10.729932464871226,
+    "bias_model": 1.8588113402095054,
+    "bias_baseline": -8.493012343874302,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.1609078989465209,
+    "decision": "model"
+   },
+   "3": {
+    "n": 5800,
+    "mae_model": 9.596594241380041,
+    "mae_baseline": 10.9366371004468,
+    "bias_model": 3.1336418375974753,
+    "bias_baseline": -8.796929626304514,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.1225278709313683,
+    "decision": "model"
+   }
+  },
+  "rice:tavg_c": {
+   "1": {
+    "n": 1120,
+    "mae_model": 0.4745303040223536,
+    "mae_baseline": 0.5322490376979104,
+    "bias_model": -0.10286745933647784,
+    "bias_baseline": -0.2739537028031025,
+    "unit": "\u00b0C",
+    "k": 12,
+    "mae_by_k": {
+     "0": 0.47456551363867183,
+     "6": 0.47453455361322056,
+     "12": 0.4745303040223536,
+     "24": 0.4745361340785636,
+     "48": 0.4745511351374801
+    },
+    "skill": 0.10844309634678262,
+    "decision": "model"
+   },
+   "2": {
+    "n": 1120,
+    "mae_model": 0.49641449098222373,
+    "mae_baseline": 0.5420626528234913,
+    "bias_model": -0.12407559374949467,
+    "bias_baseline": -0.2862316115370154,
+    "unit": "\u00b0C",
+    "k": 12,
+    "mae_by_k": null,
+    "skill": 0.0842119662800892,
+    "decision": "model"
+   },
+   "3": {
+    "n": 1120,
+    "mae_model": 0.4695322912041128,
+    "mae_baseline": 0.5383105692315285,
+    "bias_model": -0.11700473532526277,
+    "bias_baseline": -0.2921334324389234,
+    "unit": "\u00b0C",
+    "k": 12,
+    "mae_by_k": null,
+    "skill": 0.12776690995608908,
+    "decision": "model"
+   }
+  },
+  "rice:gdd": {
+   "1": {
+    "n": 1120,
+    "mae_model": 77.93347712250257,
+    "mae_baseline": 88.3966508459595,
+    "bias_model": -15.50079860715785,
+    "bias_baseline": -46.58716967050729,
+    "unit": "GDD",
+    "k": 0,
+    "mae_by_k": {
+     "0": 77.93347712250257,
+     "6": 77.9524021898304,
+     "12": 77.96675980476073,
+     "24": 77.98616486502048,
+     "48": 78.0064166361181
+    },
+    "skill": 0.11836617816765616,
+    "decision": "model"
+   },
+   "2": {
+    "n": 1120,
+    "mae_model": 80.67809440553839,
+    "mae_baseline": 89.806644605735,
+    "bias_model": -18.41946929352931,
+    "bias_baseline": -48.656217796727994,
+    "unit": "GDD",
+    "k": 0,
+    "mae_by_k": null,
+    "skill": 0.10164671267112091,
+    "decision": "model"
+   },
+   "3": {
+    "n": 1120,
+    "mae_model": 74.76945792736689,
+    "mae_baseline": 88.9742032197721,
+    "bias_model": -16.763966886893552,
+    "bias_baseline": -49.69758134742017,
+    "unit": "GDD",
+    "k": 0,
+    "mae_by_k": null,
+    "skill": 0.15965015452083964,
+    "decision": "model"
+   }
+  },
+  "rice:extreme_heat_days": {
+   "1": {
+    "n": 1120,
+    "mae_model": 11.497235220281775,
+    "mae_baseline": 10.742082033040314,
+    "bias_model": 0.6644763300961529,
+    "bias_baseline": -0.5110771883045917,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": {
+     "0": 11.561037717615175,
+     "6": 11.539401245457245,
+     "12": 11.526313966288958,
+     "24": 11.511025306186337,
+     "48": 11.497235220281775
+    },
+    "skill": -0.07029858689579682,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 1120,
+    "mae_model": 12.463115471383553,
+    "mae_baseline": 10.962086296540146,
+    "bias_model": 0.842331903350319,
+    "bias_baseline": -0.5194938549712584,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.1369291514624511,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 1120,
+    "mae_model": 13.67289824275027,
+    "mae_baseline": 11.055009510070931,
+    "bias_model": 1.9647945212271232,
+    "bias_baseline": -0.4130312699372447,
+    "unit": "days",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": -0.2368056517992576,
+    "decision": "baseline"
+   }
+  },
+  "rice:hot_nights": {
+   "1": {
+    "n": 1120,
+    "mae_model": 8.099611614111852,
+    "mae_baseline": 9.460032804436958,
+    "bias_model": -0.17297695673253277,
+    "bias_baseline": -6.475208074991576,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": {
+     "0": 8.136230233962744,
+     "6": 8.123375018934883,
+     "12": 8.11561815296914,
+     "24": 8.107192507898871,
+     "48": 8.099611614111852
+    },
+    "skill": 0.14380723814055263,
+    "decision": "model"
+   },
+   "2": {
+    "n": 1120,
+    "mae_model": 7.838009768010183,
+    "mae_baseline": 9.568280430257273,
+    "bias_model": -0.25593050231508035,
+    "bias_baseline": -6.778077122610625,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.1808340249702074,
+    "decision": "model"
+   },
+   "3": {
+    "n": 1120,
+    "mae_model": 7.489793160909273,
+    "mae_baseline": 9.68608736707489,
+    "bias_model": 0.1042724149936914,
+    "bias_baseline": -7.000111561386134,
+    "unit": "nights",
+    "k": 48,
+    "mae_by_k": null,
+    "skill": 0.22674730496766904,
+    "decision": "model"
+   }
+  }
+ },
+ "by_region": {
+  "corn:tavg_c": {
+   "1": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.07270979709186598,
+     "bias_baseline": -0.34519033716559455
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.08431972680978339,
+     "bias_baseline": -0.43344526382072546
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": 0.34328081264271204,
+     "bias_baseline": -0.5336764324515403
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": 0.03303680977234602,
+     "bias_baseline": -0.3336942130163923
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.03383763174721521,
+     "bias_baseline": -0.31145824175828807
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.03933685949617094,
+     "bias_baseline": -0.26583094220174114
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": 0.02747068523993157,
+     "bias_baseline": -0.37919805262661027
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": 0.17736738157383491,
+     "bias_baseline": -0.44651616959996326
+    },
+    "West": {
+     "n": 310,
+     "skill": 0.14422212696775494,
+     "bias_baseline": -0.5337568532261383
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.1203496622967396,
+     "bias_baseline": -0.3664000887212829
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.048512449802435076,
+     "bias_baseline": -0.4524774277022119
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": 0.37003198428275563,
+     "bias_baseline": -0.5609818957942588
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": 0.057857441814944344,
+     "bias_baseline": -0.35055328754284415
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.02969195659389079,
+     "bias_baseline": -0.3259785989529289
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.05233319953846127,
+     "bias_baseline": -0.28203329737541366
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": 0.03400276991988671,
+     "bias_baseline": -0.395234073645836
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": 0.23599308767677307,
+     "bias_baseline": -0.46744654283892895
+    },
+    "West": {
+     "n": 310,
+     "skill": 0.15549639664745485,
+     "bias_baseline": -0.5602784093010397
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.12573420574089778,
+     "bias_baseline": -0.38146459282258943
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.016179112315637845,
+     "bias_baseline": -0.4642941493967473
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": 0.34048478715285047,
+     "bias_baseline": -0.5919633489702912
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": 0.10922844585487546,
+     "bias_baseline": -0.36110629849718745
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.06540983321139104,
+     "bias_baseline": -0.3340212153419094
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.04990224774170526,
+     "bias_baseline": -0.294880239550416
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.021943387200500375,
+     "bias_baseline": -0.40647889624408623
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": 0.2735554820007753,
+     "bias_baseline": -0.48183632957245626
+    },
+    "West": {
+     "n": 310,
+     "skill": 0.12107821626771254,
+     "bias_baseline": -0.587981090982384
+    }
+   }
+  },
+  "corn:gdd": {
+   "1": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.10773247680302278,
+     "bias_baseline": -43.416871886169254
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.09070801809497264,
+     "bias_baseline": -45.19288949041491
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": 0.23133358166149132,
+     "bias_baseline": -51.06764618639021
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": 0.05129192650089642,
+     "bias_baseline": -47.12935252521045
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.1009087001635175,
+     "bias_baseline": -37.453774006330505
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.0192746469885543,
+     "bias_baseline": -35.93778262003909
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": 0.015296494168873687,
+     "bias_baseline": -34.420672395582635
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": 0.17026208176012003,
+     "bias_baseline": -52.360174457590084
+    },
+    "West": {
+     "n": 310,
+     "skill": 0.16410886898275778,
+     "bias_baseline": -52.879832480380145
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.1648283061099708,
+     "bias_baseline": -46.135871532834926
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.07872398585752871,
+     "bias_baseline": -47.20193902077236
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": 0.27251398539318483,
+     "bias_baseline": -53.58749304884965
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": 0.06929218056706088,
+     "bias_baseline": -49.63986931766142
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.098478597293855,
+     "bias_baseline": -39.317259800708314
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.04704045920497424,
+     "bias_baseline": -38.10273067293345
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": 0.0119351479486689,
+     "bias_baseline": -35.81739245546955
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": 0.23894776605964407,
+     "bias_baseline": -54.78942268930341
+    },
+    "West": {
+     "n": 310,
+     "skill": 0.18510092309340676,
+     "bias_baseline": -55.49868414263652
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.15675569805026857,
+     "bias_baseline": -48.15565593525109
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.05430164695248019,
+     "bias_baseline": -48.5013989358163
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": 0.2557007398504121,
+     "bias_baseline": -56.45262329780162
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": 0.12092892117634302,
+     "bias_baseline": -51.534463495780415
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.1700001006983769,
+     "bias_baseline": -40.65445447670565
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.03694852873196952,
+     "bias_baseline": -39.91092804835243
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.044098633757829075,
+     "bias_baseline": -36.73434867532623
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": 0.26973011950448167,
+     "bias_baseline": -56.48496506741886
+    },
+    "West": {
+     "n": 310,
+     "skill": 0.1641612139365416,
+     "bias_baseline": -58.39404143925351
+    }
+   }
+  },
+  "corn:extreme_heat_days": {
+   "1": {
+    "Northeast": {
+     "n": 1580,
+     "skill": -0.07845191450308486,
+     "bias_baseline": -0.0029786034828604186
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.0024735506947080044,
+     "bias_baseline": 0.4950155264606228
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": -0.05702416349984207,
+     "bias_baseline": -1.4353636519919144
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": -0.11135528892487301,
+     "bias_baseline": 1.468949889175609
+    },
+    "South": {
+     "n": 4260,
+     "skill": -0.031408541755607144,
+     "bias_baseline": -0.3983100060247966
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.10628713350360153,
+     "bias_baseline": 0.8866571138609012
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.03635620227805059,
+     "bias_baseline": -2.1460047192151563
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": -0.16500253953653243,
+     "bias_baseline": 0.2334478160734465
+    },
+    "West": {
+     "n": 310,
+     "skill": 0.010612634617943817,
+     "bias_baseline": -5.531051688929305
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1580,
+     "skill": -0.20051754360407625,
+     "bias_baseline": 0.009029835335704943
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": -0.029164800006337144,
+     "bias_baseline": 0.5380907952778271
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": -0.18205840094398407,
+     "bias_baseline": -1.5206969853252474
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": -0.31009437200411183,
+     "bias_baseline": 1.56726532541722
+    },
+    "South": {
+     "n": 4260,
+     "skill": -0.07814628358909714,
+     "bias_baseline": -0.39524271338003897
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.15417401506651962,
+     "bias_baseline": 0.9212880952072107
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.04652667222904805,
+     "bias_baseline": -2.2167444452425538
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": -0.34675842584396643,
+     "bias_baseline": 0.25115549220383565
+    },
+    "West": {
+     "n": 310,
+     "skill": 0.01950537005794528,
+     "bias_baseline": -5.819997925488445
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1580,
+     "skill": -0.6172307207600651,
+     "bias_baseline": 0.035442583979466286
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": -0.03615368371884964,
+     "bias_baseline": 0.6206320779199163
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": -0.7717612257290409,
+     "bias_baseline": -1.5909936285727104
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": -0.7114748398875117,
+     "bias_baseline": 1.6946612586227168
+    },
+    "South": {
+     "n": 4260,
+     "skill": -0.139860044615699,
+     "bias_baseline": -0.28893961702412607
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.17258564905262608,
+     "bias_baseline": 1.0046417042907472
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.07585702010829087,
+     "bias_baseline": -2.2370722338922606
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": -0.7306919324853112,
+     "bias_baseline": 0.2744242318763607
+    },
+    "West": {
+     "n": 310,
+     "skill": 0.0021790644229154887,
+     "bias_baseline": -6.068327418576003
+    }
+   }
+  },
+  "corn:hot_nights": {
+   "1": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.10477625432422533,
+     "bias_baseline": -1.1905851672693226
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": -0.0029600198668644495,
+     "bias_baseline": 0.08901908795837354
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": -1.1278871037419562,
+     "bias_baseline": -0.016206354726239144
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": -0.16489394203555618,
+     "bias_baseline": -0.7198861242878962
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.14925443304736086,
+     "bias_baseline": -5.764807180758869
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": 0.18982260917695581,
+     "bias_baseline": -6.907472585360871
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.06016373000250197,
+     "bias_baseline": -0.5432540027739616
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": -0.05698102614311118,
+     "bias_baseline": 0.1762709774099879
+    },
+    "West": {
+     "n": 310,
+     "skill": -0.047805720203988766,
+     "bias_baseline": -1.6860976770993867
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.16590170818166194,
+     "bias_baseline": -1.2373784162144703
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": -0.06871840207906477,
+     "bias_baseline": 0.0980029589261155
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": -3.3216452872327293,
+     "bias_baseline": -0.017845698988534227
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": -0.19905564774967877,
+     "bias_baseline": -0.7246892562789475
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.17458665418821417,
+     "bias_baseline": -6.039899512527257
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": 0.17951648075578996,
+     "bias_baseline": -7.241908919505234
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.3056640073671981,
+     "bias_baseline": -0.5690804867922264
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": -0.14276777391996087,
+     "bias_baseline": 0.19826466826172293
+    },
+    "West": {
+     "n": 310,
+     "skill": -0.06539872909302136,
+     "bias_baseline": -1.7805923007553004
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.18448772844804484,
+     "bias_baseline": -1.2637271202530478
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": -0.43541471884600824,
+     "bias_baseline": 0.11033734832703714
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": -12.527199245530875,
+     "bias_baseline": -0.019436253243022898
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": -0.3038368015529993,
+     "bias_baseline": -0.7092979571418432
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.16111066954629394,
+     "bias_baseline": -6.241892023146527
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": 0.16843444982308275,
+     "bias_baseline": -7.498513020999848
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -1.5666715564335298,
+     "bias_baseline": -0.5890984254745487
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": -0.3979215343906999,
+     "bias_baseline": 0.23040940312727795
+    },
+    "West": {
+     "n": 310,
+     "skill": -0.2250349811369099,
+     "bias_baseline": -1.8597973698797248
+    }
+   }
+  },
+  "soybeans:tavg_c": {
+   "1": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.11047413049104071,
+     "bias_baseline": -0.4341518239756427
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": 0.0968773434662038,
+     "bias_baseline": -0.4123330803494454
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": 0.06060921782857076,
+     "bias_baseline": -0.4369251891979201
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.0766534680173101,
+     "bias_baseline": -0.35528625044696793
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": -0.11055648391017403,
+     "bias_baseline": -0.3540945756697975
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": 0.15257841386457072,
+     "bias_baseline": -0.4868406260950432
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.1726174987017044,
+     "bias_baseline": -0.45872245212155055
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": 0.004866413371097167,
+     "bias_baseline": -0.43045409708820653
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": 0.10153994250964782,
+     "bias_baseline": -0.458395363843785
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.07859619158679143,
+     "bias_baseline": -0.3719653537017072
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": -0.12871173262474156,
+     "bias_baseline": -0.37514915795225967
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": 0.15083004013492107,
+     "bias_baseline": -0.5083715733665048
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.19479061293898792,
+     "bias_baseline": -0.47904474973216227
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": -0.032898571457318226,
+     "bias_baseline": -0.4421166265579074
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": 0.12667909954257695,
+     "bias_baseline": -0.47376697628705616
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.10023211488955697,
+     "bias_baseline": -0.3829256875418142
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": -0.13351800823826765,
+     "bias_baseline": -0.3940422808840583
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": 0.1676101538551622,
+     "bias_baseline": -0.5225294197220176
+    }
+   }
+  },
+  "soybeans:gdd": {
+   "1": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.13468492000699572,
+     "bias_baseline": -61.31424641187017
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": 0.15326657138591393,
+     "bias_baseline": -57.64737460732117
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": 0.09659707290768205,
+     "bias_baseline": -70.27399502072112
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.1764450784494931,
+     "bias_baseline": -55.29036102813393
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": -0.05640083578562427,
+     "bias_baseline": -53.797019625355375
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": 0.17902442768290738,
+     "bias_baseline": -66.9089833193555
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.19223548750284658,
+     "bias_baseline": -64.87174719335103
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": 0.11120567065838893,
+     "bias_baseline": -60.20871061743735
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": 0.13077694071359758,
+     "bias_baseline": -73.84509957649603
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.1820868381709223,
+     "bias_baseline": -57.95472347201867
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": -0.10557471202436464,
+     "bias_baseline": -56.966250949177194
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": 0.19012343304369128,
+     "bias_baseline": -69.79944234428719
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.21749343325016257,
+     "bias_baseline": -67.71508094610782
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": 0.06448076262655034,
+     "bias_baseline": -61.99361553543264
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": 0.15185967665588906,
+     "bias_baseline": -76.57365953883883
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.19688520826043776,
+     "bias_baseline": -60.046474168971116
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": -0.11875718013959435,
+     "bias_baseline": -59.83918135475734
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": 0.20896737875271798,
+     "bias_baseline": -71.63789248799854
+    }
+   }
+  },
+  "soybeans:extreme_heat_days": {
+   "1": {
+    "Northeast": {
+     "n": 1410,
+     "skill": -0.07597669519272632,
+     "bias_baseline": -0.006185195686833177
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": 0.013007984011391138,
+     "bias_baseline": 0.7322084233213928
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": -0.11914603510689781,
+     "bias_baseline": 1.497276313395687
+    },
+    "South": {
+     "n": 3730,
+     "skill": -0.033920463981212956,
+     "bias_baseline": 0.9723353655531484
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": -0.11286675226404053,
+     "bias_baseline": 0.9286255983651702
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": -0.17239662749738316,
+     "bias_baseline": 0.2380050399309665
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1410,
+     "skill": -0.197880550567602,
+     "bias_baseline": 0.006287617551937493
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": -0.021863559236245944,
+     "bias_baseline": 0.7854391925521621
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": -0.3145737536983335,
+     "bias_baseline": 1.5973479979835006
+    },
+    "South": {
+     "n": 3730,
+     "skill": -0.08604206714311258,
+     "bias_baseline": 1.0337759374923805
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": -0.1550457199673605,
+     "bias_baseline": 0.9611612109007828
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": -0.3680252546149769,
+     "bias_baseline": 0.25616897435719604
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1410,
+     "skill": -0.6198013675186169,
+     "bias_baseline": 0.034023179861967914
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": -0.024887009193747867,
+     "bias_baseline": 0.875069839682809
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": -0.7129662686235538,
+     "bias_baseline": 1.7269989623118844
+    },
+    "South": {
+     "n": 3730,
+     "skill": -0.16122694278153382,
+     "bias_baseline": 1.2044608602550517
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": -0.157101457974262,
+     "bias_baseline": 1.0448794987857373
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": -0.812644218289913,
+     "bias_baseline": 0.2800780297826449
+    }
+   }
+  },
+  "soybeans:hot_nights": {
+   "1": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.09842228837743161,
+     "bias_baseline": -1.2518740249500697
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": -0.003640807060838469,
+     "bias_baseline": 0.11156805819627195
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": -0.16676226468216981,
+     "bias_baseline": -0.7501544517658411
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.12928490689909344,
+     "bias_baseline": -4.909446891024321
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": 0.17453854233890675,
+     "bias_baseline": -7.373879885393403
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": -0.05330718482261432,
+     "bias_baseline": 0.18701424144339923
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.15600636213183194,
+     "bias_baseline": -1.3010844268413224
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": -0.058177872251719664,
+     "bias_baseline": 0.12288429751251127
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": -0.20145034152732988,
+     "bias_baseline": -0.7548187289462471
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.1453591584571602,
+     "bias_baseline": -5.1487641385667695
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": 0.15531352766717577,
+     "bias_baseline": -7.729712743892927
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": -0.13536569477621252,
+     "bias_baseline": 0.20987762942154128
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.1788510915627518,
+     "bias_baseline": -1.3288706477126502
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": -0.36252972789691995,
+     "bias_baseline": 0.1384093280375418
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": -0.3094011344025318,
+     "bias_baseline": -0.7384763497006422
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.12964866151689536,
+     "bias_baseline": -5.317353759401698
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": 0.14496822341418047,
+     "bias_baseline": -8.000215389395573
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": -0.37356764936615927,
+     "bias_baseline": 0.24319144675175206
+    }
+   }
+  },
+  "wheat:tavg_c": {
+   "1": {
+    "Northeast": {
+     "n": 1200,
+     "skill": 0.2522028774621766,
+     "bias_baseline": -0.6515923434635329
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.05515927413671018,
+     "bias_baseline": -0.34714847183675224
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.04935952115450104,
+     "bias_baseline": -0.21498229722417234
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": 0.12209684113582497,
+     "bias_baseline": -0.6947216034445718
+    },
+    "South": {
+     "n": 4870,
+     "skill": 0.13330994871487944,
+     "bias_baseline": -0.5661929252384629
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": 0.3271681569682471,
+     "bias_baseline": -0.7176142176548232
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": 0.06318944835583895,
+     "bias_baseline": -0.35110459836826696
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -0.020257881322839788,
+     "bias_baseline": -0.6510480399315418
+    },
+    "West": {
+     "n": 380,
+     "skill": 0.16712893177004873,
+     "bias_baseline": -0.32130271609612926
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1200,
+     "skill": 0.2842946116798045,
+     "bias_baseline": -0.6770435750103512
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.13583178852738764,
+     "bias_baseline": -0.36460056200494706
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.1445285211000007,
+     "bias_baseline": -0.23644086612413245
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": 0.12067633060084093,
+     "bias_baseline": -0.7222772669916909
+    },
+    "South": {
+     "n": 4870,
+     "skill": 0.1184570107649704,
+     "bias_baseline": -0.5896541735315929
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": 0.3418027075405258,
+     "bias_baseline": -0.7519053057564744
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": 0.018714230835081058,
+     "bias_baseline": -0.3717364075029466
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -0.06565104026296043,
+     "bias_baseline": -0.6741224892220311
+    },
+    "West": {
+     "n": 380,
+     "skill": 0.0944328931170969,
+     "bias_baseline": -0.34695892574692183
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1200,
+     "skill": 0.4360574716859579,
+     "bias_baseline": -0.6870974561543299
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.0745727126392699,
+     "bias_baseline": -0.36812949038429
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.050540987583901575,
+     "bias_baseline": -0.2563139646625757
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": 0.16383128725601115,
+     "bias_baseline": -0.7333327093478784
+    },
+    "South": {
+     "n": 4870,
+     "skill": 0.13468533011336037,
+     "bias_baseline": -0.6009430263613696
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": 0.34077056589856647,
+     "bias_baseline": -0.7796342040152077
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": 0.007318638592678561,
+     "bias_baseline": -0.38769585857730515
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -0.0023029995120753544,
+     "bias_baseline": -0.672009750075609
+    },
+    "West": {
+     "n": 380,
+     "skill": 0.11912589007070118,
+     "bias_baseline": -0.37796412150325903
+    }
+   }
+  },
+  "wheat:gdd": {
+   "1": {
+    "Northeast": {
+     "n": 1200,
+     "skill": 0.2553698216417024,
+     "bias_baseline": -120.83003554492558
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.007826569501295788,
+     "bias_baseline": -67.20532914874504
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.07680992200137782,
+     "bias_baseline": -54.37647497484515
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": 0.07008108316269557,
+     "bias_baseline": -143.05536324253939
+    },
+    "South": {
+     "n": 4870,
+     "skill": 0.09762874333866589,
+     "bias_baseline": -135.4107695635303
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": 0.37560968705536546,
+     "bias_baseline": -188.15809642426254
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": 0.08833497956986902,
+     "bias_baseline": -73.0592873188807
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": 0.00804142342783487,
+     "bias_baseline": -89.60049023832346
+    },
+    "West": {
+     "n": 380,
+     "skill": 0.16133344228459434,
+     "bias_baseline": -76.7123488893738
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1200,
+     "skill": 0.2660887680163907,
+     "bias_baseline": -125.94144926567718
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.09427952973301323,
+     "bias_baseline": -70.47805789918586
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.17334610774373327,
+     "bias_baseline": -59.66434987007339
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": 0.030376988063800736,
+     "bias_baseline": -148.70634241234998
+    },
+    "South": {
+     "n": 4870,
+     "skill": 0.06856426680876337,
+     "bias_baseline": -141.12633720916338
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": 0.37645530598945876,
+     "bias_baseline": -196.9914451842934
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": 0.03575232062898115,
+     "bias_baseline": -77.19529448667716
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -0.054264390908010496,
+     "bias_baseline": -92.6407187390655
+    },
+    "West": {
+     "n": 380,
+     "skill": 0.0840998794840131,
+     "bias_baseline": -83.15189058609911
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1200,
+     "skill": 0.35476971079553377,
+     "bias_baseline": -128.91046822964722
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.0976799934293735,
+     "bias_baseline": -72.52752160231394
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.10336528678348311,
+     "bias_baseline": -64.93905564554909
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": 0.04705123855848525,
+     "bias_baseline": -151.7070188195783
+    },
+    "South": {
+     "n": 4870,
+     "skill": 0.08389408051446723,
+     "bias_baseline": -144.2476277901965
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": 0.35505067173198723,
+     "bias_baseline": -204.25107342975775
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": 0.027148375663334723,
+     "bias_baseline": -80.68509540311595
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -0.04483619967306929,
+     "bias_baseline": -93.29670908284533
+    },
+    "West": {
+     "n": 380,
+     "skill": 0.08153471953205382,
+     "bias_baseline": -91.14629946066457
+    }
+   }
+  },
+  "wheat:extreme_heat_days": {
+   "1": {
+    "Northeast": {
+     "n": 1200,
+     "skill": -0.14394271452649599,
+     "bias_baseline": -0.12769386205728162
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.11056120315609008,
+     "bias_baseline": -0.6907867040201779
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.668965413612876,
+     "bias_baseline": -0.29540084658559834
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": -0.3783060290943232,
+     "bias_baseline": -0.005866339977718544
+    },
+    "South": {
+     "n": 4870,
+     "skill": -0.14120110830169375,
+     "bias_baseline": -1.7416072631327564
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": -0.29763974828463224,
+     "bias_baseline": -0.04981531601145123
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": -0.08168813095311456,
+     "bias_baseline": -1.0218688908635039
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -0.5398115005328898,
+     "bias_baseline": -0.12961884235253163
+    },
+    "West": {
+     "n": 380,
+     "skill": -0.05586148992888895,
+     "bias_baseline": -1.8569972995886337
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1200,
+     "skill": -0.4157230455969916,
+     "bias_baseline": -0.12442501285093238
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.22925796596224268,
+     "bias_baseline": -0.7162759716969457
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -1.4995064546937527,
+     "bias_baseline": -0.32527032449724497
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": -0.6353037603699845,
+     "bias_baseline": -0.0012515076634698808
+    },
+    "South": {
+     "n": 4870,
+     "skill": -0.1629688866066168,
+     "bias_baseline": -1.7858932218694337
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": -0.40038470337966103,
+     "bias_baseline": -0.07131720122301385
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": -0.0610458090540289,
+     "bias_baseline": -1.0567154198365387
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -1.4311432149259393,
+     "bias_baseline": -0.13463047344174892
+    },
+    "West": {
+     "n": 380,
+     "skill": -0.09919002277004929,
+     "bias_baseline": -1.9491965477089341
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1200,
+     "skill": -1.1666850395430424,
+     "bias_baseline": -0.1150883350359937
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.9342640809955798,
+     "bias_baseline": -0.7375083624945538
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -5.451085460891821,
+     "bias_baseline": -0.35479444103026675
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": -1.236478839329671,
+     "bias_baseline": 0.0022764649560269978
+    },
+    "South": {
+     "n": 4870,
+     "skill": -0.4116311878736918,
+     "bias_baseline": -1.7898413583682355
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": -0.6538016056233285,
+     "bias_baseline": -0.07100236879036927
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": -0.3225586882216245,
+     "bias_baseline": -1.0746910010913238
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -5.561058172369378,
+     "bias_baseline": -0.14019307675547668
+    },
+    "West": {
+     "n": 380,
+     "skill": -0.13651354029166862,
+     "bias_baseline": -2.0444790683919125
+    }
+   }
+  },
+  "wheat:hot_nights": {
+   "1": {
+    "Northeast": {
+     "n": 1200,
+     "skill": -0.17964691919030762,
+     "bias_baseline": -0.3167962928222511
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.15036409813682172,
+     "bias_baseline": -0.27008636019204285
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -3.9410699331044317,
+     "bias_baseline": -0.01218979655586238
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": -0.32861620879050935,
+     "bias_baseline": -0.7276519523591976
+    },
+    "South": {
+     "n": 4870,
+     "skill": -0.03983331751033048,
+     "bias_baseline": -3.73612773312698
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": -0.1005416011617879,
+     "bias_baseline": -1.4390154888883373
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": -0.2860666974453865,
+     "bias_baseline": -0.14351705394796702
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -0.20540986258405125,
+     "bias_baseline": -0.30643371300463673
+    },
+    "West": {
+     "n": 380,
+     "skill": -0.5079188878176257,
+     "bias_baseline": -0.711174843067421
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1200,
+     "skill": -0.26190985206547857,
+     "bias_baseline": -0.3312407372666955
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.5187048856269163,
+     "bias_baseline": -0.28105100665668925
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -12.196977640600823,
+     "bias_baseline": -0.01378015800164551
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": -0.6760308278341889,
+     "bias_baseline": -0.7561837292722975
+    },
+    "South": {
+     "n": 4870,
+     "skill": -0.11833629104713173,
+     "bias_baseline": -3.9071749610530584
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": -0.16136682662919655,
+     "bias_baseline": -1.5292715983702534
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": -0.6972331153304203,
+     "bias_baseline": -0.15045681298411154
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -0.3102286339718521,
+     "bias_baseline": -0.31287815744908115
+    },
+    "West": {
+     "n": 380,
+     "skill": -1.0114746514316555,
+     "bias_baseline": -0.7504029132428595
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1200,
+     "skill": -1.3056969630782898,
+     "bias_baseline": -0.3440383563143145
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -2.5347736181190323,
+     "bias_baseline": -0.29221397563215834
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -47.87131318245879,
+     "bias_baseline": -0.015436784507669608
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": -2.001918804838765,
+     "bias_baseline": -0.7815276703506745
+    },
+    "South": {
+     "n": 4870,
+     "skill": -0.3920418189598225,
+     "bias_baseline": -4.055212019819071
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": -0.27951021361512196,
+     "bias_baseline": -1.6036571590461366
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": -2.711118165570267,
+     "bias_baseline": -0.15595021516426072
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": -0.7186748521847388,
+     "bias_baseline": -0.3160903906182109
+    },
+    "West": {
+     "n": 380,
+     "skill": -3.1614413966247055,
+     "bias_baseline": -0.7903778505862179
+    }
+   }
+  },
+  "sorghum:tavg_c": {
+   "1": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.15476035818771527,
+     "bias_baseline": -0.4949048048184241
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": 0.04735547167359255,
+     "bias_baseline": -0.3886063118998955
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": 0.11344312513690291,
+     "bias_baseline": -0.4425811187585487
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.1319828220957191,
+     "bias_baseline": -0.44199363389353036
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.08168860157532798,
+     "bias_baseline": -0.35467053404442334
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 0.1349219573127347,
+     "bias_baseline": -0.4213398517747754
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.12794065739910254,
+     "bias_baseline": -0.60996255200197
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.13494161003532168,
+     "bias_baseline": -0.5220211225674476
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": -0.053361769315804164,
+     "bias_baseline": -0.40655389401562514
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": 0.16120747931882984,
+     "bias_baseline": -0.4623267499027545
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.11268746116179063,
+     "bias_baseline": -0.46324146294564855
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.09006433214961462,
+     "bias_baseline": -0.3764148876759535
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 0.12464592476410086,
+     "bias_baseline": -0.4435964689753228
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.22175665108596565,
+     "bias_baseline": -0.6459168163248866
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.1100352301412465,
+     "bias_baseline": -0.5458652068530021
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": -0.08425049851300082,
+     "bias_baseline": -0.4162556259053555
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": 0.14374726817242467,
+     "bias_baseline": -0.4765402639037834
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.13157931550730717,
+     "bias_baseline": -0.47963567676740115
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.109741030416036,
+     "bias_baseline": -0.39673298335656465
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 0.15442719551523543,
+     "bias_baseline": -0.4604676229874698
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.15281295410115892,
+     "bias_baseline": -0.6816519456888399
+    }
+   }
+  },
+  "sorghum:gdd": {
+   "1": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.1584142439198517,
+     "bias_baseline": -67.86692424059476
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": 0.011372570668714777,
+     "bias_baseline": -49.23877734925552
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": 0.15047310423505122,
+     "bias_baseline": -61.68303022292183
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.1773280919393342,
+     "bias_baseline": -65.07461569367608
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.10724731903712659,
+     "bias_baseline": -48.66611484327584
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 0.13580590279015003,
+     "bias_baseline": -55.327062484392684
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.14918746809863848,
+     "bias_baseline": -84.75863197954614
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.1466974179351188,
+     "bias_baseline": -71.64527227661908
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": -0.07396997196419597,
+     "bias_baseline": -51.42016179571751
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": 0.19390588913890494,
+     "bias_baseline": -64.4288795210989
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.17259030097370232,
+     "bias_baseline": -68.20438283868621
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.11767467510912422,
+     "bias_baseline": -51.67155050112386
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 0.14736862823519215,
+     "bias_baseline": -58.1540083594776
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.24138272021124274,
+     "bias_baseline": -89.77126018954324
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.11953213257136353,
+     "bias_baseline": -74.78130178953913
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": -0.10940001884308814,
+     "bias_baseline": -52.42456017742758
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": 0.19969071591761756,
+     "bias_baseline": -66.26634270934295
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.2017992657327755,
+     "bias_baseline": -70.61169445828062
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.13881376630796294,
+     "bias_baseline": -54.41447337897639
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 0.16664859037685076,
+     "bias_baseline": -60.18526802416713
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.17327226206276547,
+     "bias_baseline": -94.81446889812976
+    }
+   }
+  },
+  "sorghum:extreme_heat_days": {
+   "1": {
+    "Northeast": {
+     "n": 30,
+     "skill": -0.13871752989508623,
+     "bias_baseline": 0.6156342721033125
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": 0.026162231415165493,
+     "bias_baseline": 1.0894337768733589
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": -0.03167719985780937,
+     "bias_baseline": 2.6746266540240393
+    },
+    "South": {
+     "n": 4160,
+     "skill": -0.02096332039992932,
+     "bias_baseline": -1.5328307380807655
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.160761711846511,
+     "bias_baseline": 1.3688887697703578
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 4.429686060125615e-05,
+     "bias_baseline": -3.1844446179220305
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.06315863525335896,
+     "bias_baseline": -7.224378939258402
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 30,
+     "skill": -0.33032972992394893,
+     "bias_baseline": 0.6774120498810902
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": -0.00982656177510921,
+     "bias_baseline": 1.1745379435400252
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": -0.18230103031959932,
+     "bias_baseline": 2.8566106540240392
+    },
+    "South": {
+     "n": 4160,
+     "skill": -0.05394245463376812,
+     "bias_baseline": -1.5970422765423038
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.2294012438414723,
+     "bias_baseline": 1.4264645273461154
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": -0.00540143246827296,
+     "bias_baseline": -3.3042417193713045
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.0861307186108845,
+     "bias_baseline": -7.606156717036182
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 30,
+     "skill": -0.7240058810717478,
+     "bias_baseline": 0.7708644308334711
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": -0.010532057919723226,
+     "bias_baseline": 1.312251857230501
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": -0.45208346609792494,
+     "bias_baseline": 3.0866582730716585
+    },
+    "South": {
+     "n": 4160,
+     "skill": -0.1030291811740287,
+     "bias_baseline": -1.5659010219635494
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.29055855391428564,
+     "bias_baseline": 1.5222076730892609
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": -0.020269034404263753,
+     "bias_baseline": -3.352158386037972
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.05893405877782709,
+     "bias_baseline": -7.9258657117451765
+    }
+   }
+  },
+  "sorghum:hot_nights": {
+   "1": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.13909674404795946,
+     "bias_baseline": -5.511901464714126
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": -0.011613260425866523,
+     "bias_baseline": 0.1538480213589774
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": -0.1373429076207784,
+     "bias_baseline": -0.6702333923454687
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.09834262232448165,
+     "bias_baseline": -5.208749567881987
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": 0.2662645578069367,
+     "bias_baseline": -9.612461380048384
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 0.003692204562425805,
+     "bias_baseline": -1.0135531643120979
+    },
+    "West": {
+     "n": 180,
+     "skill": -0.021057178572180257,
+     "bias_baseline": -2.648671568203902
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.20599918210098211,
+     "bias_baseline": -5.732345909158569
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": -0.0910625266108327,
+     "bias_baseline": 0.16812927135897734
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": -0.15136273942065115,
+     "bias_baseline": -0.6652840590121355
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.11527107487765476,
+     "bias_baseline": -5.456509183266602
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": 0.2603642238319769,
+     "bias_baseline": -10.070986632573634
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": -0.19017108104275726,
+     "bias_baseline": -1.0643067875005032
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.0006139851615346581,
+     "bias_baseline": -2.8032641607964948
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.23567900983147871,
+     "bias_baseline": -5.899210988523648
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": -0.5778667695371198,
+     "bias_baseline": 0.1870234305851679
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": -0.15817441749239802,
+     "bias_baseline": -0.6341031066311829
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.0830819582074156,
+     "bias_baseline": -5.65657500286367
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": 0.268534428804997,
+     "bias_baseline": -10.42115798899499
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": -1.1653136390384589,
+     "bias_baseline": -1.1004610318069217
+    },
+    "West": {
+     "n": 180,
+     "skill": 0.011706843649864518,
+     "bias_baseline": -2.931637176669511
+    }
+   }
+  },
+  "cotton:tavg_c": {
+   "1": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.015065359176712478,
+     "bias_baseline": -0.2902521669313629
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.09193222419479685,
+     "bias_baseline": -0.38718350928694495
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": -0.04678112740913898,
+     "bias_baseline": -0.33960019684411263
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": 0.07195935400353504,
+     "bias_baseline": -0.4665497029483056
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.13736585443139504,
+     "bias_baseline": -0.5356146918857417
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.02279399591627662,
+     "bias_baseline": -0.30154346203774646
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.0805869397012382,
+     "bias_baseline": -0.4027803138685103
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": -0.0965546504416317,
+     "bias_baseline": -0.35877296430635924
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": 0.08037651288351932,
+     "bias_baseline": -0.48489011537076837
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.20665890459257497,
+     "bias_baseline": -0.5649063607042889
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.062294066847691454,
+     "bias_baseline": -0.30667492370114147
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.07374408174675295,
+     "bias_baseline": -0.41204339602200607
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": -0.13366995634439927,
+     "bias_baseline": -0.3752295843035615
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": 0.024777784015627913,
+     "bias_baseline": -0.4971412601129772
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.14485989806333088,
+     "bias_baseline": -0.5957581080564139
+    }
+   }
+  },
+  "cotton:gdd": {
+   "1": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.03168556510501275,
+     "bias_baseline": -36.576662102417174
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.11315209710207541,
+     "bias_baseline": -58.851057798675
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": -0.06453823251108037,
+     "bias_baseline": -49.43465771055901
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": 0.06994226458369868,
+     "bias_baseline": -58.78061072595013
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.09056048591328014,
+     "bias_baseline": -57.49436320233835
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": 0.013204768172194181,
+     "bias_baseline": -38.10493430518297
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.12681305234184448,
+     "bias_baseline": -61.22256838988818
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": -0.10705507974339534,
+     "bias_baseline": -52.22435259422069
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": 0.08346538973225626,
+     "bias_baseline": -61.072515872796195
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.15235847506818923,
+     "bias_baseline": -60.681300458197725
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.003662689867118152,
+     "bias_baseline": -38.72644250043054
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.12534452431619103,
+     "bias_baseline": -62.70701036645109
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": -0.14093919281069733,
+     "bias_baseline": -54.587739411031315
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": 0.06005048248053069,
+     "bias_baseline": -62.43965669220448
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.1263475256155987,
+     "bias_baseline": -64.0763380820119
+    }
+   }
+  },
+  "cotton:extreme_heat_days": {
+   "1": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.0674206729714526,
+     "bias_baseline": 2.5632218056850844
+    },
+    "South": {
+     "n": 2900,
+     "skill": -0.03300304340232785,
+     "bias_baseline": -3.2000445935267194
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": -0.1185916827904614,
+     "bias_baseline": 1.0000416112990542
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": -0.01845578065915454,
+     "bias_baseline": -6.530638328204562
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.011797145327154923,
+     "bias_baseline": -5.208014196016214
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.17994721342140685,
+     "bias_baseline": 2.741842495340257
+    },
+    "South": {
+     "n": 2900,
+     "skill": -0.07008301754509882,
+     "bias_baseline": -3.3262514900784437
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": -0.15469542372146328,
+     "bias_baseline": 1.0246213214439823
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": -0.011565299500630566,
+     "bias_baseline": -6.785008698574933
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.03622110613614993,
+     "bias_baseline": -5.469347529349548
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.4132082204518954,
+     "bias_baseline": 2.9917398680824574
+    },
+    "South": {
+     "n": 2900,
+     "skill": -0.12048689330338958,
+     "bias_baseline": -3.339980964626883
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": -0.13314740898523447,
+     "bias_baseline": 1.1039950274481227
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": 0.004362661630817111,
+     "bias_baseline": -6.92012774619398
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.020447144486874902,
+     "bias_baseline": -5.692103939605959
+    }
+   }
+  },
+  "cotton:hot_nights": {
+   "1": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.12243119558243643,
+     "bias_baseline": -2.216878221104491
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.16310071206726806,
+     "bias_baseline": -8.265197962004684
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": 0.1970267470937167,
+     "bias_baseline": -9.299072075756103
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": 0.04902223634827774,
+     "bias_baseline": -3.2040462516429113
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.005831477226358239,
+     "bias_baseline": -3.1803234948895196
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.13179460910360974,
+     "bias_baseline": -2.3193609797251797
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.1846914327927125,
+     "bias_baseline": -8.649800260855258
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": 0.1697407075124484,
+     "bias_baseline": -9.765199611987986
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": -0.1519165324682934,
+     "bias_baseline": -3.360268473865133
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.04245693542205409,
+     "bias_baseline": -3.366374776940802
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.10282985697618785,
+     "bias_baseline": -2.3781869238959517
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.15588756229915257,
+     "bias_baseline": -8.950079406996474
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": 0.1555606170243058,
+     "bias_baseline": -10.128193918406206
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": -1.4561911097898443,
+     "bias_baseline": -3.4691639765106363
+    },
+    "West": {
+     "n": 130,
+     "skill": 0.05851620020598103,
+     "bias_baseline": -3.5230139710799957
+    }
+   }
+  },
+  "rice:tavg_c": {
+   "1": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": 0.0056028794281922645,
+     "bias_baseline": -0.11234477478380608
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.07477052853356836,
+     "bias_baseline": -0.22953265278199417
+    },
+    "West": {
+     "n": 140,
+     "skill": 0.28787627021724826,
+     "bias_baseline": -0.6518655546641112
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.031050156093171744,
+     "bias_baseline": -0.11664112081245195
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.041001633256528836,
+     "bias_baseline": -0.23927178386177395
+    },
+    "West": {
+     "n": 140,
+     "skill": 0.30537036846587917,
+     "bias_baseline": -0.6850250698633183
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.04152708882533984,
+     "bias_baseline": -0.11433183350848211
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.10720295554433878,
+     "bias_baseline": -0.2412493145733163
+    },
+    "West": {
+     "n": 140,
+     "skill": 0.2615610050658619,
+     "bias_baseline": -0.7208465323923644
+    }
+   }
+  },
+  "rice:gdd": {
+   "1": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.0033827293488235544,
+     "bias_baseline": -22.40437693155753
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.09860668698920672,
+     "bias_baseline": -41.81466045329584
+    },
+    "West": {
+     "n": 140,
+     "skill": 0.2687497227315867,
+     "bias_baseline": -91.08632477483792
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.030654342309094584,
+     "bias_baseline": -23.331543476153882
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.07553865570577156,
+     "bias_baseline": -43.58654070141505
+    },
+    "West": {
+     "n": 140,
+     "skill": 0.28583710777260374,
+     "bias_baseline": -95.71824159263927
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.03661920900435889,
+     "bias_baseline": -23.198149180325196
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.15519332317704593,
+     "bias_baseline": -44.10155645752761
+    },
+    "West": {
+     "n": 140,
+     "skill": 0.25177229956936475,
+     "bias_baseline": -100.81455973506958
+    }
+   }
+  },
+  "rice:extreme_heat_days": {
+   "1": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.18043252675981813,
+     "bias_baseline": 3.1895637434815827
+    },
+    "South": {
+     "n": 900,
+     "skill": -0.07821051952628388,
+     "bias_baseline": 0.4283509787211622
+    },
+    "West": {
+     "n": 140,
+     "skill": 0.01446500756391067,
+     "bias_baseline": -8.66491022306225
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.40158733118972156,
+     "bias_baseline": 3.420397076814916
+    },
+    "South": {
+     "n": 900,
+     "skill": -0.14603090906101257,
+     "bias_baseline": 0.4672546824248654
+    },
+    "West": {
+     "n": 140,
+     "skill": 0.006224765964542689,
+     "bias_baseline": -9.114243556395584
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.7248831381847145,
+     "bias_baseline": 3.7070042196720587
+    },
+    "South": {
+     "n": 900,
+     "skill": -0.24426963608573304,
+     "bias_baseline": 0.6363750527952359
+    },
+    "West": {
+     "n": 140,
+     "skill": -0.029455321328065054,
+     "bias_baseline": -9.513520767279937
+    }
+   }
+  },
+  "rice:hot_nights": {
+   "1": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.16508567326859658,
+     "bias_baseline": 0.32524103049877484
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.17302170580506238,
+     "bias_baseline": -7.923852805844233
+    },
+    "West": {
+     "n": 140,
+     "skill": -0.15427084994726892,
+     "bias_baseline": -1.0484628655047068
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.23646915112317846,
+     "bias_baseline": 0.3304076971654414
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.2131201241080216,
+     "bias_baseline": -8.29277132436275
+    },
+    "West": {
+     "n": 140,
+     "skill": -0.010883694512980435,
+     "bias_baseline": -1.1027485797904208
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.22749749968384814,
+     "bias_baseline": 0.3482648400225844
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.2629749483385154,
+     "bias_baseline": -8.565687991029417
+    },
+    "West": {
+     "n": 140,
+     "skill": -0.042960209052193665,
+     "bias_baseline": -1.1347638859128701
+    }
+   }
+  }
+ },
+ "outputs": [
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/gamma_beta/forecast.parquet"
+ ],
+ "notes": [
+  "94,104 forecasts (county \u00d7 crop \u00d7 target \u00d7 year) for 2026\u20132028; both the trend and the flat mean are written, `served` says which the app shows."
+ ],
+ "data_version": "season.parquet 2026-10-19",
+ "software": {
+  "python": "3.12.7",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "scikit-learn": "1.6.1",
+  "lightgbm": "4.7.0"
+ },
+ "seconds": 6.871336936950684,
+ "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+ "run_at": "2026-10-19T20:07:53+00:00"
+}

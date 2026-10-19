@@ -1,0 +1,990 @@
+{
+ "code": "Gamma Gamma",
+ "working_id": "C2",
+ "family": "Gamma \u00b7 Season weather",
+ "name": "Season rainfall distribution",
+ "kind": "stat",
+ "algorithm": "Empirical p10/p50/p90 of the county's own season rainfall; a county with under 20 seasons pools its 4 nearest counties. LightGBM quantile challenger (lat, lon, region, trailing mean and sd, last 1 and 3 seasons, year) backtested for the record",
+ "target": "p10, p50, p90 of season precip_mm for each crop window at T+h, h = 1, 2, 3",
+ "grain": "County \u00d7 crop window \u00d7 season",
+ "horizon": "1, 2, 3 seasons (the distribution is the same at every horizon)",
+ "features": [
+  "county rainfall record through the origin",
+  "4 nearest counties when thin"
+ ],
+ "method": "Quantiles are of every season \u2264 origin; the pooled version concatenates the neighbors' seasons before taking quantiles. The challenger is one LightGBM per quantile with min_data_in_leaf 200, 300 trees, learning rate 0.05.",
+ "baseline": "The county's own empirical quantiles (no pooling).",
+ "test": "Mean pinball loss over the three quantiles, rolling origin 2016\u20132025; coverage of the p10\u2013p90 band (target 0.80); MAE of the median.",
+ "scores": {
+  "corn": {
+   "1": {
+    "n": 23210,
+    "pinball_model": 30.962906612062174,
+    "pinball_baseline": 31.03145185292871,
+    "pinball_challenger": 38.5974165179397,
+    "coverage": 0.7614821197759586,
+    "coverage_baseline": 0.7454114605773373,
+    "coverage_challenger": 0.5066781559672555,
+    "mae_median_model": 97.01389647378109,
+    "mae_median_baseline": 96.91748338508364,
+    "mae_median_challenger": 111.76872039095934,
+    "share_thin": 0.4,
+    "unit": "mm",
+    "skill": 0.0022088957097915474,
+    "skill_challenger": -0.24381600644627666,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 23210,
+    "pinball_model": 31.026826748145282,
+    "pinball_baseline": 31.10551609035956,
+    "pinball_challenger": 42.31637410988006,
+    "coverage": 0.763808703145196,
+    "coverage_baseline": 0.7440327445066781,
+    "coverage_challenger": 0.45165876777251185,
+    "mae_median_model": 97.42231732942774,
+    "mae_median_baseline": 97.35661855545689,
+    "mae_median_challenger": 120.50802306086635,
+    "share_thin": 0.5,
+    "unit": "mm",
+    "skill": 0.002529755236521103,
+    "skill_challenger": -0.360413824575476,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 23210,
+    "pinball_model": 31.040598981675885,
+    "pinball_baseline": 31.145223870675114,
+    "pinball_challenger": 38.40599842148731,
+    "coverage": 0.7661352865144334,
+    "coverage_baseline": 0.7412753123653597,
+    "coverage_challenger": 0.510340370529944,
+    "mae_median_model": 97.36291226276992,
+    "mae_median_baseline": 97.36123361424693,
+    "mae_median_challenger": 111.29191547302511,
+    "share_thin": 0.6,
+    "unit": "mm",
+    "skill": 0.0033592594946071364,
+    "skill_challenger": -0.23312642031283004,
+    "decision": "baseline"
+   }
+  },
+  "soybeans": {
+   "1": {
+    "n": 19230,
+    "pinball_model": 36.890246693974,
+    "pinball_baseline": 37.03147482649469,
+    "pinball_challenger": 43.90556329482697,
+    "coverage": 0.7354134165366615,
+    "coverage_baseline": 0.7204368174726989,
+    "coverage_challenger": 0.4671346853874155,
+    "mae_median_model": 115.92501096918876,
+    "mae_median_baseline": 115.94474882541444,
+    "mae_median_challenger": 128.30623737257133,
+    "share_thin": 0.4,
+    "unit": "mm",
+    "skill": 0.0038137323231761666,
+    "skill_challenger": -0.18562826623945639,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 19230,
+    "pinball_model": 37.14127361467282,
+    "pinball_baseline": 37.29839990715758,
+    "pinball_challenger": 49.51868422988917,
+    "coverage": 0.7369214768590744,
+    "coverage_baseline": 0.7166406656266251,
+    "coverage_challenger": 0.4185647425897036,
+    "mae_median_model": 116.87463308127052,
+    "mae_median_baseline": 116.9020153718136,
+    "mae_median_challenger": 140.71935579506598,
+    "share_thin": 0.5,
+    "unit": "mm",
+    "skill": 0.004212681854338984,
+    "skill_challenger": -0.3276356185024041,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 19230,
+    "pinball_model": 37.33954402036331,
+    "pinball_baseline": 37.504248291391214,
+    "pinball_challenger": 49.30577545931072,
+    "coverage": 0.7355174206968279,
+    "coverage_baseline": 0.7116484659386375,
+    "coverage_challenger": 0.4593863754550182,
+    "mae_median_model": 117.51414137913173,
+    "mae_median_baseline": 117.50953767868732,
+    "mae_median_challenger": 141.9923809923526,
+    "share_thin": 0.6,
+    "unit": "mm",
+    "skill": 0.004391616377649288,
+    "skill_challenger": -0.3146717426843735,
+    "decision": "baseline"
+   }
+  },
+  "wheat": {
+   "1": {
+    "n": 21040,
+    "pinball_model": 42.63072192744761,
+    "pinball_baseline": 42.475037761912,
+    "pinball_challenger": 56.1176631318482,
+    "coverage": 0.7444866920152091,
+    "coverage_baseline": 0.7220057034220533,
+    "coverage_challenger": 0.4588403041825095,
+    "mae_median_model": 132.38112323769144,
+    "mae_median_baseline": 131.1082314694789,
+    "mae_median_challenger": 157.4633462119221,
+    "share_thin": 0.5,
+    "unit": "mm",
+    "skill": -0.003665309643943848,
+    "skill_challenger": -0.3211916007328366,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 21040,
+    "pinball_model": 42.99701822719329,
+    "pinball_baseline": 42.91943566070688,
+    "pinball_challenger": 60.385520477836536,
+    "coverage": 0.7439638783269962,
+    "coverage_baseline": 0.7153041825095057,
+    "coverage_challenger": 0.43041825095057035,
+    "mae_median_model": 133.14842041313875,
+    "mae_median_baseline": 131.84497701636738,
+    "mae_median_challenger": 167.75485786411102,
+    "share_thin": 0.6,
+    "unit": "mm",
+    "skill": -0.0018076324931139975,
+    "skill_challenger": -0.40695047705671517,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 21040,
+    "pinball_model": 43.13722849592344,
+    "pinball_baseline": 43.00699174348589,
+    "pinball_challenger": 63.527414888516184,
+    "coverage": 0.7437262357414449,
+    "coverage_baseline": 0.7091254752851711,
+    "coverage_challenger": 0.3899714828897338,
+    "mae_median_model": 134.15782876508771,
+    "mae_median_baseline": 132.59187919971154,
+    "mae_median_challenger": 176.75536877547285,
+    "share_thin": 0.7,
+    "unit": "mm",
+    "skill": -0.0030282692919871845,
+    "skill_challenger": -0.4771415603170721,
+    "decision": "baseline"
+   }
+  },
+  "sorghum": {
+   "1": {
+    "n": 8020,
+    "pinball_model": 29.177455207136223,
+    "pinball_baseline": 29.193282275995443,
+    "pinball_challenger": 33.41404396981819,
+    "coverage": 0.7670822942643392,
+    "coverage_baseline": 0.7532418952618454,
+    "coverage_challenger": 0.5319201995012469,
+    "mae_median_model": 92.83845645078989,
+    "mae_median_baseline": 92.70721483717828,
+    "mae_median_challenger": 97.2246797563614,
+    "share_thin": 0.4,
+    "unit": "mm",
+    "skill": 0.0005421476321021412,
+    "skill_challenger": -0.1445798952621824,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 8020,
+    "pinball_model": 29.324599164925655,
+    "pinball_baseline": 29.413816671461433,
+    "pinball_challenger": 37.01641290401069,
+    "coverage": 0.7685785536159601,
+    "coverage_baseline": 0.7483790523690773,
+    "coverage_challenger": 0.4814214463840399,
+    "mae_median_model": 93.67787557753834,
+    "mae_median_baseline": 93.73759676601222,
+    "mae_median_challenger": 106.50797641776467,
+    "share_thin": 0.5,
+    "unit": "mm",
+    "skill": 0.003033183606612311,
+    "skill_challenger": -0.2584702392575129,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 8020,
+    "pinball_model": 29.512296785288655,
+    "pinball_baseline": 29.545666446419954,
+    "pinball_challenger": 39.52046613396899,
+    "coverage": 0.7726932668329177,
+    "coverage_baseline": 0.7482543640897755,
+    "coverage_challenger": 0.45785536159601,
+    "mae_median_model": 94.51686720339433,
+    "mae_median_baseline": 94.47023776849602,
+    "mae_median_challenger": 110.81383790549644,
+    "share_thin": 0.6,
+    "unit": "mm",
+    "skill": 0.0011294265841595985,
+    "skill_challenger": -0.3376061834867725,
+    "decision": "baseline"
+   }
+  },
+  "cotton": {
+   "1": {
+    "n": 5800,
+    "pinball_model": 39.897205654589435,
+    "pinball_baseline": 39.99301414403761,
+    "pinball_challenger": 52.24289333251755,
+    "coverage": 0.761551724137931,
+    "coverage_baseline": 0.741551724137931,
+    "coverage_challenger": 0.43603448275862067,
+    "mae_median_model": 126.53572881323188,
+    "mae_median_baseline": 126.21771593770784,
+    "mae_median_challenger": 149.2184848076283,
+    "share_thin": 0.4,
+    "unit": "mm",
+    "skill": 0.0023956306244663494,
+    "skill_challenger": -0.3063004739868107,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 5800,
+    "pinball_model": 40.02742647063496,
+    "pinball_baseline": 40.25850444517804,
+    "pinball_challenger": 55.478086614969015,
+    "coverage": 0.758448275862069,
+    "coverage_baseline": 0.7332758620689656,
+    "coverage_challenger": 0.44396551724137934,
+    "mae_median_model": 127.42149657827706,
+    "mae_median_baseline": 127.20630788263254,
+    "mae_median_challenger": 153.93760797494616,
+    "share_thin": 0.5,
+    "unit": "mm",
+    "skill": 0.0057398549133327315,
+    "skill_challenger": -0.37804638745376695,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 5800,
+    "pinball_model": 40.18103162868719,
+    "pinball_baseline": 40.50091574409731,
+    "pinball_challenger": 52.97799266842123,
+    "coverage": 0.756896551724138,
+    "coverage_baseline": 0.728448275862069,
+    "coverage_challenger": 0.45327586206896553,
+    "mae_median_model": 127.78580014543994,
+    "mae_median_baseline": 127.45540242608958,
+    "mae_median_challenger": 151.01034364617567,
+    "share_thin": 0.6,
+    "unit": "mm",
+    "skill": 0.00789819463419783,
+    "skill_challenger": -0.3080690077024333,
+    "decision": "baseline"
+   }
+  },
+  "rice": {
+   "1": {
+    "n": 1120,
+    "pinball_model": 46.91261824025125,
+    "pinball_baseline": 47.17275741559817,
+    "pinball_challenger": 52.669015696957025,
+    "coverage": 0.7392857142857143,
+    "coverage_baseline": 0.725,
+    "coverage_challenger": 0.5678571428571428,
+    "mae_median_model": 147.4666180167081,
+    "mae_median_baseline": 146.13123270776123,
+    "mae_median_challenger": 160.7041082065134,
+    "share_thin": 0.4,
+    "unit": "mm",
+    "skill": 0.005514606090440299,
+    "skill_challenger": -0.11651339846293274,
+    "decision": "baseline"
+   },
+   "2": {
+    "n": 1120,
+    "pinball_model": 47.69463282481527,
+    "pinball_baseline": 47.963413546984924,
+    "pinball_challenger": 52.95604989461548,
+    "coverage": 0.7357142857142858,
+    "coverage_baseline": 0.7241071428571428,
+    "coverage_challenger": 0.6071428571428571,
+    "mae_median_model": 149.87307533358356,
+    "mae_median_baseline": 148.94928647952952,
+    "mae_median_challenger": 152.59253393840305,
+    "share_thin": 0.5,
+    "unit": "mm",
+    "skill": 0.005603869747643264,
+    "skill_challenger": -0.10409259847070262,
+    "decision": "baseline"
+   },
+   "3": {
+    "n": 1120,
+    "pinball_model": 48.47014398499596,
+    "pinball_baseline": 48.938121855099816,
+    "pinball_challenger": 55.536554532301885,
+    "coverage": 0.7375,
+    "coverage_baseline": 0.7169642857142857,
+    "coverage_challenger": 0.6482142857142857,
+    "mae_median_model": 151.08566931818746,
+    "mae_median_baseline": 150.20393009433258,
+    "mae_median_challenger": 161.16053239151307,
+    "share_thin": 0.6,
+    "unit": "mm",
+    "skill": 0.009562644669721676,
+    "skill_challenger": -0.13483216002320786,
+    "decision": "baseline"
+   }
+  }
+ },
+ "by_region": {
+  "corn": {
+   "1": {
+    "Northeast": {
+     "n": 1580,
+     "skill": -0.0007862507573797028,
+     "coverage": 0.7721518987341772
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.007665674229349051,
+     "coverage": 0.7165322580645161
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": -0.0350737536238519,
+     "coverage": 0.8147540983606557
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": 0.002045329069893409,
+     "coverage": 0.7855704697986577
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.0030612007830163046,
+     "coverage": 0.7683098591549296
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": -0.0011736801520978446,
+     "coverage": 0.7800486618004866
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.026421178779648002,
+     "coverage": 0.7698630136986301
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": 0.010587223361340992,
+     "coverage": 0.7003154574132492
+    },
+    "West": {
+     "n": 310,
+     "skill": -0.034402027528899426,
+     "coverage": 0.7645161290322581
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1580,
+     "skill": 0.001479198749843702,
+     "coverage": 0.7772151898734178
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.010554444213432879,
+     "coverage": 0.7169354838709677
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": -0.05773870581712259,
+     "coverage": 0.819672131147541
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": 6.401457048954562e-05,
+     "coverage": 0.7889261744966443
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.0030459644140334863,
+     "coverage": 0.7638497652582159
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": 0.001317904005680215,
+     "coverage": 0.7861313868613139
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.01905849522785985,
+     "coverage": 0.7835616438356164
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": 0.010622453329705794,
+     "coverage": 0.701577287066246
+    },
+    "West": {
+     "n": 310,
+     "skill": -0.05143935087706275,
+     "coverage": 0.7709677419354839
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1580,
+     "skill": -0.0010336803812602824,
+     "coverage": 0.7867088607594936
+    },
+    "Northern Plains": {
+     "n": 2480,
+     "skill": 0.0116146139614286,
+     "coverage": 0.7193548387096774
+    },
+    "Northwest": {
+     "n": 610,
+     "skill": -0.07357140819035579,
+     "coverage": 0.8262295081967214
+    },
+    "Ohio Valley": {
+     "n": 5960,
+     "skill": -0.0006170732619190655,
+     "coverage": 0.7879194630872484
+    },
+    "South": {
+     "n": 4260,
+     "skill": 0.005344830916056531,
+     "coverage": 0.7664319248826291
+    },
+    "Southeast": {
+     "n": 4110,
+     "skill": 0.0028444104294998995,
+     "coverage": 0.7927007299270074
+    },
+    "Southwest": {
+     "n": 730,
+     "skill": -0.01920407985182293,
+     "coverage": 0.7780821917808219
+    },
+    "Upper Midwest": {
+     "n": 3170,
+     "skill": 0.013192752356400161,
+     "coverage": 0.6987381703470031
+    },
+    "West": {
+     "n": 310,
+     "skill": -0.038049741116198854,
+     "coverage": 0.8032258064516129
+    }
+   }
+  },
+  "soybeans": {
+   "1": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.003995691665549694,
+     "coverage": 0.6723404255319149
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": 0.010121664989267587,
+     "coverage": 0.7046153846153846
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": 0.000775216231480802,
+     "coverage": 0.7632616487455197
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.002085063438031831,
+     "coverage": 0.7694369973190348
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": 0.0015870942667389754,
+     "coverage": 0.7356125356125356
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": 0.010833037392293576,
+     "coverage": 0.6914754098360656
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.006306999372161948,
+     "coverage": 0.6851063829787234
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": 0.009831563689275624,
+     "coverage": 0.7071794871794872
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": 0.0003498213427926,
+     "coverage": 0.7652329749103942
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.0016745870778532845,
+     "coverage": 0.7646112600536193
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": 0.0036597484438426475,
+     "coverage": 0.7461538461538462
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": 0.010874862809539754,
+     "coverage": 0.6836065573770492
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1410,
+     "skill": 0.006357059816902266,
+     "coverage": 0.6808510638297872
+    },
+    "Northern Plains": {
+     "n": 1950,
+     "skill": 0.009459303462575619,
+     "coverage": 0.7071794871794872
+    },
+    "Ohio Valley": {
+     "n": 5580,
+     "skill": -0.0012228325507794846,
+     "coverage": 0.7659498207885305
+    },
+    "South": {
+     "n": 3730,
+     "skill": 0.003438268290990476,
+     "coverage": 0.7640750670241286
+    },
+    "Southeast": {
+     "n": 3510,
+     "skill": 0.004213977699770943,
+     "coverage": 0.743019943019943
+    },
+    "Upper Midwest": {
+     "n": 3050,
+     "skill": 0.01150818420465316,
+     "coverage": 0.679672131147541
+    }
+   }
+  },
+  "wheat": {
+   "1": {
+    "Northeast": {
+     "n": 1200,
+     "skill": 0.001482123532732249,
+     "coverage": 0.6966666666666667
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.015605677170170251,
+     "coverage": 0.759090909090909
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.15984576572615383,
+     "coverage": 0.7662650602409639
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": 0.008522136888057141,
+     "coverage": 0.703307392996109
+    },
+    "South": {
+     "n": 4870,
+     "skill": 0.010071356626136674,
+     "coverage": 0.7613963039014374
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": 0.003706123085517099,
+     "coverage": 0.7947214076246334
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": -0.07599595251055091,
+     "coverage": 0.8253012048192772
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": 0.007911162858809218,
+     "coverage": 0.6919540229885057
+    },
+    "West": {
+     "n": 380,
+     "skill": -0.10565976222248952,
+     "coverage": 0.7
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1200,
+     "skill": 0.008960379011242359,
+     "coverage": 0.7058333333333333
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.016177505470888365,
+     "coverage": 0.7632575757575758
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.15589489130707523,
+     "coverage": 0.8024096385542169
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": 0.007655912622687389,
+     "coverage": 0.7025291828793774
+    },
+    "South": {
+     "n": 4870,
+     "skill": 0.011409788714817015,
+     "coverage": 0.7560574948665297
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": 0.00691306711705042,
+     "coverage": 0.786217008797654
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": -0.09125740317916042,
+     "coverage": 0.8301204819277108
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": 0.014615838219212418,
+     "coverage": 0.6833333333333333
+    },
+    "West": {
+     "n": 380,
+     "skill": -0.09233754994379506,
+     "coverage": 0.718421052631579
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1200,
+     "skill": 0.009569502681278874,
+     "coverage": 0.695
+    },
+    "Northern Plains": {
+     "n": 2640,
+     "skill": -0.0173429146284505,
+     "coverage": 0.7628787878787879
+    },
+    "Northwest": {
+     "n": 830,
+     "skill": -0.20303569908557284,
+     "coverage": 0.808433734939759
+    },
+    "Ohio Valley": {
+     "n": 5140,
+     "skill": 0.005447709574885162,
+     "coverage": 0.703112840466926
+    },
+    "South": {
+     "n": 4870,
+     "skill": 0.013303460792449706,
+     "coverage": 0.7673511293634497
+    },
+    "Southeast": {
+     "n": 3410,
+     "skill": 0.011566549807692228,
+     "coverage": 0.7771260997067448
+    },
+    "Southwest": {
+     "n": 830,
+     "skill": -0.10521077695493108,
+     "coverage": 0.8180722891566266
+    },
+    "Upper Midwest": {
+     "n": 1740,
+     "skill": 0.016584536272789108,
+     "coverage": 0.6793103448275862
+    },
+    "West": {
+     "n": 380,
+     "skill": -0.11277106001805115,
+     "coverage": 0.7026315789473684
+    }
+   }
+  },
+  "sorghum": {
+   "1": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.0005619051779667261,
+     "coverage": 0.7333333333333333
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": 0.0038772383475350614,
+     "coverage": 0.70234375
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": -0.0013128322038373774,
+     "coverage": 0.8328
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.0018410920258641328,
+     "coverage": 0.7769230769230769
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.0050566751383520625,
+     "coverage": 0.7757575757575758
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": -0.006745370789168481,
+     "coverage": 0.7260869565217392
+    },
+    "West": {
+     "n": 180,
+     "skill": -0.02562777790255044,
+     "coverage": 0.6222222222222222
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 30,
+     "skill": 0.033083570411571506,
+     "coverage": 0.8
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": 0.007444740445972209,
+     "coverage": 0.696875
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": 0.00018955856400737492,
+     "coverage": 0.8376
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.0035528191589648817,
+     "coverage": 0.7786057692307692
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.002432621429995452,
+     "coverage": 0.7818181818181819
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 0.003523928479347571,
+     "coverage": 0.7282608695652174
+    },
+    "West": {
+     "n": 180,
+     "skill": -0.015828308226513155,
+     "coverage": 0.6166666666666667
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 30,
+     "skill": -0.00942782236736428,
+     "coverage": 0.8333333333333334
+    },
+    "Northern Plains": {
+     "n": 1280,
+     "skill": 0.0054310012818314934,
+     "coverage": 0.6984375
+    },
+    "Ohio Valley": {
+     "n": 1250,
+     "skill": -0.002615520716809039,
+     "coverage": 0.8408
+    },
+    "South": {
+     "n": 4160,
+     "skill": 0.0017688484563535,
+     "coverage": 0.7829326923076924
+    },
+    "Southeast": {
+     "n": 660,
+     "skill": -0.000527651544584673,
+     "coverage": 0.7909090909090909
+    },
+    "Southwest": {
+     "n": 460,
+     "skill": 0.0005855530274350151,
+     "coverage": 0.7347826086956522
+    },
+    "West": {
+     "n": 180,
+     "skill": -0.03121276755932656,
+     "coverage": 0.6111111111111112
+    }
+   }
+  },
+  "cotton": {
+   "1": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.00437631571080499,
+     "coverage": 0.8724137931034482
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.0006734986703844648,
+     "coverage": 0.786896551724138
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": 0.006292526092477879,
+     "coverage": 0.7208695652173913
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": -0.014842361297005446,
+     "coverage": 0.7277777777777777
+    },
+    "West": {
+     "n": 130,
+     "skill": -0.08839497248166661,
+     "coverage": 0.7153846153846154
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.002696385209693508,
+     "coverage": 0.8758620689655172
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.0024601121227159073,
+     "coverage": 0.776551724137931
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": 0.0112773683213242,
+     "coverage": 0.7252173913043478
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": -0.0030179885993550926,
+     "coverage": 0.7166666666666667
+    },
+    "West": {
+     "n": 130,
+     "skill": -0.0890763371540495,
+     "coverage": 0.7384615384615385
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 290,
+     "skill": -0.006398215876062263,
+     "coverage": 0.8827586206896552
+    },
+    "South": {
+     "n": 2900,
+     "skill": 0.005240437360639949,
+     "coverage": 0.7762068965517241
+    },
+    "Southeast": {
+     "n": 2300,
+     "skill": 0.013679578390772273,
+     "coverage": 0.721304347826087
+    },
+    "Southwest": {
+     "n": 180,
+     "skill": -0.003943600719848561,
+     "coverage": 0.7111111111111111
+    },
+    "West": {
+     "n": 130,
+     "skill": -0.12268839601692116,
+     "coverage": 0.7384615384615385
+    }
+   }
+  },
+  "rice": {
+   "1": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": 0.008383516614395736,
+     "coverage": 0.825
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.008193956051839812,
+     "coverage": 0.7211111111111111
+    },
+    "West": {
+     "n": 140,
+     "skill": -0.09375388482997993,
+     "coverage": 0.8071428571428572
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": 0.0033117179426928045,
+     "coverage": 0.8375
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.009159612034116749,
+     "coverage": 0.7133333333333334
+    },
+    "West": {
+     "n": 140,
+     "skill": -0.11675111107040581,
+     "coverage": 0.8214285714285714
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 80,
+     "skill": -0.003508465209156375,
+     "coverage": 0.85
+    },
+    "South": {
+     "n": 900,
+     "skill": 0.01236689974762939,
+     "coverage": 0.7144444444444444
+    },
+    "West": {
+     "n": 140,
+     "skill": -0.06841892102914082,
+     "coverage": 0.8214285714285714
+    }
+   }
+  }
+ },
+ "outputs": [
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/gamma_gamma/forecast.parquet"
+ ],
+ "notes": [
+  "23,526 distributions for 2026\u20132028. Rain has no year-to-year memory at the county scale: the challenger's skill is the evidence, see skill_challenger in scores.json."
+ ],
+ "data_version": "season.parquet 2026-10-19",
+ "software": {
+  "python": "3.12.7",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "scikit-learn": "1.6.1",
+  "lightgbm": "4.7.0"
+ },
+ "seconds": 139.08364629745483,
+ "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+ "run_at": "2026-10-19T20:10:13+00:00"
+}

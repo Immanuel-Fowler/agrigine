@@ -41,9 +41,9 @@ export function stormSeason(c: County, k: CropKey, year: number): StormSeason {
   const key = `${k}${year}`;
   const hit = byCounty.get(key);
   if (hit) return hit;
-  // Predicted seasons: the county's average storm season (notebooks/Agrigine_2026_2028.ipynb)
+  // Predicted seasons: the county's average storm season, written into the season file by pipeline/build_app.py
   if (year > LAST_OBSERVED_YEAR) {
-    const m = c.stm?.[k] ?? [0, 0, 0, 0, 0, 0];
+    const m = c.sm?.[k]?.[year - 2000] ?? [0, 0, 0, 0, 0, 0];
     const s: StormSeason = { byType: m.slice(0, 5), damaging: m[0] + m[1] + m[2] + m[3], cropDamage: m[5] };
     byCounty.set(key, s);
     return s;

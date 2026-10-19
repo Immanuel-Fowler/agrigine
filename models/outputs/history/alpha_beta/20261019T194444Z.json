@@ -1,0 +1,262 @@
+{
+ "code": "Alpha Beta",
+ "working_id": "Y1",
+ "family": "Alpha \u00b7 Crop yield",
+ "name": "Yield trend, 1\u20133 seasons ahead",
+ "kind": "stat",
+ "algorithm": "Robust linear regression (Huber loss) on year over the last 15 reported seasons, with empirical-Bayes shrinkage of each county's slope toward its state's median slope",
+ "target": "yield_per_acre[county, crop, T+h], h = 1, 2, 3, all six crops",
+ "grain": "County \u00d7 crop \u00d7 season",
+ "horizon": "1, 2, 3 seasons",
+ "features": [
+  "L: trailing trend level and slope",
+  "L: reported seasons count",
+  "L: state median slope",
+  "L: expanding mean"
+ ],
+ "method": "slope = w\u00b7county + (1\u2212w)\u00b7state, w = n/(n+k); k chosen per crop on horizon 1 from [3.0, 6.0, 9.0, 12.0]: {'corn': 12.0}. Counties under 6 seasons: state slope through their mean.",
+ "baseline": "County expanding mean (what the app showed); also the plain OLS trailing trend (the hackathon's county_trend), reported as skill_vs_ols.",
+ "test": "MAE in crop units, rolling origin 2016\u20132025, pooled; separately for counties with fewer than 10 seasons (mae_model_thin vs mae_ols_thin).",
+ "scores": {
+  "corn": {
+   "1": {
+    "n": 14149,
+    "mae_model": 17.96931625072709,
+    "mae_baseline": 28.45322877848142,
+    "bias_model": 1.983518708411576,
+    "bias_baseline": -23.824604058916126,
+    "skill": 0.3684612600339787,
+    "decision": "model",
+    "mae_ols_trend": 17.97264979664654,
+    "skill_vs_ols": 0.00018547882238661995,
+    "mae_model_thin": 29.182051694233532,
+    "mae_ols_thin": 25.84244221050619,
+    "n_thin": 558,
+    "unit": "bu/ac",
+    "k": 12.0
+   },
+   "2": {
+    "n": 14149,
+    "mae_model": 19.47038304653356,
+    "mae_baseline": 29.37896130636176,
+    "bias_model": 0.11572577901196789,
+    "bias_baseline": -24.93354911491127,
+    "skill": 0.33726782089067875,
+    "decision": "model",
+    "mae_ols_trend": 19.272767636186124,
+    "skill_vs_ols": -0.010253608307734474,
+    "mae_model_thin": 29.281048164731416,
+    "mae_ols_thin": 28.78284470734702,
+    "n_thin": 640,
+    "unit": "bu/ac",
+    "k": 12.0
+   },
+   "3": {
+    "n": 14149,
+    "mae_model": 21.463641743794845,
+    "mae_baseline": 30.425272137491962,
+    "bias_model": -2.100357117932628,
+    "bias_baseline": -26.16305812866081,
+    "skill": 0.29454561172697036,
+    "decision": "model",
+    "mae_ols_trend": 21.017644691658436,
+    "skill_vs_ols": -0.021220125217618513,
+    "mae_model_thin": 29.562611393224635,
+    "mae_ols_thin": 30.588120456220842,
+    "n_thin": 726,
+    "unit": "bu/ac",
+    "k": 12.0
+   }
+  }
+ },
+ "by_region": {
+  "corn": {
+   "1": {
+    "Northeast": {
+     "n": 1094,
+     "mae_model": 18.174907438049008,
+     "mae_baseline": 24.601730560847336,
+     "skill": 0.2612345951396752
+    },
+    "Northern Plains": {
+     "n": 1499,
+     "mae_model": 17.70432452650387,
+     "mae_baseline": 27.40169328048464,
+     "skill": 0.3538966973580129
+    },
+    "Northwest": {
+     "n": 121,
+     "mae_model": 23.064343942771156,
+     "mae_baseline": 34.6284327000578,
+     "skill": 0.3339477953695358
+    },
+    "Ohio Valley": {
+     "n": 4234,
+     "mae_model": 16.56140057514784,
+     "mae_baseline": 31.648208991462244,
+     "skill": 0.4767033869241821
+    },
+    "South": {
+     "n": 2206,
+     "mae_model": 18.960859540402126,
+     "mae_baseline": 23.786737139330736,
+     "skill": 0.2028810244406809
+    },
+    "Southeast": {
+     "n": 2107,
+     "mae_model": 23.62689255747147,
+     "mae_baseline": 31.520674197808596,
+     "skill": 0.25043187816350454
+    },
+    "Southwest": {
+     "n": 164,
+     "mae_model": 22.280224649025214,
+     "mae_baseline": 22.209372161419648,
+     "skill": -0.003190206687996522
+    },
+    "Upper Midwest": {
+     "n": 2690,
+     "mae_model": 14.320132743355552,
+     "mae_baseline": 27.081216621910524,
+     "skill": 0.4712153097372441
+    },
+    "West": {
+     "n": 34,
+     "mae_model": 35.20860852220763,
+     "mae_baseline": 30.905521774596743,
+     "skill": -0.13923359000357927
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 1094,
+     "mae_model": 17.281731341771962,
+     "mae_baseline": 25.23870220566568,
+     "skill": 0.31526862193839367
+    },
+    "Northern Plains": {
+     "n": 1499,
+     "mae_model": 19.945777821474422,
+     "mae_baseline": 28.272083219716738,
+     "skill": 0.29450625670327724
+    },
+    "Northwest": {
+     "n": 121,
+     "mae_model": 24.854535381610795,
+     "mae_baseline": 36.551341217709734,
+     "skill": 0.3200103045858038
+    },
+    "Ohio Valley": {
+     "n": 4234,
+     "mae_model": 17.938236349108383,
+     "mae_baseline": 32.75569580299634,
+     "skill": 0.4523628361615364
+    },
+    "South": {
+     "n": 2206,
+     "mae_model": 20.611252210452207,
+     "mae_baseline": 24.424186280342667,
+     "skill": 0.15611304410002913
+    },
+    "Southeast": {
+     "n": 2107,
+     "mae_model": 25.44002825571551,
+     "mae_baseline": 32.39190861664602,
+     "skill": 0.21461780604548808
+    },
+    "Southwest": {
+     "n": 164,
+     "mae_model": 21.966381983393685,
+     "mae_baseline": 22.470395908845607,
+     "skill": 0.022430131070966697
+    },
+    "Upper Midwest": {
+     "n": 2690,
+     "mae_model": 16.330428510396214,
+     "mae_baseline": 28.157914957740115,
+     "skill": 0.42004127312319817
+    },
+    "West": {
+     "n": 34,
+     "mae_model": 35.744278903053356,
+     "mae_baseline": 30.987312659517176,
+     "skill": -0.15351335224854257
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 1094,
+     "mae_model": 19.623539326670013,
+     "mae_baseline": 26.026026125649068,
+     "skill": 0.24600324183449973
+    },
+    "Northern Plains": {
+     "n": 1499,
+     "mae_model": 21.310736167367626,
+     "mae_baseline": 29.240992909943557,
+     "skill": 0.2712034015739323
+    },
+    "Northwest": {
+     "n": 121,
+     "mae_model": 26.804013862430462,
+     "mae_baseline": 38.48904986796079,
+     "skill": 0.30359377655766007
+    },
+    "Ohio Valley": {
+     "n": 4234,
+     "mae_model": 20.535100617954686,
+     "mae_baseline": 34.06224691815227,
+     "skill": 0.3971301814792719
+    },
+    "South": {
+     "n": 2206,
+     "mae_model": 21.91533841332169,
+     "mae_baseline": 25.11565157378764,
+     "skill": 0.1274230593247283
+    },
+    "Southeast": {
+     "n": 2107,
+     "mae_model": 27.629129740628432,
+     "mae_baseline": 33.46449652481614,
+     "skill": 0.17437485664427665
+    },
+    "Southwest": {
+     "n": 164,
+     "mae_model": 22.88331694833965,
+     "mae_baseline": 22.83082666215839,
+     "skill": -0.002299097047951504
+    },
+    "Upper Midwest": {
+     "n": 2690,
+     "mae_model": 18.109978362896637,
+     "mae_baseline": 29.224908105216876,
+     "skill": 0.3803238560170574
+    },
+    "West": {
+     "n": 34,
+     "mae_model": 34.59113141877564,
+     "mae_baseline": 31.549592278219468,
+     "skill": -0.09640502209139235
+    }
+   }
+  }
+ },
+ "outputs": [
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/alpha_beta/forecast.parquet",
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/alpha_beta/backtest.parquet"
+ ],
+ "notes": [
+  "6,297 forecasts for 2026\u20132028 across 2,099 counties."
+ ],
+ "data_version": "season.parquet 2026-10-19",
+ "software": {
+  "python": "3.12.7",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "scikit-learn": "1.6.1",
+  "lightgbm": "4.7.0"
+ },
+ "seconds": 11.072651863098145,
+ "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+ "run_at": "2026-10-19T19:44:44+00:00"
+}

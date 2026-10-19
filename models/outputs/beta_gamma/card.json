@@ -1,0 +1,293 @@
+{
+ "code": "Beta Gamma",
+ "working_id": "L2",
+ "family": "Beta \u00b7 Land use",
+ "name": "Harvest ratio and production",
+ "kind": "ml",
+ "algorithm": "Gradient-boosted trees (LightGBM) on the logit of harvested \u00f7 planted acres; production is yield \u00d7 planted acres \u00d7 ratio, never fitted",
+ "target": "logit(acres_harvested / acres_planted) at season end; production = yield \u00d7 harvested acres",
+ "grain": "County \u00d7 crop \u00d7 season",
+ "horizon": "Season end (with the season's weather); 1\u20133 seasons use the county mean ratio",
+ "features": [
+  "mean_dsci",
+  "weeks_in_d2_plus",
+  "extreme_heat_days",
+  "heavy_rain_days",
+  "precip_anomaly_pct",
+  "irrigated_share",
+  "ratio_mean",
+  "droughty_pct",
+  "region_code"
+ ],
+ "method": "Season drought (mean DSCI, weeks in D2+), heat days, heavy-rain days, rain anomaly, irrigated share, the county's mean ratio through the prior season, drought-prone share, climate region.",
+ "baseline": "The county's mean harvest ratio through the previous season.",
+ "test": "MAE on the ratio, rolling origin 2016\u20132025; separately on seasons that ended under 0.8 (abandonment).",
+ "scores": {
+  "corn": {
+   "season_end": {
+    "n": 14371,
+    "mae_model": 0.10009640021453145,
+    "mae_baseline": 0.14930800476179487,
+    "unit": "harvest ratio (0\u20131)",
+    "skill": 0.32959789815539586,
+    "decision": "model",
+    "n_abandonment": 3570,
+    "mae_model_abandonment": 0.22214554074163737,
+    "mae_baseline_abandonment": 0.30615247274416213
+   }
+  },
+  "soybeans": {
+   "season_end": {
+    "n": 12850,
+    "mae_model": 0.0732645622212335,
+    "mae_baseline": 0.1388284669723566,
+    "unit": "harvest ratio (0\u20131)",
+    "skill": 0.47226556758116567,
+    "decision": "model",
+    "n_abandonment": 1159,
+    "mae_model_abandonment": 0.48486990155941523,
+    "mae_baseline_abandonment": 0.7377047779298301
+   }
+  },
+  "wheat": {
+   "season_end": {
+    "n": 7978,
+    "mae_model": 0.1429088117311845,
+    "mae_baseline": 0.15676022410682708,
+    "unit": "harvest ratio (0\u20131)",
+    "skill": 0.08836050378572624,
+    "decision": "model",
+    "n_abandonment": 3352,
+    "mae_model_abandonment": 0.25999746036553306,
+    "mae_baseline_abandonment": 0.2518022862663422
+   }
+  },
+  "sorghum": {
+   "season_end": {
+    "n": 1350,
+    "mae_model": 0.12183067827355688,
+    "mae_baseline": 0.1797827461136378,
+    "unit": "harvest ratio (0\u20131)",
+    "skill": 0.3223449919017831,
+    "decision": "model",
+    "n_abandonment": 326,
+    "mae_model_abandonment": 0.305597782019093,
+    "mae_baseline_abandonment": 0.3058916620062554
+   }
+  },
+  "cotton": {
+   "season_end": {
+    "n": 3049,
+    "mae_model": 0.11080360240813697,
+    "mae_baseline": 0.16558146920453212,
+    "unit": "harvest ratio (0\u20131)",
+    "skill": 0.33082123899221827,
+    "decision": "model",
+    "n_abandonment": 639,
+    "mae_model_abandonment": 0.3826213952192308,
+    "mae_baseline_abandonment": 0.4464902683900566
+   }
+  },
+  "rice": {
+   "season_end": {
+    "n": 548,
+    "mae_model": 0.06670427480101412,
+    "mae_baseline": 0.13386672553930504,
+    "unit": "harvest ratio (0\u20131)",
+    "skill": 0.5017113137541497,
+    "decision": "model",
+    "n_abandonment": 54,
+    "mae_model_abandonment": 0.2952035255103133,
+    "mae_baseline_abandonment": 0.7375357236696347
+   }
+  }
+ },
+ "by_region": {
+  "corn": {
+   "season_end": {
+    "Northeast": {
+     "n": 1091,
+     "skill": 0.08211921036192082
+    },
+    "Northern Plains": {
+     "n": 1550,
+     "skill": 0.4837347080922607
+    },
+    "Northwest": {
+     "n": 111,
+     "skill": -0.21461971553342662
+    },
+    "Ohio Valley": {
+     "n": 4341,
+     "skill": 0.3958902927802962
+    },
+    "South": {
+     "n": 2223,
+     "skill": 0.3669253237358139
+    },
+    "Southeast": {
+     "n": 2124,
+     "skill": 0.2990465965465914
+    },
+    "Southwest": {
+     "n": 164,
+     "skill": 0.10318822632008096
+    },
+    "Upper Midwest": {
+     "n": 2726,
+     "skill": 0.23318506127814254
+    },
+    "West": {
+     "n": 41,
+     "skill": 0.16630609334727608
+    }
+   }
+  },
+  "soybeans": {
+   "season_end": {
+    "Northeast": {
+     "n": 1008,
+     "skill": 0.43414485061028085
+    },
+    "Northern Plains": {
+     "n": 1340,
+     "skill": 0.6049180758517244
+    },
+    "Ohio Valley": {
+     "n": 4253,
+     "skill": 0.4746855954815823
+    },
+    "South": {
+     "n": 1869,
+     "skill": 0.43173423050744375
+    },
+    "Southeast": {
+     "n": 1808,
+     "skill": 0.41373381902302364
+    },
+    "Upper Midwest": {
+     "n": 2572,
+     "skill": 0.4946885937208987
+    }
+   }
+  },
+  "wheat": {
+   "season_end": {
+    "Northeast": {
+     "n": 210,
+     "skill": -0.07929985641665582
+    },
+    "Northern Plains": {
+     "n": 845,
+     "skill": 0.1633272141350245
+    },
+    "Northwest": {
+     "n": 434,
+     "skill": 0.1574420941691299
+    },
+    "Ohio Valley": {
+     "n": 2672,
+     "skill": 0.05189038556890169
+    },
+    "South": {
+     "n": 2019,
+     "skill": 0.10011073004421112
+    },
+    "Southeast": {
+     "n": 902,
+     "skill": 0.03617756976331776
+    },
+    "Southwest": {
+     "n": 140,
+     "skill": 0.27893406151359224
+    },
+    "Upper Midwest": {
+     "n": 677,
+     "skill": 0.1504201104437245
+    },
+    "West": {
+     "n": 79,
+     "skill": -0.021540953594420875
+    }
+   }
+  },
+  "sorghum": {
+   "season_end": {
+    "Northern Plains": {
+     "n": 124,
+     "skill": -0.017340289632661765
+    },
+    "Ohio Valley": {
+     "n": 20,
+     "skill": -0.18825732183609722
+    },
+    "South": {
+     "n": 1155,
+     "skill": 0.38190231297670696
+    },
+    "Southwest": {
+     "n": 51,
+     "skill": 0.21948749318016225
+    }
+   }
+  },
+  "cotton": {
+   "season_end": {
+    "Ohio Valley": {
+     "n": 144,
+     "skill": 0.508045300856356
+    },
+    "South": {
+     "n": 1508,
+     "skill": 0.24425750320673667
+    },
+    "Southeast": {
+     "n": 1278,
+     "skill": 0.4646890516403951
+    },
+    "Southwest": {
+     "n": 85,
+     "skill": 0.13002933793838112
+    },
+    "West": {
+     "n": 34,
+     "skill": 0.4842656565463255
+    }
+   }
+  },
+  "rice": {
+   "season_end": {
+    "Ohio Valley": {
+     "n": 19,
+     "skill": 0.6003032543126017
+    },
+    "South": {
+     "n": 467,
+     "skill": 0.49236513904590207
+    },
+    "West": {
+     "n": 62,
+     "skill": 0.5270495977963097
+    }
+   }
+  }
+ },
+ "outputs": [
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/beta_gamma/forecast.parquet",
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/beta_gamma/production.parquet"
+ ],
+ "notes": [
+  "10,008 production forecasts derived from Alpha Beta \u00d7 Beta Beta \u00d7 the served ratio."
+ ],
+ "data_version": "season.parquet 2026-10-19",
+ "software": {
+  "python": "3.12.7",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "scikit-learn": "1.6.1",
+  "lightgbm": "4.7.0"
+ },
+ "seconds": 12.39910101890564,
+ "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+ "run_at": "2026-10-19T20:02:07+00:00"
+}

@@ -28,6 +28,14 @@ export interface CropSeries {
 }
 export type SeriesField = Exclude<keyof CropSeries, 'st' | 'pd'>;
 
+/** Predicted seasons only: the 8-in-10 yield range (% of the expected yield) and the rain range (mm). */
+export interface RangeSeries {
+  yl: Num[]; // yield q10, % vs expected
+  yh: Num[]; // yield q90
+  rl: Num[]; // season rain p10, mm
+  rh: Num[]; // season rain p90
+}
+
 export interface IrrigationSeries {
   sh: Num[]; // irrigated share, 0-1
   yi: Num[]; // irrigated yield
@@ -55,6 +63,8 @@ export interface FreezeSeries {
   ls: Num[]; // last spring freeze
   ff: Num[]; // first fall freeze
   sr: Num[]; // spring rain, mm
+  sp?: Num[]; // predicted years: safe planting date (day of year after the 9-in-10 last spring freeze)
+  fd?: Num[]; // predicted years: frost-free days to the 1-in-10 first fall freeze
 }
 
 /** One NOAA storm report: days since 2000-01-01, type code (0 hail, 1 wind, 2 tornado, 3 flood, 4 other), magnitude, crop damage in USD. */
@@ -73,13 +83,14 @@ export interface County {
   crops: CropKey[];
   d: Partial<Record<CropKey, CropSeries>>;
   ir?: Partial<Record<CropKey, IrrigationSeries>>;
+  rg?: Partial<Record<CropKey, RangeSeries>>;
   md: ModisSeries | null;
   mp?: Num[]; // monthly rainfall, 26 years x 12 months
   mx?: Num[]; // monthly mean daily high, 26 years x 12 months
   wkc?: string | null; // weekly drought, 2 characters per week from weekStart (loaded with the county detail)
   sw?: Partial<Record<CropKey, SeasonWeather>>;
   fz?: FreezeSeries;
-  /** Storm reports per crop season: [hail, wind, tornado, flood, other, crop damage USD] per year. */
+  /** Storm reports per crop season: [hail, wind, tornado, flood, other, crop damage USD] per year; predicted years hold the 2000–2025 average. */
   sm?: Partial<Record<CropKey, number[][]>>;
   /** Every storm report (loaded with the county detail). */
   ev?: StormEvent[];
@@ -87,8 +98,6 @@ export interface County {
   ins?: [number, number, number, number][];
   /** Crop insurance payouts by month of loss: [crop, loss-year index, month, USD] (loaded with the county detail) */
   insm?: [number, number, number, number][];
-  /** Predicted seasons only: the county's average storm season per crop, [hail, wind, tornado, flood, other, crop damage USD] */
-  stm?: Partial<Record<CropKey, number[]>>;
   /** True once ev, insm and wkc have been fetched. */
   detail?: boolean;
 }

@@ -566,6 +566,7 @@ button.tl-date:hover, button.tl-date:focus-visible { border-bottom-color: var(--
 .predict-card dl { margin: auto 0 0; display: grid; gap: 6px; font-size: 12.5px; }
 .predict-card dt { color: var(--muted); font-weight: 700; }
 .predict-card dd { margin: 0; color: var(--ink-2); }
+.predict-targets { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .predict-how { display: flex; flex-direction: column; gap: 10px; }
 .predict-how h2 { margin: 0; font-size: 20px; }
 .predict-how ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); max-width: 70ch; }

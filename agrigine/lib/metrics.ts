@@ -221,7 +221,7 @@ export const METRICS = {
     format: v => `${signed(v)} points vs normal`, short: v => signed(v),
   },
   pYield: {
-    cat: 'crops', name: 'Expected yield this season', unit: '% above or below the county trend for the season this date belongs to, as predicted on this date', kind: 'daily', worse: 'low', predicted: true,
+    cat: 'crops', name: 'Expected yield this season', unit: '% above or below the county trend for the predicted season this date belongs to (2026–2028); the in-season nowcast for recorded seasons is a later step', kind: 'daily', worse: 'low', predicted: true,
     get: (c, k, _i, t) => expectedYield(t, k, c, seasonDays)?.pct ?? null,
     bins: () => divBins([3, 8, 15], RAMP.divRed, RAMP.divBlue, v => pct(v)),
     format: v => `${pct(v, 1)} vs trend, expected for the season`, short: v => pct(v),

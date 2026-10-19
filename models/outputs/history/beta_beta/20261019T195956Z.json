@@ -1,0 +1,1062 @@
+{
+ "code": "Beta Beta",
+ "working_id": "L1",
+ "family": "Beta \u00b7 Land use",
+ "name": "Planted acres",
+ "kind": "stat",
+ "algorithm": "Ridge regression on log changes in planted acres; a LightGBM (L1 loss) challenger replaces it only where it wins by 5%",
+ "target": "log(acres_planted[T+h] / acres_planted[T]), h = 1, 2, 3",
+ "grain": "County \u00d7 crop \u00d7 season",
+ "horizon": "1, 2, 3 seasons",
+ "features": [
+  "dlog1",
+  "dlog2",
+  "crop_mix",
+  "state_dlog1",
+  "anom_t0",
+  "harvest_ratio",
+  "irrigated_share",
+  "dsci_t0",
+  "log_acres",
+  "region_code",
+  "h"
+ ],
+ "method": "Features: last two log changes, the county's crop mix, the state's acreage change, yield anomaly, harvest ratio, irrigated share and DSCI at the origin, log acres, climate region, horizon. Chosen variant per crop \u00d7 horizon: {'corn@1': 'ridge', 'corn@2': 'ridge', 'corn@3': 'ridge', 'soybeans@1': 'ridge', 'soybeans@2': 'ridge', 'soybeans@3': 'ridge', 'wheat@1': 'ridge', 'wheat@2': 'ridge', 'wheat@3': 'ridge', 'sorghum@1': 'ridge', 'sorghum@2': 'ridge', 'sorghum@3': 'lgbm', 'cotton@1': 'ridge', 'cotton@2': 'ridge', 'cotton@3': 'ridge', 'rice@1': 'ridge', 'rice@2': 'ridge', 'rice@3': 'ridge'}.",
+ "baseline": "Last reported value (no change).",
+ "test": "MAE on log acres (a relative error), rolling origin 2016\u20132025; also MAE in acres and mean absolute percentage error.",
+ "scores": {
+  "corn": {
+   "1": {
+    "n": 11872,
+    "mae_model": 0.12151973128418563,
+    "mae_baseline": 0.13212052687303844,
+    "bias_model": -0.00320236749001931,
+    "bias_baseline": -0.014837961759958393,
+    "skill": 0.08023579560078253,
+    "decision": "model",
+    "mae_acres_model": 4433.070381833932,
+    "mae_acres_baseline": 4769.432277628032,
+    "mape_model": 12.447839479053775,
+    "mape_baseline": 13.219662187278763,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.12151973128418563,
+    "mae_lgbm": 0.12360219846570271
+   },
+   "2": {
+    "n": 11826,
+    "mae_model": 0.12729314723084043,
+    "mae_baseline": 0.12973273188744494,
+    "bias_model": 0.01818583980715585,
+    "bias_baseline": -0.013494284575935583,
+    "skill": 0.018804696556618206,
+    "decision": "baseline",
+    "mae_acres_model": 4700.504598016991,
+    "mae_acres_baseline": 4529.7226450194485,
+    "mape_model": 13.36081224737178,
+    "mape_baseline": 12.948986035301962,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.12729314723084043,
+    "mae_lgbm": 0.12933292403653288
+   },
+   "3": {
+    "n": 11782,
+    "mae_model": 0.15403617598407904,
+    "mae_baseline": 0.15314858957431818,
+    "bias_model": 0.03597990558897475,
+    "bias_baseline": -0.013622956689053502,
+    "skill": -0.005795589840088988,
+    "decision": "baseline",
+    "mae_acres_model": 6084.09362026495,
+    "mae_acres_baseline": 5601.519266677984,
+    "mape_model": 16.535200060177875,
+    "mape_baseline": 15.355289889019652,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.15403617598407904,
+    "mae_lgbm": 0.1538676925358073
+   }
+  },
+  "soybeans": {
+   "1": {
+    "n": 10749,
+    "mae_model": 0.10125102774286744,
+    "mae_baseline": 0.10894649461895743,
+    "bias_model": 0.01075562793922045,
+    "bias_baseline": 0.0003958676879567203,
+    "skill": 0.0706352866423563,
+    "decision": "model",
+    "mae_acres_model": 4647.49647795155,
+    "mae_acres_baseline": 5071.662480230721,
+    "mape_model": 10.640638368039102,
+    "mape_baseline": 11.20670805129916,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.10125102774286744,
+    "mae_lgbm": 0.10268356806410624
+   },
+   "2": {
+    "n": 10762,
+    "mae_model": 0.11831725420394353,
+    "mae_baseline": 0.11842083856313976,
+    "bias_model": 0.017361159328859118,
+    "bias_baseline": -0.00136810236605849,
+    "skill": 0.0008747139477567334,
+    "decision": "baseline",
+    "mae_acres_model": 5389.697820900892,
+    "mae_acres_baseline": 5419.3458464969335,
+    "mape_model": 12.734635075905842,
+    "mape_baseline": 12.266898793782614,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.11831725420394353,
+    "mae_lgbm": 0.11880228213910309
+   },
+   "3": {
+    "n": 10737,
+    "mae_model": 0.1343295314422707,
+    "mae_baseline": 0.13612274085460258,
+    "bias_model": 0.0182445549512272,
+    "bias_baseline": -0.006497196701655186,
+    "skill": 0.01317347418273973,
+    "decision": "baseline",
+    "mae_acres_model": 6073.646309370356,
+    "mae_acres_baseline": 6024.597187296266,
+    "mape_model": 14.762829591374672,
+    "mape_baseline": 14.182584602594398,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.1343295314422707,
+    "mae_lgbm": 0.13663302952544826
+   }
+  },
+  "wheat": {
+   "1": {
+    "n": 5550,
+    "mae_model": 0.2112070086421352,
+    "mae_baseline": 0.2119152452660019,
+    "bias_model": 0.000869008187629315,
+    "bias_baseline": 0.006709744140653149,
+    "skill": 0.0033420749081911616,
+    "decision": "baseline",
+    "mae_acres_model": 4176.173187340061,
+    "mae_acres_baseline": 3725.8378378378384,
+    "mape_model": 22.80714932264548,
+    "mape_baseline": 22.566871521287784,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.2112070086421352,
+    "mae_lgbm": 0.20960473997263016
+   },
+   "2": {
+    "n": 5939,
+    "mae_model": 0.25741015729063565,
+    "mae_baseline": 0.2443895421309014,
+    "bias_model": 0.0493380395214748,
+    "bias_baseline": 0.054951390341024,
+    "skill": -0.053278119211664476,
+    "decision": "baseline",
+    "mae_acres_model": 5115.267622157026,
+    "mae_acres_baseline": 4630.947971038895,
+    "mape_model": 30.69244500755009,
+    "mape_baseline": 28.641522743811386,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.25741015729063565,
+    "mae_lgbm": 0.26036049966937874
+   },
+   "3": {
+    "n": 5904,
+    "mae_model": 0.3068142295818572,
+    "mae_baseline": 0.2951742725077285,
+    "bias_model": 0.07670044309393138,
+    "bias_baseline": 0.08503331542853078,
+    "skill": -0.039434185693890234,
+    "decision": "baseline",
+    "mae_acres_model": 6021.338650246772,
+    "mae_acres_baseline": 5569.037940379404,
+    "mape_model": 38.013112341515,
+    "mape_baseline": 36.121618243640256,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.3068142295818572,
+    "mae_lgbm": 0.3125918258466436
+   }
+  },
+  "sorghum": {
+   "1": {
+    "n": 743,
+    "mae_model": 0.28277797056763654,
+    "mae_baseline": 0.3000719093287404,
+    "bias_model": -0.04001275287530073,
+    "bias_baseline": 0.0566932641623585,
+    "skill": 0.05763264812021329,
+    "decision": "model",
+    "mae_acres_model": 7111.9428952925655,
+    "mae_acres_baseline": 6966.2180349932705,
+    "mape_model": 32.48098093420411,
+    "mape_baseline": 38.9788911209704,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.28277797056763654,
+    "mae_lgbm": 0.28410463763019483
+   },
+   "2": {
+    "n": 749,
+    "mae_model": 0.3539776113452329,
+    "mae_baseline": 0.3411796424575271,
+    "bias_model": -0.060669028780990494,
+    "bias_baseline": 0.07926326131452284,
+    "skill": -0.03751093938525085,
+    "decision": "baseline",
+    "mae_acres_model": 9103.14752086034,
+    "mae_acres_baseline": 7780.507343124165,
+    "mape_model": 41.23057492914062,
+    "mape_baseline": 47.28012077375107,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.3539776113452329,
+    "mae_lgbm": 0.35170363440263924
+   },
+   "3": {
+    "n": 756,
+    "mae_model": 0.3873312145025094,
+    "mae_baseline": 0.3866297282094631,
+    "bias_model": -0.04148715285820859,
+    "bias_baseline": 0.0983774502994215,
+    "skill": -0.0018143620158102003,
+    "decision": "baseline",
+    "mae_acres_model": 8780.973051237235,
+    "mae_acres_baseline": 8753.703703703704,
+    "mape_model": 44.37068153218058,
+    "mape_baseline": 52.2387746464428,
+    "variant": "lgbm",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.42186306442846083,
+    "mae_lgbm": 0.3873312145025094
+   }
+  },
+  "cotton": {
+   "1": {
+    "n": 2635,
+    "mae_model": 0.22045120896372467,
+    "mae_baseline": 0.22109476640243167,
+    "bias_model": -0.021434970467742096,
+    "bias_baseline": -0.0008756722873204546,
+    "skill": 0.0029107764474877174,
+    "decision": "baseline",
+    "mae_acres_model": 6372.632555821672,
+    "mae_acres_baseline": 5786.5275142314995,
+    "mape_model": 22.9192907340678,
+    "mape_baseline": 23.334269449474654,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.22045120896372467,
+    "mae_lgbm": 0.22210227035069624
+   },
+   "2": {
+    "n": 2589,
+    "mae_model": 0.27293639742341197,
+    "mae_baseline": 0.2722606097036742,
+    "bias_model": -0.05091496820188847,
+    "bias_baseline": 0.011413753665550355,
+    "skill": -0.002482135482151815,
+    "decision": "baseline",
+    "mae_acres_model": 8032.930431152921,
+    "mae_acres_baseline": 7072.074159907302,
+    "mape_model": 27.251379765136196,
+    "mape_baseline": 28.48296418481404,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.27293639742341197,
+    "mae_lgbm": 0.2817636998899719
+   },
+   "3": {
+    "n": 2556,
+    "mae_model": 0.31310330855747215,
+    "mae_baseline": 0.3079065836462471,
+    "bias_model": -0.07493093989810704,
+    "bias_baseline": 0.013346079482547027,
+    "skill": -0.016877602452292972,
+    "decision": "baseline",
+    "mae_acres_model": 9488.82417748936,
+    "mae_acres_baseline": 8095.618153364632,
+    "mape_model": 31.174776043611658,
+    "mape_baseline": 32.98859345439536,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.31310330855747215,
+    "mae_lgbm": 0.3338282043271977
+   }
+  },
+  "rice": {
+   "1": {
+    "n": 434,
+    "mae_model": 0.203544604907268,
+    "mae_baseline": 0.21092571274639002,
+    "bias_model": 0.0010151994303671794,
+    "bias_baseline": 0.0028447319649327688,
+    "skill": 0.03499387411337951,
+    "decision": "baseline",
+    "mae_acres_model": 8044.6248198018975,
+    "mae_acres_baseline": 8158.064516129037,
+    "mape_model": 21.82548134072528,
+    "mape_baseline": 22.719894987762608,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.203544604907268,
+    "mae_lgbm": 0.1996495580708808
+   },
+   "2": {
+    "n": 433,
+    "mae_model": 0.20397699210424794,
+    "mae_baseline": 0.22035966536551096,
+    "bias_model": -0.02847663757091864,
+    "bias_baseline": 0.009552837685899615,
+    "skill": 0.074345154019403,
+    "decision": "model",
+    "mae_acres_model": 7343.088502932071,
+    "mae_acres_baseline": 7715.473441108547,
+    "mape_model": 21.79805291439345,
+    "mape_baseline": 24.262480348793442,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.20397699210424794,
+    "mae_lgbm": 0.2295561681803687
+   },
+   "3": {
+    "n": 427,
+    "mae_model": 0.20918599604356514,
+    "mae_baseline": 0.26976504422330105,
+    "bias_model": -0.06258217125677687,
+    "bias_baseline": -0.023683856538669387,
+    "skill": 0.22456226066706753,
+    "decision": "model",
+    "mae_acres_model": 7254.518434585936,
+    "mae_acres_baseline": 9564.168618266984,
+    "mape_model": 21.240037173663556,
+    "mape_baseline": 28.56753185975004,
+    "variant": "ridge",
+    "unit": "log acres (relative error)",
+    "mae_ridge": 0.20918599604356514,
+    "mae_lgbm": 0.22833009606944255
+   }
+  }
+ },
+ "by_region": {
+  "corn": {
+   "1": {
+    "Northeast": {
+     "n": 929,
+     "mae_model": 0.09068531110423399,
+     "mae_baseline": 0.09277074480257103,
+     "skill": 0.0224794325277341
+    },
+    "Northern Plains": {
+     "n": 1230,
+     "mae_model": 0.130347344525879,
+     "mae_baseline": 0.14057128215883063,
+     "skill": 0.07273133940259335
+    },
+    "Northwest": {
+     "n": 84,
+     "mae_model": 0.16642322058701312,
+     "mae_baseline": 0.16083975322816443,
+     "skill": -0.0347144735476439
+    },
+    "Ohio Valley": {
+     "n": 3593,
+     "mae_model": 0.09902814202344877,
+     "mae_baseline": 0.10837532431503216,
+     "skill": 0.08624825208746245
+    },
+    "South": {
+     "n": 1742,
+     "mae_model": 0.21657202912092097,
+     "mae_baseline": 0.24201404851289776,
+     "skill": 0.1051262087813093
+    },
+    "Southeast": {
+     "n": 1698,
+     "mae_model": 0.16403607943134207,
+     "mae_baseline": 0.17737111942936346,
+     "skill": 0.07518157432237405
+    },
+    "Southwest": {
+     "n": 124,
+     "mae_model": 0.12289300549383679,
+     "mae_baseline": 0.12250672804608737,
+     "skill": -0.0031531121099250825
+    },
+    "Upper Midwest": {
+     "n": 2456,
+     "mae_model": 0.062440048230836695,
+     "mae_baseline": 0.06707966567561417,
+     "skill": 0.06916578068850066
+    },
+    "West": {
+     "n": 16,
+     "mae_model": 0.24546677902455766,
+     "mae_baseline": 0.24012437794597968,
+     "skill": -0.022248474412622343
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 904,
+     "mae_model": 0.11463303189300489,
+     "mae_baseline": 0.10742318275086467,
+     "skill": -0.06711632403278589
+    },
+    "Northern Plains": {
+     "n": 1235,
+     "mae_model": 0.13777983330826607,
+     "mae_baseline": 0.13671917363271086,
+     "skill": -0.007757943874094897
+    },
+    "Northwest": {
+     "n": 76,
+     "mae_model": 0.19443173907224348,
+     "mae_baseline": 0.21091755708578255,
+     "skill": 0.0781623788997049
+    },
+    "Ohio Valley": {
+     "n": 3634,
+     "mae_model": 0.10710756223065732,
+     "mae_baseline": 0.0989973959688407,
+     "skill": -0.08192302618110547
+    },
+    "South": {
+     "n": 1703,
+     "mae_model": 0.20639217074421098,
+     "mae_baseline": 0.23605074227074352,
+     "skill": 0.12564489838593684
+    },
+    "Southeast": {
+     "n": 1676,
+     "mae_model": 0.17065888908495735,
+     "mae_baseline": 0.1821775577759236,
+     "skill": 0.06322770395865152
+    },
+    "Southwest": {
+     "n": 118,
+     "mae_model": 0.17458812221630257,
+     "mae_baseline": 0.17749247898487014,
+     "skill": 0.016363266687007827
+    },
+    "Upper Midwest": {
+     "n": 2464,
+     "mae_model": 0.06619768052147897,
+     "mae_baseline": 0.06452647676025855,
+     "skill": -0.02589950428301857
+    },
+    "West": {
+     "n": 16,
+     "mae_model": 0.3971289224379328,
+     "mae_baseline": 0.32580794946510866,
+     "skill": -0.2189049502626148
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 909,
+     "mae_model": 0.14212213437510485,
+     "mae_baseline": 0.12293747119737017,
+     "skill": -0.156052202724543
+    },
+    "Northern Plains": {
+     "n": 1221,
+     "mae_model": 0.16538692946123412,
+     "mae_baseline": 0.16728622095465984,
+     "skill": 0.011353544138823501
+    },
+    "Northwest": {
+     "n": 64,
+     "mae_model": 0.20613904317111495,
+     "mae_baseline": 0.21779655498235884,
+     "skill": 0.0535247759643771
+    },
+    "Ohio Valley": {
+     "n": 3629,
+     "mae_model": 0.1402769046896949,
+     "mae_baseline": 0.12344494728041086,
+     "skill": -0.1363519348511646
+    },
+    "South": {
+     "n": 1693,
+     "mae_model": 0.23249345375279964,
+     "mae_baseline": 0.2606310416074591,
+     "skill": 0.10795946515472221
+    },
+    "Southeast": {
+     "n": 1674,
+     "mae_model": 0.19964658739921273,
+     "mae_baseline": 0.2097735765448783,
+     "skill": 0.04827580914843688
+    },
+    "Southwest": {
+     "n": 119,
+     "mae_model": 0.18143783374351133,
+     "mae_baseline": 0.20067860320959005,
+     "skill": 0.09587852993965451
+    },
+    "Upper Midwest": {
+     "n": 2453,
+     "mae_model": 0.08248276959080333,
+     "mae_baseline": 0.08191821104410217,
+     "skill": -0.006891734322630905
+    },
+    "West": {
+     "n": 20,
+     "mae_model": 0.48644190059685705,
+     "mae_baseline": 0.4616953005203639,
+     "skill": -0.05359941946258062
+    }
+   }
+  },
+  "soybeans": {
+   "1": {
+    "Northeast": {
+     "n": 862,
+     "mae_model": 0.11452869264723861,
+     "mae_baseline": 0.1221415338140113,
+     "skill": 0.06232802986054686
+    },
+    "Northern Plains": {
+     "n": 1088,
+     "mae_model": 0.108360851725078,
+     "mae_baseline": 0.11776991048556029,
+     "skill": 0.07989357147075293
+    },
+    "Ohio Valley": {
+     "n": 3572,
+     "mae_model": 0.07728948555589073,
+     "mae_baseline": 0.08728779662991674,
+     "skill": 0.11454420274138555
+    },
+    "South": {
+     "n": 1479,
+     "mae_model": 0.1495435699770416,
+     "mae_baseline": 0.16026149872254325,
+     "skill": 0.06687775186763556
+    },
+    "Southeast": {
+     "n": 1458,
+     "mae_model": 0.136714629673711,
+     "mae_baseline": 0.13546659873030636,
+     "skill": -0.009212831466222093
+    },
+    "Upper Midwest": {
+     "n": 2290,
+     "mae_model": 0.07648211572197418,
+     "mae_baseline": 0.08354460208808538,
+     "skill": 0.08453551982526486
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 855,
+     "mae_model": 0.13389355100563127,
+     "mae_baseline": 0.11953661835642063,
+     "skill": -0.12010489209593311
+    },
+    "Northern Plains": {
+     "n": 1089,
+     "mae_model": 0.13329618154770462,
+     "mae_baseline": 0.14407102208177122,
+     "skill": 0.07478839518436309
+    },
+    "Ohio Valley": {
+     "n": 3588,
+     "mae_model": 0.08145233376655986,
+     "mae_baseline": 0.08058469506250357,
+     "skill": -0.010766792669294478
+    },
+    "South": {
+     "n": 1474,
+     "mae_model": 0.18301116708509116,
+     "mae_baseline": 0.1907241577734558,
+     "skill": 0.04044055445522643
+    },
+    "Southeast": {
+     "n": 1457,
+     "mae_model": 0.17009526793977975,
+     "mae_baseline": 0.16326108146040808,
+     "skill": -0.041860475370114614
+    },
+    "Upper Midwest": {
+     "n": 2299,
+     "mae_model": 0.08867051879142027,
+     "mae_baseline": 0.0901310233773685,
+     "skill": 0.01620423835457041
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 842,
+     "mae_model": 0.1610573160053996,
+     "mae_baseline": 0.14609754666538516,
+     "skill": -0.10239576010319729
+    },
+    "Northern Plains": {
+     "n": 1081,
+     "mae_model": 0.14647427931337556,
+     "mae_baseline": 0.14659726135954126,
+     "skill": 0.0008389109388891036
+    },
+    "Ohio Valley": {
+     "n": 3567,
+     "mae_model": 0.09239360637513708,
+     "mae_baseline": 0.09750046674850858,
+     "skill": 0.05237780437035311
+    },
+    "South": {
+     "n": 1496,
+     "mae_model": 0.20794985586298248,
+     "mae_baseline": 0.21592771826363083,
+     "skill": 0.036946911979628294
+    },
+    "Southeast": {
+     "n": 1452,
+     "mae_model": 0.1960952776649838,
+     "mae_baseline": 0.18991558842904294,
+     "skill": -0.03253913639769368
+    },
+    "Upper Midwest": {
+     "n": 2299,
+     "mae_model": 0.09697951352790894,
+     "mae_baseline": 0.10156356194895923,
+     "skill": 0.0451347740575897
+    }
+   }
+  },
+  "wheat": {
+   "1": {
+    "Northeast": {
+     "n": 109,
+     "mae_model": 0.18168026959914657,
+     "mae_baseline": 0.19940693287507644,
+     "skill": 0.08889692560005014
+    },
+    "Northern Plains": {
+     "n": 535,
+     "mae_model": 0.23974237795510253,
+     "mae_baseline": 0.24144248615587077,
+     "skill": 0.0070414624527627145
+    },
+    "Northwest": {
+     "n": 315,
+     "mae_model": 0.14438982274721518,
+     "mae_baseline": 0.10831696135116838,
+     "skill": -0.33303058861757573
+    },
+    "Ohio Valley": {
+     "n": 1909,
+     "mae_model": 0.20574897929258323,
+     "mae_baseline": 0.2101476733645511,
+     "skill": 0.02093144312065387
+    },
+    "South": {
+     "n": 1411,
+     "mae_model": 0.19739635705349415,
+     "mae_baseline": 0.19431285992715436,
+     "skill": -0.0158687239099653
+    },
+    "Southeast": {
+     "n": 629,
+     "mae_model": 0.25648918825693706,
+     "mae_baseline": 0.25992451723795873,
+     "skill": 0.013216640806056223
+    },
+    "Southwest": {
+     "n": 87,
+     "mae_model": 0.10675693323856784,
+     "mae_baseline": 0.09916206103853215,
+     "skill": -0.07659050367140408
+    },
+    "Upper Midwest": {
+     "n": 507,
+     "mae_model": 0.2528955378971585,
+     "mae_baseline": 0.2690233708185667,
+     "skill": 0.059949560784758105
+    },
+    "West": {
+     "n": 48,
+     "mae_model": 0.17733605447793885,
+     "mae_baseline": 0.1508512324111202,
+     "skill": -0.17556914612827712
+    }
+   },
+   "2": {
+    "Northeast": {
+     "n": 113,
+     "mae_model": 0.19079869082020903,
+     "mae_baseline": 0.19135711569462818,
+     "skill": 0.002918234173796219
+    },
+    "Northern Plains": {
+     "n": 570,
+     "mae_model": 0.30604995706400195,
+     "mae_baseline": 0.29612408745268226,
+     "skill": -0.03351929151290589
+    },
+    "Northwest": {
+     "n": 340,
+     "mae_model": 0.1756547620066318,
+     "mae_baseline": 0.13005259452569926,
+     "skill": -0.35064404249098824
+    },
+    "Ohio Valley": {
+     "n": 2027,
+     "mae_model": 0.24749234629732636,
+     "mae_baseline": 0.23556991434831837,
+     "skill": -0.050611012794185894
+    },
+    "South": {
+     "n": 1499,
+     "mae_model": 0.25270122710614007,
+     "mae_baseline": 0.23850229373125495,
+     "skill": -0.059533739289251875
+    },
+    "Southeast": {
+     "n": 670,
+     "mae_model": 0.34648765650340646,
+     "mae_baseline": 0.3310352859779616,
+     "skill": -0.04667892270092788
+    },
+    "Southwest": {
+     "n": 101,
+     "mae_model": 0.11932095281794756,
+     "mae_baseline": 0.10740782067262701,
+     "skill": -0.11091494148858216
+    },
+    "Upper Midwest": {
+     "n": 565,
+     "mae_model": 0.24125186415195082,
+     "mae_baseline": 0.2428684792865287,
+     "skill": 0.006656339840093617
+    },
+    "West": {
+     "n": 54,
+     "mae_model": 0.22325931042840422,
+     "mae_baseline": 0.22073791996135164,
+     "skill": -0.011422552443612899
+    }
+   },
+   "3": {
+    "Northeast": {
+     "n": 114,
+     "mae_model": 0.20535118914821993,
+     "mae_baseline": 0.21853656079191966,
+     "skill": 0.06033485470769462
+    },
+    "Northern Plains": {
+     "n": 550,
+     "mae_model": 0.34723732763978815,
+     "mae_baseline": 0.3270711248834463,
+     "skill": -0.06165693398806815
+    },
+    "Northwest": {
+     "n": 335,
+     "mae_model": 0.20724338766075165,
+     "mae_baseline": 0.16478968275396505,
+     "skill": -0.2576235611192419
+    },
+    "Ohio Valley": {
+     "n": 2019,
+     "mae_model": 0.29558686964864717,
+     "mae_baseline": 0.2965792991458156,
+     "skill": 0.00334625343045436
+    },
+    "South": {
+     "n": 1503,
+     "mae_model": 0.31006724134838726,
+     "mae_baseline": 0.2858391960618498,
+     "skill": -0.08476110211734222
+    },
+    "Southeast": {
+     "n": 668,
+     "mae_model": 0.4038749638277836,
+     "mae_baseline": 0.3996655453213788,
+     "skill": -0.01053235275264952
+    },
+    "Southwest": {
+     "n": 104,
+     "mae_model": 0.1747676671591414,
+     "mae_baseline": 0.1498654802618288,
+     "skill": -0.16616359453695528
+    },
+    "Upper Midwest": {
+     "n": 565,
+     "mae_model": 0.28389167508039254,
+     "mae_baseline": 0.2806427097199265,
+     "skill": -0.011576874253061531
+    },
+    "West": {
+     "n": 46,
+     "mae_model": 0.3571749480646971,
+     "mae_baseline": 0.2862267973227116,
+     "skill": -0.24787389372908253
+    }
+   }
+  },
+  "sorghum": {
+   "1": {
+    "Northern Plains": {
+     "n": 43,
+     "mae_model": 0.307422364963633,
+     "mae_baseline": 0.32086325548411304,
+     "skill": 0.041889777937335504
+    },
+    "Ohio Valley": {
+     "n": 4,
+     "mae_model": 0.291797763313875,
+     "mae_baseline": 0.3086861157481724,
+     "skill": 0.05471043747259097
+    },
+    "South": {
+     "n": 669,
+     "mae_model": 0.2831901229477758,
+     "mae_baseline": 0.2997788511377183,
+     "skill": 0.05533655268537152
+    },
+    "Southwest": {
+     "n": 27,
+     "mae_model": 0.23198100492593474,
+     "mae_baseline": 0.27294491745596333,
+     "skill": 0.15008124317477967
+    }
+   },
+   "2": {
+    "Northern Plains": {
+     "n": 33,
+     "mae_model": 0.3787933964886785,
+     "mae_baseline": 0.3377658738947966,
+     "skill": -0.12146734103357248
+    },
+    "Ohio Valley": {
+     "n": 3,
+     "mae_model": 0.6706800820626673,
+     "mae_baseline": 0.8222960480951075,
+     "skill": 0.18438124126178967
+    },
+    "South": {
+     "n": 692,
+     "mae_model": 0.35244209858850695,
+     "mae_baseline": 0.3410842715182915,
+     "skill": -0.033299181517979504
+    },
+    "Southwest": {
+     "n": 21,
+     "mae_model": 0.32033696876277595,
+     "mae_baseline": 0.28095592034364164,
+     "skill": -0.14016806754229183
+    }
+   },
+   "3": {
+    "Northern Plains": {
+     "n": 44,
+     "mae_model": 0.4302516336806717,
+     "mae_baseline": 0.43457754532979787,
+     "skill": 0.00995429169227613
+    },
+    "Ohio Valley": {
+     "n": 5,
+     "mae_model": 0.7630410192015985,
+     "mae_baseline": 0.5882692247760877,
+     "skill": -0.2970949134591123
+    },
+    "South": {
+     "n": 690,
+     "mae_model": 0.38341498226709897,
+     "mae_baseline": 0.3842566126813107,
+     "skill": 0.002190282187569781
+    },
+    "Southwest": {
+     "n": 17,
+     "mae_model": 0.3246931424494855,
+     "mae_baseline": 0.29954433281518483,
+     "skill": -0.08395688677514457
+    }
+   }
+  },
+  "cotton": {
+   "1": {
+    "Ohio Valley": {
+     "n": 126,
+     "mae_model": 0.22293289665890004,
+     "mae_baseline": 0.22566921464859216,
+     "skill": 0.012125349015607023
+    },
+    "South": {
+     "n": 1274,
+     "mae_model": 0.2516717305747289,
+     "mae_baseline": 0.24737733398754227,
+     "skill": -0.01735970114142682
+    },
+    "Southeast": {
+     "n": 1136,
+     "mae_model": 0.17672719287940933,
+     "mae_baseline": 0.18240310286032643,
+     "skill": 0.031117398179697497
+    },
+    "Southwest": {
+     "n": 69,
+     "mae_model": 0.22925930013806964,
+     "mae_baseline": 0.2343732686811403,
+     "skill": 0.021819760298808277
+    },
+    "West": {
+     "n": 30,
+     "mae_model": 0.5196207689217541,
+     "mae_baseline": 0.5203328178742137,
+     "skill": 0.0013684490541431282
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 113,
+     "mae_model": 0.3034669665029686,
+     "mae_baseline": 0.29145748328048793,
+     "skill": -0.04120492322690916
+    },
+    "South": {
+     "n": 1246,
+     "mae_model": 0.3049369648266144,
+     "mae_baseline": 0.28935628543616515,
+     "skill": -0.05384600291976893
+    },
+    "Southeast": {
+     "n": 1133,
+     "mae_model": 0.22371287495838124,
+     "mae_baseline": 0.23771072185840122,
+     "skill": 0.05888605608777786
+    },
+    "Southwest": {
+     "n": 68,
+     "mae_model": 0.32060659320642626,
+     "mae_baseline": 0.34124908086899025,
+     "skill": 0.06049096926502462
+    },
+    "West": {
+     "n": 29,
+     "mae_model": 0.5903852370528846,
+     "mae_baseline": 0.6509967549653697,
+     "skill": 0.09310571435292236
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 112,
+     "mae_model": 0.3126515974196701,
+     "mae_baseline": 0.30733397043937866,
+     "skill": -0.017302438037321677
+    },
+    "South": {
+     "n": 1229,
+     "mae_model": 0.3782809802941741,
+     "mae_baseline": 0.3476333220974759,
+     "skill": -0.0881608759821495
+    },
+    "Southeast": {
+     "n": 1118,
+     "mae_model": 0.23274020356535458,
+     "mae_baseline": 0.2503007567050923,
+     "skill": 0.07015781083086292
+    },
+    "Southwest": {
+     "n": 68,
+     "mae_model": 0.3517314311825787,
+     "mae_baseline": 0.3792548106158471,
+     "skill": 0.07257226187474053
+    },
+    "West": {
+     "n": 29,
+     "mae_model": 0.5602230370301403,
+     "mae_baseline": 0.6800309356768456,
+     "skill": 0.1761800711719954
+    }
+   }
+  },
+  "rice": {
+   "1": {
+    "Ohio Valley": {
+     "n": 11,
+     "mae_model": 0.21058555740110696,
+     "mae_baseline": 0.18786080761658608,
+     "skill": -0.12096588997371338
+    },
+    "South": {
+     "n": 372,
+     "mae_model": 0.1911087533515511,
+     "mae_baseline": 0.20404709111260752,
+     "skill": 0.06340858715754061
+    },
+    "West": {
+     "n": 51,
+     "mae_model": 0.29273453238362984,
+     "mae_baseline": 0.2660739716521734,
+     "skill": -0.10019980746673185
+    }
+   },
+   "2": {
+    "Ohio Valley": {
+     "n": 8,
+     "mae_model": 0.1970959363671076,
+     "mae_baseline": 0.28538444942265007,
+     "skill": 0.30936693724607434
+    },
+    "South": {
+     "n": 374,
+     "mae_model": 0.19022612169815772,
+     "mae_baseline": 0.20666203115592907,
+     "skill": 0.07953037800818985
+    },
+    "West": {
+     "n": 51,
+     "mae_model": 0.30589608970767673,
+     "mae_baseline": 0.3106090167758347,
+     "skill": 0.015173181761040988
+    }
+   },
+   "3": {
+    "Ohio Valley": {
+     "n": 5,
+     "mae_model": 0.1259958422653204,
+     "mae_baseline": 0.12974043687899234,
+     "skill": 0.028862201359507345
+    },
+    "South": {
+     "n": 369,
+     "mae_model": 0.20736647428740973,
+     "mae_baseline": 0.26751208543740435,
+     "skill": 0.2248332483807286
+    },
+    "West": {
+     "n": 53,
+     "mae_model": 0.22970211485323605,
+     "mae_baseline": 0.29866060702928987,
+     "skill": 0.23089249319476202
+    }
+   }
+  }
+ },
+ "outputs": [
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/beta_beta/forecast.parquet"
+ ],
+ "notes": [
+  "10,086 acreage forecasts for 2026\u20132028."
+ ],
+ "data_version": "season.parquet 2026-10-19",
+ "software": {
+  "python": "3.12.7",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "scikit-learn": "1.6.1",
+  "lightgbm": "4.7.0"
+ },
+ "seconds": 51.99918293952942,
+ "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+ "run_at": "2026-10-19T19:59:56+00:00"
+}

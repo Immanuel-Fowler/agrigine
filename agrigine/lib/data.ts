@@ -29,7 +29,9 @@ const MISSING = -32768;
 
 interface IndexCounty { f: string; n: string; s: StateCode; c: LngLat; aws: Num; dr: Num; nc: Partial<Record<CropKey, Num>>; crops: CropKey[] }
 export interface DataIndex {
+  /** 2000–2025, plus 2026–2028 when the build carries predictions (status letter p). */
   years: number[];
+  observedThrough?: number;
   weekStart: string;
   nWeeks: number;
   /** Per calendar year: [first week index, weeks] in the drought files. */
@@ -104,7 +106,7 @@ export function loadBundle(): Promise<Bundle> {
         return {
           f: c.f, n: c.n, s: c.s, p: rings.get(c.f) ?? [], c: c.c, aws: c.aws, dr: c.dr, nc: c.nc, crops: c.crops, d: {},
           md: nm.some(v => v != null) ? { nm, nx: get.get('nx')!(j), em: get.get('em')!(j), na: get.get('na')!(j), pk: get.get('pk')!(j) } : null,
-          mp, mx, fz: { ls: get.get('ls')!(j), ff: get.get('ff')!(j), sr: get.get('sr')!(j) },
+          mp, mx, fz: { ls: get.get('ls')!(j), ff: get.get('ff')!(j), sr: get.get('sr')!(j), sp: get.get('sp')?.(j), fd: get.get('fd')?.(j) },
         };
       });
       bundle = { years: ix.years, cities: ix.cities, weekStart: ix.weekStart, nWeeks: ix.nWeeks, states: ix.states, counties, cropsLoaded: [] };
@@ -132,6 +134,7 @@ export function loadCrop(k: CropKey): Promise<void> {
           const sh = f('sh');
           if (sh.some(v => v != null)) (c.ir ??= {})[k] = { sh, yi: f('yi'), yn: f('yn') };
           (c.sw ??= {})[k] = { hn: f('hn'), fh: f('fh'), dry: f('dry'), hr: f('hr') };
+          if (get.has('yl')) { const yl = f('yl'); if (yl.some(v => v != null)) (c.rg ??= {})[k] = { yl, yh: f('yh'), rl: f('rl'), rh: f('rh') }; }
           const st = [f('s0'), f('s1'), f('s2'), f('s3'), f('s4'), f('sd')];
           (c.sm ??= {})[k] = ix.years.map((_, y) => st.map(a => a[y] ?? 0));
           // Insurance rows in the same shape the per-county detail uses, so lib/insurance.ts reads either.

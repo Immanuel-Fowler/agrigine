@@ -6,8 +6,8 @@ import type { CropKey, StateCode } from '../types';
 
 export const SCHEMA = 1;
 export const FIRST_YEAR = 2000;
-/** Seasons after 2025 are Agrigine's predictions (lib/daily.ts LAST_OBSERVED_YEAR); reports can include them. */
-export const LAST_YEAR = 2028;
+/** The last recorded season; predicted seasons return when the models are retrained on the national data. */
+export const LAST_YEAR = 2025;
 export const MAX_PLACES = 6;
 /** One color per place, in fixed order: a validated categorical set (blue, orange, aqua, yellow, magenta, green). */
 export const PLACE_COLORS = ['#2A78D6', '#EB6834', '#1BAF7A', '#EDA100', '#E87BA4', '#008300'];

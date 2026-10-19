@@ -1,4 +1,5 @@
 'use client';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { binOf } from '@/lib/bins';
@@ -9,7 +10,7 @@ import { formatDay, isPredictedDay, isPredictedYear } from '@/lib/daily';
 import { CATEGORIES, metric, season, whyMissing, type MetricId } from '@/lib/metrics';
 import { TAB_IDS, type TabId } from '@/lib/state';
 import type { County, StateCode } from '@/lib/types';
-import { useCountyDetail } from '@/lib/data';
+import { loadCrop, useCountyDetail } from '@/lib/data';
 import { useCountyDaily } from '@/lib/daily';
 import { YearBars } from '../charts';
 import { useExplorer } from '../explorer-context';
@@ -55,7 +56,9 @@ function CountyProfile({ c }: { c: County }) {
   useCountyDetail(c);
   useCountyDaily(c.f);
   const k = s.crop;
-  const grown = CROPS.filter(x => c.d[x]).map(x => CROP_NAME[x]);
+  const grown = CROPS.filter(x => c.crops.includes(x)).map(x => CROP_NAME[x]);
+  // Every crop the county grows, so the crops tab can show them all.
+  useEffect(() => { for (const x of c.crops) loadCrop(x).catch(() => undefined); }, [c]);
   const Body = TABS[s.tab].Body;
   return (
     <>

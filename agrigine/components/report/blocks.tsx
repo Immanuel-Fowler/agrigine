@@ -989,6 +989,9 @@ type XAxis = 'year' | MetricId;
 const XY_CHARTS = ['scatter', 'line', 'bars'] as const;
 const xAxisOpt = (o: Opts): XAxis => (o.x === 'year' ? 'year' : metricOpt(o, 'x', 'wk'));
 const pointsOpt = (o: Opts): 'seasons' | 'counties' => (o.points === 'counties' ? 'counties' : 'seasons');
+/** Counties mode: the focus season only, or every season in the report's range. */
+const spanOpt = (o: Opts): 'focus' | 'all' => (o.span === 'all' ? 'all' : 'focus');
+const MAX_DOTS = 6000;
 const colorOpt = (o: Opts): 'place' | 'state' | MetricId => (o.colorBy === 'state' ? 'state' : isMetric(o.colorBy) ? (o.colorBy as MetricId) : 'place');
 const axisName = (x: XAxis) => (x === 'year' ? 'Season' : metric(x).name);
 const axisUnit = (x: XAxis) => (x === 'year' ? '' : metric(x).unit);
@@ -1016,12 +1019,19 @@ function xyPoints(o: Opts, ctx: ReportCtx): { points: XYPoint[]; legend: { label
     }
     return { points, legend };
   }
-  const i = idx(ctx, ctx.year), mine = new Set(ctx.places.filter(p => !p.isState).map(p => p.counties[0].f));
+  const mine = new Set(ctx.places.filter(p => !p.isState).map(p => p.counties[0].f));
   const stateColor = new Map<string, string>();
   const cm = color !== 'place' && color !== 'state' ? metric(color) : null, bins = cm?.bins(ctx.k);
   if (bins) legend.push(...bins.map(b => ({ label: b.label, color: b.color })));
-  for (const c of reportCounties(ctx)) {
-    const xv = x === 'year' ? ctx.year : metric(x).get(c, ctx.k, i), yv = metric(yId).get(c, ctx.k, i);
+  const yearsIn = spanOpt(o) === 'all' ? ctx.years : [ctx.year];
+  const counties = reportCounties(ctx);
+  // Keep the chart readable: past MAX_DOTS, take an even sample of county × season pairs.
+  const stride = Math.max(1, Math.ceil((counties.length * yearsIn.length) / MAX_DOTS));
+  let n = 0;
+  for (const c of counties) for (const year of yearsIn) {
+    if (stride > 1 && n++ % stride !== 0) continue;
+    const i = idx(ctx, year);
+    const xv = x === 'year' ? year : metric(x).get(c, ctx.k, i), yv = metric(yId).get(c, ctx.k, i);
     if (xv == null || yv == null) continue;
     let col: string;
     if (bins && cm) { const v = cm.get(c, ctx.k, i); col = v == null ? '#C9CCC5' : binOf(bins, v).color; }
@@ -1032,7 +1042,7 @@ function xyPoints(o: Opts, ctx: ReportCtx): { points: XYPoint[]; legend: { label
       const own = ctx.places.find(p => !p.isState && p.counties[0].f === c.f);
       col = own ? own.color : '#B9C0B7';
     }
-    points.push({ x: xv, y: yv, color: col, label: `${c.n} County, ${STATES[c.s]}`, place: `${c.n} County, ${STATES[c.s]}`, placeId: c.f, period: String(ctx.year), big: mine.has(c.f) });
+    points.push({ x: xv, y: yv, color: col, label: `${c.n} County, ${STATES[c.s]}, ${year}`, place: `${c.n} County, ${STATES[c.s]}`, placeId: c.f, period: String(year), big: mine.has(c.f) });
   }
   if (color === 'place') legend.push(...ctx.places.filter(p => !p.isState).map(p => ({ label: p.short, color: p.color })), { label: 'Other counties', color: '#B9C0B7' });
   return { points, legend };
@@ -1041,8 +1051,9 @@ function xyPoints(o: Opts, ctx: ReportCtx): { points: XYPoint[]; legend: { label
 function XYView({ o, ctx }: { o: Opts; ctx: ReportCtx }) {
   const x = xAxisOpt(o), yId = metricOpt(o, 'y', 'anom'), ym = metric(yId), kind = chartOpt(o, XY_CHARTS);
   const { points, legend } = xyPoints(o, ctx);
-  const where = pointsOpt(o) === 'seasons' ? `each place's seasons, ${ctx.from}–${ctx.to}` : `every county in ${[...new Set(ctx.places.map(p => STATES[p.state]))].join(', ')} in ${ctx.year}${predTag(ctx.year)}`;
-  if (!points.length) return <p className="r-empty">No values for this pair of variables.</p>;
+  const where = pointsOpt(o) === 'seasons' ? `each place's seasons, ${ctx.from}–${ctx.to}`
+    : `every county in ${[...new Set(ctx.places.map(p => STATES[p.state]))].join(', ')}${spanOpt(o) === 'all' ? `, every season ${ctx.from}–${ctx.to}${points.length >= MAX_DOTS - 10 ? ' (an even sample)' : ''}` : ` in ${ctx.year}${predTag(ctx.year)}`}`;
+  if (!points.length) return <p className="r-empty">{ctx.bundle.cropsLoaded.includes(ctx.k) ? 'No values for this pair of variables.' : `Loading ${CROP_NAME[ctx.k]} seasons…`}</p>;
   // Seasons on the x axis: lines or bars by place, as in Over the years.
   if (x === 'year' && (kind === 'line' || kind === 'bars')) {
     const series = ctx.places.map(p => ({ label: p.short, color: p.color, values: ctx.years.map(y => seasonValue(ctx, p, yId, y)) }));
@@ -1114,6 +1125,15 @@ function XYEditor({ o, set }: { o: Opts; set: (patch: Opts) => void }) {
       <MetricSelect label="Up (y axis)" value={metricOpt(o, 'y', 'anom')} onChange={y => set({ y })} />
       <ChartPick o={o} set={set} kinds={XY_CHARTS} />
       {pts === 'counties' && (
+        <div className="rb-field">
+          <span>Seasons</span>
+          <div className="seg wide" role="group" aria-label="Which seasons">
+            <button type="button" aria-pressed={spanOpt(o) === 'focus'} onClick={() => set({ span: 'focus' })}>Focus season</button>
+            <button type="button" aria-pressed={spanOpt(o) === 'all'} onClick={() => set({ span: 'all' })}>Every season in range</button>
+          </div>
+        </div>
+      )}
+      {pts === 'counties' && (
         <label className="rb-field">
           <span>Color dots by</span>
           <select value={color} onChange={e => set({ colorBy: e.target.value })}>
@@ -1137,7 +1157,7 @@ const xy: BlockDef = {
   defaults: () => ({ x: 'wk', y: 'anom', points: 'seasons', chart: 'scatter', fit: true, colorBy: 'place' }),
   title: (o, ctx) => {
     const x = xAxisOpt(o), y = metric(metricOpt(o, 'y', 'anom')).name;
-    return x === 'year' ? `${y} by season, ${ctx.from}–${ctx.to}` : `${y} against ${metric(x).name.toLowerCase()}${pointsOpt(o) === 'counties' ? `, ${ctx.year}` : ''}`;
+    return x === 'year' ? `${y} by season, ${ctx.from}–${ctx.to}` : `${y} against ${metric(x).name.toLowerCase()}${pointsOpt(o) === 'counties' ? (spanOpt(o) === 'all' ? `, ${ctx.from}–${ctx.to}` : `, ${ctx.year}`) : ''}`;
   },
   sources: o => [...new Set([metricOpt(o, 'y', 'anom'), ...(xAxisOpt(o) === 'year' ? [] : [xAxisOpt(o) as MetricId])].map(id => SOURCE[metric(id).kind]))],
   Editor: XYEditor,

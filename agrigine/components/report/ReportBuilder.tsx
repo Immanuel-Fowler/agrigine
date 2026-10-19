@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { deleteReport, endShare, listMyReports, listShares, saveReport, shareReport, sharedWithMe, type AccountReport, type Share, type SharedReport } from '@/lib/account';
 import { CROPS, CROP_TITLE } from '@/lib/constants';
-import { loadBundle } from '@/lib/data';
+import { loadBundle, useCrop } from '@/lib/data';
 import { LAST_OBSERVED_YEAR, isPredictedYear, loadDailyYear } from '@/lib/daily';
 import { download, slug, toCsv, type Row } from '@/lib/report/csv';
 import { placeOptions, resolvePlaces } from '@/lib/report/places';
@@ -216,9 +216,11 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
 
   const places = useMemo(() => resolvePlaces(spec.scope.places, bundle, byFips), [spec.scope.places, bundle, byFips]);
   const { crop: k, from, to, year } = spec.scope;
+  // The crop's season file is decoded on demand; the context is rebuilt when it arrives so every block fills in.
+  const dataVersion = useCrop(k);
   const ctx: ReportCtx = useMemo(() => ({
     bundle, order, places, k, from, to, year, years: ALL_YEARS.filter(y => y >= from && y <= to),
-  }), [bundle, order, places, k, from, to, year]);
+  }), [bundle, order, places, k, from, to, year, dataVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const addPlace = (text: string) => {
     setPlaceText(text);

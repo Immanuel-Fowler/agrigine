@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react';
 import { deleteAllFarmData, deleteUpload, importRecords, listFarmRecords, listUploads, type FarmRecord, type FarmUpload } from '@/lib/account';
 import { STATES } from '@/lib/constants';
-import { loadBundle } from '@/lib/data';
+import { loadBundle, loadCrop, useDataVersion } from '@/lib/data';
 import { CROP_KEY, CROP_LABEL, MAX_ROWS, TEMPLATE, checkCsv, recordsToCsv, type Checked } from '@/lib/farmcsv';
 import { num, signed } from '@/lib/format';
 import { download } from '@/lib/report/csv';
@@ -49,6 +49,10 @@ function Records({ bundle, userId }: { bundle: Bundle; userId: string }) {
     return () => { live = false; };
   }, [userId, reload]);
   const data = loaded?.userId === userId ? loaded : null;
+  // County yields for the comparison column come from each crop's season file.
+  const dataVersion = useDataVersion();
+  useEffect(() => { for (const crop of new Set(data?.records.map(r => r.crop) ?? [])) loadCrop(CROP_KEY[crop]).catch(() => undefined); }, [data]);
+  void dataVersion;
 
   const pick = async (file: File | undefined) => {
     if (!file) return;

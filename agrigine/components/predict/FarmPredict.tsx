@@ -8,7 +8,7 @@ import {
   type Farm, type FarmCrop, type FarmRecord, type SavedFarmModel,
 } from '@/lib/account';
 import { STATES } from '@/lib/constants';
-import { loadBundle } from '@/lib/data';
+import { loadBundle, useCrop } from '@/lib/data';
 import { LAST_OBSERVED_YEAR } from '@/lib/daily';
 import { CROP_KEY, CROP_LABEL } from '@/lib/farmcsv';
 import { MODEL_INFO, countyAt, farmSeasons, fitModel, type FitResult, type ModelKind } from '@/lib/farmmodel';
@@ -132,6 +132,7 @@ function FarmModel({ farm, bundle, onChanged, onModelsChanged }: { farm: Farm; b
   const [saved, setSaved] = useState<SavedFarmModel[]>([]);
   const [reload, setReload] = useState(0);
   const [crop, setCrop] = useState<FarmCrop | null>(null);
+  const cropVersion = useCrop(crop ? CROP_KEY[crop] : 'C');
   const [kind, setKind] = useState<ModelKind>('county_ratio');
   const [result, setResult] = useState<FitResult | string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -157,6 +158,7 @@ function FarmModel({ farm, bundle, onChanged, onModelsChanged }: { farm: Farm; b
   const seasons = k ? seasonsBy[k] : [];
 
   const build = () => { if (k) { setResult(fitModel(kind, seasons, county, CROP_KEY[k], bundle.years, futureYears)); setNote(null); } };
+  void cropVersion;
   const keep = async (r: FitResult) => {
     try {
       await saveFarmModel({ farm_id: farm.id, crop: k!, kind: r.kind, params: r.params, scores: { ...r.scores, n: r.n }, predictions: r.predictions });

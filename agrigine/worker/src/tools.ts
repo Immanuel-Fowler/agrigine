@@ -119,6 +119,28 @@ interface Tool {
   run: (env: Env, args: Record<string, unknown>, ctx: Ctx) => Promise<unknown>;
   /** Reads the connected person's own data; needs a personal key. */
   account?: boolean;
+  /** Creates or shares something; needs a key its owner marked as allowed to write. */
+  writes?: boolean;
+}
+
+const BLOCK_TYPES = ['glance', 'compare', 'trend', 'xy', 'daily', 'drought', 'insurance', 'storms', 'land', 'map', 'farm', 'notes'];
+const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const BLOCKS_SCHEMA = {
+  type: 'array',
+  description: 'The report\'s blocks in order. Types: glance (season at a glance), compare (side by side; options.metrics = layer ids, options.span = "year" | "average"), trend (one layer by season; options.metric, options.chart = line | bars | pie), xy (chart builder; options.x = "year" or a layer id, options.y = layer id, options.points = seasons | counties | crops, options.chart = scatter | line | bars, options.fit = true), daily (options.channel = rain30 | tmax | soil | wb30 | vpd | et0 | pcpn | srad), drought (options.chart = strip | bars | pie), insurance (options.chart = line | bars | pie), storms (options.chart = table | bars | pie), land, map (options.metric), notes (options.heading, options.text). Any block may set options.crop to a crop key (C S W G T R) to use that crop instead of the report\'s.',
+  items: { type: 'object', properties: { type: { type: 'string', enum: BLOCK_TYPES }, options: { type: 'object' } }, required: ['type'] },
+};
+const LAYER_IDS = ['yield', 'anom', 'acres', 'prod', 'insPerAcre', 'insTotal', 'insDrought', 'sev', 'wk', 'dsci', 'rain', 'rainAnom', 'heat', 'tavg', 'gdd', 'hotNights', 'floweringHeat', 'drySpell', 'heavyRain', 'springRain', 'lastFreeze', 'firstFreeze', 'frostFree', 'storms', 'hail', 'wind', 'tornado', 'floods', 'cropDamage', 'aws', 'droughty', 'nccpi', 'irr', 'ndvi', 'ndviAnom', 'peakDay'];
+const CROP_KEYS: Record<string, CropKey> = { C: 'C', S: 'S', W: 'W', G: 'G', T: 'T', R: 'R' };
+
+function cleanBlocks(raw: unknown) {
+  if (!Array.isArray(raw) || !raw.length) throw new ToolError('blocks must be a non-empty list of { type, options }.');
+  return raw.map(b => {
+    const type = String((b as { type?: unknown })?.type ?? '');
+    if (!BLOCK_TYPES.includes(type)) throw new ToolError(`Unknown block type "${type}". Use one of ${BLOCK_TYPES.join(', ')}.`);
+    const options = (b as { options?: unknown }).options;
+    return { id: newId(), type, options: options && typeof options === 'object' ? options : {} };
+  });
 }
 
 const PLACE = { type: 'string', description: 'A county ("Polk County, Iowa"), a city ("Ames, IA") or a 5-digit county FIPS code ("19153").' };
@@ -308,5 +330,85 @@ export const TOOLS: Record<string, Tool> = {
     inputSchema: { type: 'object', properties: {} },
     account: true,
     run: async (env, _a, ctx) => ({ reports: await account<unknown[]>(env, ctx, 'mcp_reports') }),
+  },
+
+  my_templates: {
+    description: 'Report templates the connected person can start from: their own, ones shared with them, and public ones. Each has blocks you can pass to create_report. Needs a personal key.',
+    inputSchema: { type: 'object', properties: {} },
+    account: true,
+    run: async (env, _a, ctx) => account<unknown>(env, ctx, 'mcp_templates'),
+  },
+
+  create_report: {
+    description: 'Creates (or replaces, when spec_id is given) a report in the connected person\'s account, which they open in Agrigine\'s report builder at /reports?id=<spec_id>. Give places as county FIPS codes ("19153") or state codes ("IA"), a crop key, a year range and focus season, and the blocks (or template_id to copy a template\'s blocks). Needs a personal key allowed to write.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        places: { type: 'array', items: { type: 'string' }, description: 'Up to 6: county FIPS codes and/or two-letter state codes.' },
+        crop: { type: 'string', enum: Object.keys(CROP_KEYS), description: 'C corn, S soybeans, W winter wheat, G sorghum, T cotton, R rice.' },
+        from_year: { type: 'integer' }, to_year: { type: 'integer' }, focus_year: { type: 'integer', description: 'The season the single-season blocks describe.' },
+        blocks: BLOCKS_SCHEMA,
+        template_id: { type: 'string', description: 'Copy this template\'s blocks instead of giving blocks (see my_templates).' },
+        spec_id: { type: 'string', description: 'To replace an existing report, its spec id from my_reports.' },
+        author: { type: 'string' },
+      },
+      required: ['title', 'places', 'crop'],
+    },
+    account: true, writes: true,
+    run: async (env, a, ctx) => {
+      const ix = await loadIndex(env);
+      const places = (Array.isArray(a.places) ? a.places : []).map(String).slice(0, 6).map(p => {
+        const up = p.toUpperCase();
+        if (/^\d{5}$/.test(p)) { if (!ix.counties.some(c => c.f === p)) throw new ToolError(`FIPS ${p} is not in Agrigine.`); return `c:${p}`; }
+        if (STATES[up]) return `s:${up}`;
+        throw new ToolError(`"${p}" is neither a county FIPS code nor a state code.`);
+      });
+      if (!places.length) throw new ToolError('Give at least one place.');
+      const k = CROP_KEYS[String(a.crop ?? '').toUpperCase()];
+      if (!k) throw new ToolError(`crop must be one of ${Object.keys(CROP_KEYS).join(', ')}.`);
+      const years = ix.years, from = Number(a.from_year ?? years[0]), to = Number(a.to_year ?? years[years.length - 1]);
+      if (!years.includes(from) || !years.includes(to) || from > to) throw new ToolError(`Years must be ${years[0]} to ${years[years.length - 1]}, from before to.`);
+      const focus = Number(a.focus_year ?? Math.min(to, 2012));
+      if (focus < from || focus > to) throw new ToolError('focus_year must be inside the year range.');
+      let blocks: { id: string; type: string; options: unknown }[];
+      if (a.template_id) {
+        const t = await account<{ mine: { id: string; blocks: unknown }[]; shared_with_me: { id: string; blocks: unknown }[]; public: { id: string; blocks: unknown }[] }>(env, ctx, 'mcp_templates');
+        const hit = [...t.mine, ...t.shared_with_me, ...t.public].find(x => x.id === String(a.template_id));
+        if (!hit) throw new ToolError('No template with that id is available to this account.');
+        blocks = cleanBlocks(hit.blocks);
+      } else blocks = cleanBlocks(a.blocks);
+      const now = new Date().toISOString();
+      const spec = { schema: 1, id: a.spec_id ? String(a.spec_id).slice(0, 64) : newId(), title: String(a.title).slice(0, 120), author: String(a.author ?? '').slice(0, 80), owner: null, sharedWith: [], createdAt: now, updatedAt: now,
+        scope: { places, crop: k, from, to, year: focus }, blocks };
+      const out = await account<{ report_id: string; spec_id: string; title: string }>(env, ctx, 'mcp_save_report', { p_spec: spec });
+      return { ...out, open_at: `/reports?id=${out.spec_id}`, note: 'Share it with share_item using report_id.' };
+    },
+  },
+
+  save_template: {
+    description: 'Saves a block layout as a report template in the connected person\'s account, private or public. Needs a personal key allowed to write.',
+    inputSchema: {
+      type: 'object',
+      properties: { name: { type: 'string' }, blurb: { type: 'string', description: 'What it is for, one line.' }, crop: { type: 'string', enum: Object.keys(CROP_KEYS) }, blocks: BLOCKS_SCHEMA, is_public: { type: 'boolean', description: 'Public templates are listed for every Agrigine account.' } },
+      required: ['name', 'blocks'],
+    },
+    account: true, writes: true,
+    run: async (env, a, ctx) => {
+      const k = CROP_KEYS[String(a.crop ?? 'C').toUpperCase()] ?? 'C';
+      const out = await account<{ template_id: string }>(env, ctx, 'mcp_save_template', { p_name: String(a.name), p_blurb: String(a.blurb ?? ''), p_crop: k, p_blocks: cleanBlocks(a.blocks), p_public: !!a.is_public });
+      return { ...out, open_at: `/reports?tpl=${out.template_id}` };
+    },
+  },
+
+  share_item: {
+    description: 'Shares one of the connected person\'s reports, templates or saved views with another Agrigine account by email. Report shares last 1-365 days (default 30); templates and views may have no end date. Needs a personal key allowed to write.',
+    inputSchema: {
+      type: 'object',
+      properties: { kind: { type: 'string', enum: ['report', 'template', 'view'] }, id: { type: 'string', description: 'report_id from create_report or my_reports, template_id, or a view id.' }, email: { type: 'string' }, days: { type: 'integer', description: 'How long the share lasts; omit for no end date (templates and views) or 30 days (reports).' } },
+      required: ['kind', 'id', 'email'],
+    },
+    account: true, writes: true,
+    run: async (env, a, ctx) => account<unknown>(env, ctx, 'mcp_share', { p_kind: String(a.kind), p_item: String(a.id), p_email: String(a.email), p_days: a.days == null ? null : Number(a.days) }),
   },
 };

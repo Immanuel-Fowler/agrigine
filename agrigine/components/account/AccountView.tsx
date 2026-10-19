@@ -186,6 +186,7 @@ const MCP_URL = 'https://agrigine-mcp.agrigine-mcp.workers.dev/mcp';
 function Assistants() {
   const [keys, setKeys] = useState<McpKey[] | null>(null);
   const [label, setLabel] = useState('');
+  const [canWrite, setCanWrite] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const [msg, setMsg] = useState<Message | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -193,7 +194,7 @@ function Assistants() {
   useEffect(() => { reload(); }, []);
   const make = async (e: FormEvent) => {
     e.preventDefault();
-    try { setFresh(await createMcpKey(label)); setLabel(''); setMsg(null); reload(); } catch (err) { setMsg({ tone: 'error', text: friendly(err) }); }
+    try { setFresh(await createMcpKey(label, canWrite)); setLabel(''); setCanWrite(false); setMsg(null); reload(); } catch (err) { setMsg({ tone: 'error', text: friendly(err) }); }
   };
   const revoke = async (k: McpKey) => {
     if (!window.confirm(`Revoke the key "${k.label}"? Assistants using it lose access to your data.`)) return;
@@ -204,10 +205,11 @@ function Assistants() {
   return (
     <section className="prof-sec">
       <h2>AI assistants</h2>
-      <p className="acct-note">Connect Claude or any MCP client to Agrigine’s data. With a personal key it can also read <b>your</b> farms, field records, models and saved reports (tools <code>my_farms</code>, <code>my_records</code>, <code>my_reports</code>). Keys only read; nothing can be changed through them.</p>
+      <p className="acct-note">Connect Claude or any MCP client to Agrigine’s data. With a personal key it can also read <b>your</b> farms, field records, models, reports and templates (<code>my_farms</code>, <code>my_records</code>, <code>my_reports</code>, <code>my_templates</code>). A key you allow to write can also build reports and templates in your account and share them with other accounts (<code>create_report</code>, <code>save_template</code>, <code>share_item</code>); it can never delete anything or touch your farm records.</p>
       <div className="prof-code"><code>{MCP_URL}</code><button type="button" className="linkbtn" onClick={() => copy(MCP_URL, 'url')}>{copied === 'url' ? 'Copied' : 'Copy'}</button></div>
       <form onSubmit={make} className="acct-form prof-keyform">
         <label className="rb-field"><span>New key for</span><input value={label} maxLength={60} placeholder="e.g. Claude on my laptop" onChange={e => setLabel(e.target.value)} /></label>
+        <label className="rb-check"><input type="checkbox" checked={canWrite} onChange={e => setCanWrite(e.target.checked)} /> Can create reports and templates, and share them</label>
         <button type="submit" className="btn primary">Create key</button>
       </form>
       {fresh && (
@@ -225,7 +227,7 @@ function Assistants() {
         <ul className="prof-list">
           {keys.map(k => (
             <li key={k.id} className="prof-key">
-              <span><b>{k.label}</b><span>Created {day(k.created_at)}{k.last_used_at ? ` · last used ${day(k.last_used_at)}` : ' · never used'}</span></span>
+              <span><b>{k.label}</b><span>{k.can_write ? 'Can create and share' : 'Read only'} · created {day(k.created_at)}{k.last_used_at ? ` · last used ${day(k.last_used_at)}` : ' · never used'}</span></span>
               <button type="button" className="linkbtn danger" onClick={() => revoke(k)}>Revoke</button>
             </li>
           ))}

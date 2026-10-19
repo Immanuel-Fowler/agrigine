@@ -217,21 +217,21 @@ export async function listAllFarmModels(): Promise<SavedFarmModel[]> {
 
 // ---------- personal keys for AI assistants (MCP) ----------
 
-export interface McpKey { id: string; label: string; created_at: string; last_used_at: string | null }
+export interface McpKey { id: string; label: string; can_write: boolean; created_at: string; last_used_at: string | null }
 
 export async function listMcpKeys(): Promise<McpKey[]> {
-  const { data, error } = await supabase().from('mcp_keys').select('id, label, created_at, last_used_at').order('created_at', { ascending: false });
+  const { data, error } = await supabase().from('mcp_keys').select('id, label, can_write, created_at, last_used_at').order('created_at', { ascending: false });
   fail(error);
   return (data ?? []) as McpKey[];
 }
 
 /** Makes a key, stores only its SHA-256, and returns the key itself: the one time it can be seen. */
-export async function createMcpKey(label: string): Promise<string> {
+export async function createMcpKey(label: string, canWrite = false): Promise<string> {
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   const key = 'agk_' + btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
   const key_hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
-  const { error } = await supabase().from('mcp_keys').insert({ key_hash, label: label.trim().slice(0, 60) || 'AI assistant' });
+  const { error } = await supabase().from('mcp_keys').insert({ key_hash, label: label.trim().slice(0, 60) || 'AI assistant', can_write: canWrite });
   fail(error);
   return key;
 }

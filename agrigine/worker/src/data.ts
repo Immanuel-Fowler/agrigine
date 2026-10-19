@@ -18,10 +18,14 @@ export async function account<T>(env: Env, ctx: Ctx, fn: string, args: Record<st
     method: 'POST', headers: { 'Content-Type': 'application/json', apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` },
     body: JSON.stringify({ p_hash: ctx.keyHash, ...args }),
   });
-  if (res.status === 401 || res.status === 403 || (res.status === 400 && (await res.clone().text()).includes('unknown key'))) {
-    throw new AccountError('That personal key is not valid. It may have been revoked; make a new one on the Profile page.');
+  if (!res.ok) {
+    const text = await res.text();
+    if (res.status === 401 || res.status === 403 || text.includes('unknown key')) throw new AccountError('That personal key is not valid. It may have been revoked; make a new one on the Profile page.');
+    if (text.includes('read-only key')) throw new AccountError('This key is read-only. On the Profile page, make a key with "can create reports, templates and share" to use this tool.');
+    // Database checks (a bad email, a share too long) come back as plain messages the assistant can act on.
+    try { const j = JSON.parse(text) as { message?: string }; if (j.message) throw new AccountError(j.message); } catch (e) { if (e instanceof AccountError) throw e; }
+    throw new Error(`account request failed (${res.status})`);
   }
-  if (!res.ok) throw new Error(`account lookup failed (${res.status})`);
   return res.json() as Promise<T>;
 }
 export class AccountError extends Error {}

@@ -1,6 +1,6 @@
 // Agrigine's MCP server: lets AI assistants (Claude and other MCP clients) query Agrigine's county farm data.
 // It speaks MCP's Streamable HTTP transport in its stateless form: every request is a JSON-RPC POST to /mcp and
-// every answer is a plain JSON response. Read-only, no accounts, no sessions.
+// every answer is a plain JSON response. Stateless; a personal key unlocks the account tools, and a key allowed to write the create and share tools.
 import { AccountError, sha256Hex, type Ctx, type Env } from './data';
 import { TOOLS, ToolError } from './tools';
 
@@ -11,7 +11,8 @@ const INSTRUCTIONS = [
   'Agrigine covers every county in the lower 48 states, 2000 to 2025, for corn, soybeans, winter wheat, grain sorghum, upland cotton and rice.',
   'Use find_places to turn a county or city name into a FIPS code, get_county_season for one season, get_county_history for trends,',
   'get_daily_weather for day-by-day conditions, and rank_counties to compare a state\'s counties.',
-  'my_farms, my_records and my_reports read the connected person\'s own farms, field records, models and saved reports when they connected with a personal key from their Profile page.',
+  'my_farms, my_records, my_reports and my_templates read the connected person\'s own farms, field records, models, saved reports and templates when they connected with a personal key from their Profile page.',
+  'create_report, save_template and share_item make reports and templates in their account and share them with other accounts by email; they work only with a key the person marked as allowed to write.',
   'Say where numbers come from, and say when the data cannot answer a question rather than guessing.',
 ].join(' ');
 
@@ -47,7 +48,7 @@ async function handle(env: Env, ctx: Ctx, msg: RpcRequest) {
     case 'tools/list':
       return {
         jsonrpc: '2.0', id,
-        result: { tools: Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, inputSchema: t.inputSchema, annotations: { readOnlyHint: true, openWorldHint: false, ...(t.account ? { title: `${name} (needs a personal key)` } : {}) } })) },
+        result: { tools: Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, inputSchema: t.inputSchema, annotations: { readOnlyHint: !t.writes, destructiveHint: false, openWorldHint: false, ...(t.account ? { title: `${name} (needs a personal key${t.writes ? ' allowed to write' : ''})` } : {}) } })) },
       };
     case 'tools/call': {
       const tool = TOOLS[String(params.name)];

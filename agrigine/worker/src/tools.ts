@@ -1,19 +1,21 @@
 // The MCP tools: read-only questions an AI assistant can ask about Agrigine's county data.
-import { account, loadCounty, loadDailyYear, loadIndex, loadNormals, loadSeason, type County, type CropKey, type Ctx, type Env, type Index } from './data';
+import { account, loadCounty, loadCountyDaily, loadIndex as loadIndexFile, loadNormals, loadSeason, type County, type CropKey, type Ctx, type Env, type Index } from './data';
 
 const FIRST_YEAR = 2000, LAST_YEAR = 2025;
 const DAY0 = Date.UTC(2000, 0, 1), DAY = 864e5;
-const CROPS: Record<string, CropKey> = { corn: 'C', soybeans: 'S', winter_wheat: 'W', sorghum: 'G' };
-const CROP_NAME: Record<CropKey, string> = { C: 'corn', S: 'soybeans', W: 'winter wheat', G: 'grain sorghum' };
-const CROP_INDEX: Record<CropKey, number> = { C: 0, S: 1, W: 2, G: 3 };
-const STATES: Record<string, string> = { CA: 'California', DE: 'Delaware', IA: 'Iowa', NE: 'Nebraska' };
+const CROPS: Record<string, CropKey> = { corn: 'C', soybeans: 'S', winter_wheat: 'W', wheat: 'W', sorghum: 'G', cotton: 'T', rice: 'R' };
+const CROP_NAME: Record<CropKey, string> = { C: 'corn', S: 'soybeans', W: 'winter wheat', G: 'grain sorghum', T: 'upland cotton', R: 'rice' };
+const CROP_INDEX: Record<CropKey, number> = { C: 0, S: 1, W: 2, G: 3, T: 4, R: 5 };
+/** State names, filled from the data index on first use (every state in the lower 48). */
+const STATES: Record<string, string> = {};
+const loadIndex = async (env: Env) => { const ix = await loadIndexFile(env); if (!Object.keys(STATES).length) Object.assign(STATES, ix.states); return ix; };
 const DROUGHT = ['none', 'D0 abnormally dry', 'D1 moderate', 'D2 severe', 'D3 extreme', 'D4 exceptional'];
 const STATUS: Record<string, string> = { r: 'reported', n: 'not reported by NASS', s: 'planted, but no grain harvested', '-': 'no record' };
 const LOSS = ['drought', 'heat', 'too_wet', 'hail', 'wind', 'freeze', 'price_decline', 'other'];
 const STORMS = ['hail', 'damaging_wind', 'tornado', 'flood', 'other'];
 // [start month, start day, end month, end day, starts the year before harvest]
-const WINDOWS: Record<CropKey, [number, number, number, number, boolean]> = { C: [5, 1, 9, 30, false], S: [5, 1, 10, 31, false], G: [6, 1, 10, 31, false], W: [9, 1, 6, 30, true] };
-const WINDOW_LABEL: Record<CropKey, string> = { C: 'May 1 to Sep 30', S: 'May 1 to Oct 31', G: 'Jun 1 to Oct 31', W: 'Sep 1 of the year before to Jun 30' };
+const WINDOWS: Record<CropKey, [number, number, number, number, boolean]> = { C: [5, 1, 9, 30, false], S: [5, 1, 10, 31, false], G: [6, 1, 10, 31, false], W: [9, 1, 6, 30, true], T: [4, 15, 10, 31, false], R: [4, 1, 9, 30, false] };
+const WINDOW_LABEL: Record<CropKey, string> = { C: 'May 1 to Sep 30', S: 'May 1 to Oct 31', G: 'Jun 1 to Oct 31', W: 'Sep 1 of the year before to Jun 30', T: 'Apr 15 to Oct 31', R: 'Apr 1 to Sep 30' };
 const B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const dayOf = (iso: string) => {
@@ -62,7 +64,7 @@ async function place(env: Env, v: unknown): Promise<{ county: County; via?: stri
   if (!text) throw new ToolError('place is required: a county name such as "Polk County, Iowa", a city such as "Ames, IA", or a 5-digit FIPS code.');
   const ix = await loadIndex(env);
   if (/^\d{5}$/.test(text)) {
-    if (!ix.counties.some(c => c.f === text)) throw new ToolError(`FIPS ${text} is not in Agrigine, which covers California, Delaware, Iowa and Nebraska.`);
+    if (!ix.counties.some(c => c.f === text)) throw new ToolError(`FIPS ${text} is not in Agrigine, which covers every county in the lower 48 states.`);
     return { county: await loadCounty(env, text) };
   }
   const m = search(ix, text);
@@ -79,7 +81,7 @@ async function place(env: Env, v: unknown): Promise<{ county: County; via?: stri
     const city = m.cities[0];
     return { county: await loadCounty(env, city[2]), via: `${city[0]}, ${city[1]} is in this county` };
   }
-  throw new ToolError(`No county or city in Agrigine matches "${text}". Agrigine covers California, Delaware, Iowa and Nebraska; try find_places.`);
+  throw new ToolError(`No county or city in Agrigine matches "${text}". Agrigine covers every county in the lower 48 states; try find_places.`);
 }
 
 const label = (c: County) => ({ county: `${c.n} County, ${STATES[c.s]}`, fips: c.f });
@@ -126,7 +128,7 @@ const SOURCES = 'USDA NASS yields; NOAA ACIS weather; U.S. Drought Monitor; USDA
 
 export const TOOLS: Record<string, Tool> = {
   find_places: {
-    description: 'Find counties and cities in Agrigine by name and get their 5-digit FIPS codes. Agrigine covers every county in California, Delaware, Iowa and Nebraska.',
+    description: 'Find counties and cities in Agrigine by name and get their 5-digit FIPS codes. Agrigine covers every county in the lower 48 states.',
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'A county or city name, optionally with the state, e.g. "Polk", "Story County Iowa", "Grand Island".' } }, required: ['query'] },
     run: async (env, a) => {
       const ix = await loadIndex(env);
@@ -201,23 +203,22 @@ export const TOOLS: Record<string, Tool> = {
       if (to < from || to - from > 61) throw new ToolError('end_date must be on or after start_date and at most 62 days later.');
       if (from < 0 || to > (Date.UTC(LAST_YEAR, 11, 31) - DAY0) / DAY) throw new ToolError('Daily data covers 2000-01-01 to 2025-12-31.');
       const { county: c, via } = await place(env, a.place);
-      const ix = await loadIndex(env), lay = ix.daily, ci = ix.counties.find(x => x.f === c.f)!.i;
+      const ix = await loadIndex(env), lay = ix.daily, ci = ix.counties.find(x => x.f === c.f)!.i, nCounties = ix.counties.length;
       const normals = new Int16Array(await loadNormals(env));
+      const file = new Int16Array(await loadCountyDaily(env, c.f));    // [channel][day since 2000-01-01]
       const week0 = dayOf(ix.weekStart)!;
       const days = [];
       for (let day = from; day <= to; day++) {
-        const date = isoOf(day), y = Number(date.slice(0, 4));
-        const n = (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / DAY, idx = day - (Date.UTC(y, 0, 1) - DAY0) / DAY;
-        const file = new Int16Array(await loadDailyYear(env, y));
+        const date = isoOf(day);
         const v = (ch: string) => {
           const j = lay.channels.indexOf(ch);
-          const raw = file[(j * lay.counties + ci) * n + idx];
+          const raw = file[j * lay.days + day];
           return raw === lay.missing || raw === undefined ? null : raw / lay.scale[j];
         };
         const slot = (Date.UTC(2000, Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) - DAY0) / DAY;
         const norm = (ch: string) => {
           const j = lay.normals.channels.indexOf(ch);
-          const raw = normals[(j * lay.counties + ci) * lay.normals.days + slot];
+          const raw = normals[(j * nCounties + ci) * lay.normals.days + slot];
           return raw === lay.missing || raw === undefined ? null : raw / lay.normals.scale[j];
         };
         const w = Math.floor((day - week0) / 7), cat = c.wkc && w >= 0 && 2 * w + 1 < c.wkc.length ? Number(c.wkc[2 * w]) : null;
@@ -232,7 +233,7 @@ export const TOOLS: Record<string, Tool> = {
       return {
         ...label(c), ...(via ? { matched_by: via } : {}), days,
         notes: ['Normals are 2000-2025 averages for the calendar date.', 'Water balance is rain minus crop water demand (FAO-56 reference evapotranspiration) over the last 30 days.', 'Soil moisture is root-zone wetness, 0 (dry) to 100 (saturated).'],
-        sources: 'NOAA ACIS daily weather; NASA POWER (VPD, ET0, soil moisture); U.S. Drought Monitor.',
+        sources: 'NOAA nClimGrid-Daily county weather; NASA POWER (VPD, ET0, soil moisture); U.S. Drought Monitor.',
       };
     },
   },

@@ -31,14 +31,16 @@ export async function sha256Hex(text: string) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-export type CropKey = 'C' | 'S' | 'W' | 'G';
+export type CropKey = 'C' | 'S' | 'W' | 'G' | 'T' | 'R';
 
 export interface IndexCounty { f: string; n: string; s: string; i: number; c: [number, number]; crops: CropKey[] }
 export type City = [string, string, string, number, number, number]; // name, state, county fips, lon, lat, population
 export interface Index {
   years: number[];
   weekStart: string;
-  daily: { channels: string[]; scale: number[]; missing: number; counties: number; normals: { channels: string[]; scale: number[]; days: number } };
+  /** State code → name, every state in the data. */
+  states: Record<string, string>;
+  daily: { channels: string[]; scale: number[]; missing: number; days: number; normals: { channels: string[]; scale: number[]; days: number } };
   counties: IndexCounty[];
   cities: City[];
 }
@@ -72,7 +74,7 @@ function cached<T>(env: Env, path: string, kind: 'json' | 'bytes'): Promise<T> {
   if (!hit) {
     hit = get(env, path, kind).catch(e => { memory.delete(path); throw e; });
     memory.set(path, hit);
-    const daily = [...memory.keys()].filter(k => k.startsWith('daily/'));
+    const daily = [...memory.keys()].filter(k => k.endsWith('.daily.bin'));
     if (daily.length > 3) memory.delete(daily[0]);
   }
   return hit as Promise<T>;
@@ -81,5 +83,6 @@ function cached<T>(env: Env, path: string, kind: 'json' | 'bytes'): Promise<T> {
 export const loadIndex = (env: Env) => cached<Index>(env, 'api/index.json', 'json');
 export const loadCounty = (env: Env, fips: string) => cached<County>(env, `api/county/${fips}.json`, 'json');
 export const loadSeason = (env: Env, state: string, k: CropKey) => cached<SeasonRows>(env, `api/season/${state}-${k}.json`, 'json');
-export const loadDailyYear = (env: Env, year: number) => cached<ArrayBuffer>(env, `daily/${year}.bin`, 'bytes');
+/** One county's daily weather for every year: int16 [channel][day since 2000-01-01]. */
+export const loadCountyDaily = (env: Env, fips: string) => cached<ArrayBuffer>(env, `county/${fips}.daily.bin`, 'bytes');
 export const loadNormals = (env: Env) => cached<ArrayBuffer>(env, 'daily/normals.bin', 'bytes');

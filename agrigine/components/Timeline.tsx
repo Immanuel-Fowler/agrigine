@@ -1,4 +1,5 @@
 'use client';
+import { dataIndex } from '@/lib/data';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { CROP_NAME, CROP_TITLE } from '@/lib/constants';
@@ -32,11 +33,18 @@ export default function Timeline() {
   const look = useRef({ ink: '#14201A', muted: '#66716A', tick: '#C3CBC4', bar: '#EB6834', band: '#008300', pred: '#7B4FD1', font: 'system-ui' });
   const crop = useRef(s.crop);
 
+  // Share of the shown states' counties in severe drought each week, from the index (pipeline/build_app.py).
   const share = useMemo(() => {
-    const cs = bundle.counties.filter(c => c.wkc && s.states.includes(c.s));
-    const out = new Float32Array(bundle.nWeeks);
-    for (const c of cs) for (let w = 0; w < bundle.nWeeks; w++) if (Number(c.wkc![2 * w]) >= 3) out[w]++;
-    return out.map(v => v / (cs.length || 1));
+    const ix = dataIndex(), out = new Float32Array(bundle.nWeeks);
+    if (!ix?.droughtShare) return out;
+    const weights = new Map<string, number>();
+    for (const c of bundle.counties) if (s.states.includes(c.s)) weights.set(c.s, (weights.get(c.s) ?? 0) + 1);
+    const total = [...weights.values()].reduce((a, b) => a + b, 0) || 1;
+    for (const [code, n] of weights) {
+      const row = ix.droughtShare[code];
+      if (row) for (let w = 0; w < bundle.nWeeks && w < row.length; w++) out[w] += (row[w] / 100) * n;
+    }
+    return out.map(v => v / total);
   }, [bundle, s.states]);
   const shareRef = useRef(share);
 

@@ -34,7 +34,7 @@ export interface ReportCtx {
   years: number[];
 }
 export type Opts = Record<string, unknown>;
-export interface DailyData { data: Int16Array | null; normals: Int16Array | null }
+export interface DailyData { data: Map<Channel, Int16Array> | null; normals: Int16Array | null }
 
 export interface BlockDef {
   name: string;
@@ -376,6 +376,8 @@ const CHANNELS: Partial<Record<Channel, { name: string; unit: string; normal: bo
   srad: { name: 'Sunlight', unit: 'W/m², daily mean', normal: false, power: true, d: 0 },
 };
 const channelOpt = (o: Opts): Channel => (typeof o.channel === 'string' && o.channel in CHANNELS ? (o.channel as Channel) : 'rain30');
+/** The channel a day-by-day block reads, so the CSV export can load just those files. */
+export const dailyChannelOf = channelOpt;
 
 function dailySeries(o: Opts, ctx: ReportCtx, daily: DailyData) {
   const ch = channelOpt(o), info = CHANNELS[ch]!;
@@ -393,8 +395,8 @@ function dailySeries(o: Opts, ctx: ReportCtx, daily: DailyData) {
 }
 
 function DailyView({ o, ctx }: { o: Opts; ctx: ReportCtx }) {
-  const daily = useDaily(ctx.year);
-  if (!daily.data) return <p className="r-empty">Loading daily weather for {ctx.year}…</p>;
+  const ch = channelOpt(o), daily = useDaily(ctx.year, [ch]);
+  if (!daily.data?.has(ch)) return <p className="r-empty">Loading daily weather for {ctx.year}…</p>;
   const { info, start, n, series, normal } = dailySeries(o, ctx, daily);
   const all = normal ? [...series, normal] : series;
   const months = SEASON_MONTHS[ctx.k];
@@ -825,7 +827,7 @@ const farmOf = (o: Opts) => {
 const FARM_CHARTS = ['table', 'line', 'bars', 'pie'] as const;
 const FORECAST_YEARS = Array.from({ length: LAST_PREDICTED_YEAR - LAST_OBSERVED_YEAR }, (_, j) => LAST_OBSERVED_YEAR + 1 + j);
 const pieYearOpt = (o: Opts) => (FORECAST_YEARS.includes(o.pieYear as number) ? (o.pieYear as number) : FORECAST_YEARS[0]);
-const CROP_COLOR: Record<FarmCrop, string> = { corn: '#EDA100', soybeans: '#1BAF7A', winter_wheat: '#EB6834', sorghum: '#E87BA4' };
+const CROP_COLOR: Record<FarmCrop, string> = { corn: '#EDA100', soybeans: '#1BAF7A', winter_wheat: '#EB6834', sorghum: '#E87BA4', cotton: '#2A78D6', rice: '#008300' };
 /** At most six models get a line or bar, one per color in the fixed order. */
 const MAX_MODELS = PLACE_COLORS.length;
 const modelLabel = (m: SavedFarmModel) => `${CROP_LABEL[m.crop]}, ${modelName(m.kind)}`;

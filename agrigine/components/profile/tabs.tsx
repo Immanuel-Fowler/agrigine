@@ -19,7 +19,7 @@ import { CropSpark, DailyYear, DroughtSeasonKey, MonthlyHigh, MonthlyRain, PeerS
 import { useExplorer } from '../explorer-context';
 
 const reportedCount = (d: CropSeries) => [...d.st].filter(x => x === 'r').length;
-const FLOWERING_MONTH: Record<CropKey, string> = { C: 'July', S: 'August', G: 'August', W: 'May' };
+const FLOWERING_MONTH: Record<CropKey, string> = { C: 'July', S: 'August', G: 'August', W: 'May', T: 'July', R: 'July' };
 const Fact = ({ term, value, sub }: { term: string; value: ReactNode; sub?: ReactNode }) => (
   <div>
     <dt>{term}</dt>

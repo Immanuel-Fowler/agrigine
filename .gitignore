@@ -13,3 +13,9 @@ suggestions.md
 .vscode
 .ipynb_checkpoints/
 archive
+# National pipeline raw downloads (re-fetchable)
+data/national/raw/
+data/national/*/_*.parquet
+
+# Built app data (1.6 GB national): pipeline/build_app.py writes it; it is deployed, not committed
+agrigine/public/data/

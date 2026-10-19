@@ -1,11 +1,12 @@
-// USDA RMA crop insurance payouts (Cause of Loss), grouped by cause. Built by scripts/rma_pull.py.
+// USDA RMA crop insurance payouts (Cause of Loss), grouped by cause. Built by pipeline/rma.py; season rows come with
+// each crop's season file, month-of-loss rows with the county detail.
 import type { County, CropKey } from './types';
 
 export const LOSS_GROUPS = ['drought', 'heat', 'wet', 'hail', 'wind', 'freeze', 'price', 'other'] as const;
 export const LOSS_LABEL = ['Drought', 'Heat', 'Too wet', 'Hail', 'Wind', 'Freeze', 'Price decline', 'Other'];
 /** One color per cause, always shown with its label. */
 export const LOSS_COLOR = ['#D98A00', '#E34948', '#2A78D6', '#7B4FD1', '#1BAF7A', '#8FA8BF', '#9AA39C', '#C9BFA6'];
-const CROP_INDEX: Record<CropKey, number> = { C: 0, S: 1, W: 2, G: 3 };
+const CROP_INDEX: Record<CropKey, number> = { C: 0, S: 1, W: 2, G: 3, T: 4, R: 5 };
 
 export interface InsuranceSeason {
   total: number;

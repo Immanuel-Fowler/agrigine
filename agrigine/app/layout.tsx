@@ -10,7 +10,7 @@ const body = Public_Sans({ subsets: ['latin'], variable: '--font-body' });
 
 export const metadata: Metadata = {
   title: { default: 'Agrigine', template: '%s · Agrigine' },
-  description: 'A globe of county crop, drought, weather, soil and satellite data for California, Delaware, Iowa and Nebraska, 2000–2025.',
+  description: 'A globe of crop, drought, weather, soil, storm, insurance and satellite data for every U.S. county, 2000–2025, with predictions ahead.',
 };
 
 export const viewport: Viewport = {

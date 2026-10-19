@@ -248,7 +248,7 @@ export default function GlobeMap({ style, rings, outlines, camera, reduced, onVi
     if (layer.id === 'us-states') {
       const f = object as Feature;
       if (STATE_BY_FIPS[String(f.id)]) return null;
-      return `<b>${esc(String(f.properties?.name ?? ''))}</b><div class="dim">Not in the hackathon data. Agrigine covers California, Delaware, Iowa and Nebraska.</div>`;
+      return `<b>${esc(String(f.properties?.name ?? ''))}</b><div class="dim">Not in the data. Agrigine covers every county in the lower 48 states.</div>`;
     }
     if (layer.id === 'farm-pins') {
       const p = object as FarmPin, c = byFips.get(p.farm.fips);

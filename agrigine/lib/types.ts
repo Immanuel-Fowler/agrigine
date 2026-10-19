@@ -1,17 +1,22 @@
-// Shape of public/data/agrigine.json, written by scripts/build_data.py.
+// Shape of the data the app loads from public/data (written by pipeline/build_app.py). One record per county; the
+// season series are decoded from compact binaries, and the heavy per-county detail (storm reports, insurance rows,
+// weekly drought) is fetched when a county is opened (lib/data.ts loadCountyDetail).
 
-export type CropKey = 'C' | 'S' | 'W' | 'G';
-export type StateCode = 'CA' | 'DE' | 'IA' | 'NE';
+/** Corn, soybeans, winter wheat, grain sorghum, upland cotton, rice. */
+export type CropKey = 'C' | 'S' | 'W' | 'G' | 'T' | 'R';
+/** Two-letter postal code; the list comes from the data index. */
+export type StateCode = string;
 export type Num = number | null;
 export type LngLat = [number, number];
 
-/** One crop's seasons, 2000-2025 from the master table plus predicted 2026-2028. `st` holds one status letter per season. */
+/** One crop's seasons, 2000-2025, plus predicted seasons when loaded. `st` holds one status letter per season. */
 export interface CropSeries {
-  y: Num[]; // yield, bu/ac
+  y: Num[]; // yield, bu/ac (cotton lb/ac, rice lb/ac)
   a: Num[]; // yield vs trend, %
   st: string; // r = reported, n = not reported, s = suppressed (planted, no grain harvested), p = predicted
   ap: Num[]; // acres planted
   ah: Num[]; // acres harvested
+  pd?: Num[]; // production, in the crop's NASS unit (bu, 480-lb bales, cwt)
   pr: Num[]; // season rainfall, mm
   pa: Num[]; // season rainfall vs normal, %
   tv: Num[]; // season mean temperature, C
@@ -21,7 +26,7 @@ export interface CropSeries {
   wk: Num[]; // weeks in D2 or worse
   ds: Num[]; // mean DSCI
 }
-export type SeriesField = Exclude<keyof CropSeries, 'st'>;
+export type SeriesField = Exclude<keyof CropSeries, 'st' | 'pd'>;
 
 export interface IrrigationSeries {
   sh: Num[]; // irrigated share, 0-1
@@ -37,7 +42,7 @@ export interface ModisSeries {
   pk: Num[]; // peak greenness day of year
 }
 
-/** Crop-season weather measures derived from the daily weather (scripts/derive_weather.py). */
+/** Crop-season weather measures derived from the daily weather. */
 export interface SeasonWeather {
   hn: Num[]; // hot nights, low of 22 C or warmer
   fh: Num[]; // days at 32 C or hotter in the flowering month
@@ -64,21 +69,28 @@ export interface County {
   aws: Num; // soil water storage, mm
   dr: Num; // drought-prone soil, %
   nc: Partial<Record<CropKey, Num>>; // NCCPI per crop
+  /** Crops NASS has ever reported for this county; a key in `d` once that crop's season file is loaded. */
+  crops: CropKey[];
   d: Partial<Record<CropKey, CropSeries>>;
   ir?: Partial<Record<CropKey, IrrigationSeries>>;
   md: ModisSeries | null;
   mp?: Num[]; // monthly rainfall, 26 years x 12 months
   mx?: Num[]; // monthly mean daily high, 26 years x 12 months
-  wkc?: string | null; // weekly drought, 2 characters per week from weekStart
+  wkc?: string | null; // weekly drought, 2 characters per week from weekStart (loaded with the county detail)
   sw?: Partial<Record<CropKey, SeasonWeather>>;
   fz?: FreezeSeries;
+  /** Storm reports per crop season: [hail, wind, tornado, flood, other, crop damage USD] per year. */
+  sm?: Partial<Record<CropKey, number[][]>>;
+  /** Every storm report (loaded with the county detail). */
   ev?: StormEvent[];
   /** Crop insurance payouts by season and cause: [season-year index, crop, cause group, USD]; see lib/insurance.ts */
   ins?: [number, number, number, number][];
-  /** Crop insurance payouts by month of loss: [crop, loss-year index, month, USD] */
+  /** Crop insurance payouts by month of loss: [crop, loss-year index, month, USD] (loaded with the county detail) */
   insm?: [number, number, number, number][];
   /** Predicted seasons only: the county's average storm season per crop, [hail, wind, tornado, flood, other, crop damage USD] */
   stm?: Partial<Record<CropKey, number[]>>;
+  /** True once ev, insm and wkc have been fetched. */
+  detail?: boolean;
 }
 
 /** [name, state, county FIPS, longitude, latitude, population] */
@@ -89,5 +101,9 @@ export interface Bundle {
   cities?: City[];
   weekStart: string;
   nWeeks: number;
+  /** State code → name, every state in the data. */
+  states: Record<StateCode, string>;
   counties: County[];
+  /** Which crop season files have been decoded into the counties. */
+  cropsLoaded: CropKey[];
 }

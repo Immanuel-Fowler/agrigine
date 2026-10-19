@@ -1,8 +1,8 @@
 # Agrigine
 
-An open-source research tool for county farm data that farmers can use too. Agrigine puts 26 years (2000–2025) of crop, weather, drought, soil, satellite, storm and crop-insurance data for every county in California, Delaware, Iowa and Nebraska on a 3D globe, with every layer predicted day by day through 2028. Click a county to see its full profile, or build a report to print or export.
+An open-source research tool for county farm data that farmers can use too. Agrigine puts 26 years (2000–2025) of crop, weather, drought, soil, satellite, storm and crop-insurance data for **every county in the lower 48 states** on a 3D globe, for corn, soybeans, winter wheat, grain sorghum, cotton and rice. Click a county to see its full profile, or build a report to print or export. Every source is public and needs no account or API key, so anyone can rebuild the whole dataset.
 
-Built for the DSU *Data to Harvest* hackathon, October 17–18, 2026.
+It started as the DSU *Data to Harvest* hackathon entry (October 17–18, 2026) on four states; it now covers the country and is maintained as an open-source project. The hackathon write-up is kept at the end of this file.
 
 ## Who it is for, and what they decide
 
@@ -14,38 +14,11 @@ Built for the DSU *Data to Harvest* hackathon, October 17–18, 2026.
 
 **The tool:** a web app, used without reading code.
 - **Use it:** <https://agrigine.pages.dev>. Explore needs no account; Report and Predict ask you to sign in because they save to your account.
-- **Run it locally:** `cd agrigine && npm install && npm run dev`, then open <http://localhost:3000>. Needs Node 20+. All data files are committed, so nothing has to be downloaded or rebuilt.
-- **Rebuild the data and models (optional):** `python3 agrigine/scripts/pull_all.py`, then the three notebooks in `notebooks/` in order (see *How a forecast gets into the app*). Python 3.11+.
+- **Run it locally:** `cd agrigine && npm install && npm run dev`, then open <http://localhost:3000>. Needs Node 20+ and the data files in `agrigine/public/data/` (1.6 GB, not in git): download the latest *data* release from GitHub and unzip it there, or build it yourself below.
+- **Rebuild the data from the sources:** `python3 pipeline/pull_all.py` (about 2 hours of downloads, no accounts or keys; MODIS runs longer), then `python3 pipeline/derive.py` and `python3 pipeline/build_app.py`. Python 3.11+ with pandas, pyarrow, requests and geopandas. See [pipeline/README.md](pipeline/README.md).
+- **Retrain the models:** the three notebooks in `notebooks/`, in order (see *How a forecast gets into the app*).
 
-The app itself is TypeScript (Next.js); the data pipeline and every model are Python (`agrigine/scripts/`, `notebooks/`), and the notebooks run on their own as Jupyter notebooks.
-
-### Directions covered
-
-Every direction in the hackathon brief, what the app does for it, and its held-out check. The checks are computed by `notebooks/directions_check.py`, which writes [notebooks/directions_check.md](notebooks/directions_check.md); the model checks are in [BENCHMARKS.md](BENCHMARKS.md).
-
-| Direction | In the app | Check on unseen years |
-|---|---|---|
-| **Crop Loss Early Warning** | Set the date to August 1, color the map by *Expected season yield*; the county profile gives the reasons | D2+ list on the last map before Aug 1 catches 49% of corn and 38% of soybean losses over 2000–2025 (precision 40% / 37%). The model's list, same length, beats it on 2016–2025: 36% vs 33% corn, 43% vs 40% soybeans |
-| **Drought Assistance Targeting** | County profile and the *Drought report card* template; the 4- and 8-week severe-drought chance as the trigger | A 2000–2015 drought ranking predicts 2016–2025 drought weeks (Spearman ρ 0.63, 224 counties) but not which counties lose most (ρ −0.16), so the trigger is current conditions: the drought-chance model scores AUC 0.93 on onsets |
-| **Heat-Stress Advisory** | *Days ≥ 35 °C*, *Hot nights*, *Flowering heat* layers; the in-season yield model warns on heat and drought together | Rule chosen on 2000–2018, checked on 2019–2025: heat days ≥ 7 hits 62% of losses with 17% false alarms; heat + ≥ 2 weeks D2+ hits 78% with 33%; the two tie net, so heat alone is not enough |
-| **Soil and Crop Resilience** | *Soil water storage* and *Drought-prone soil* layers; Soil and land report block | Drought seasons, IA + NE corn: high-storage counties lost 2.8 points *more* than low-storage (90% range −4.1 to −1.5, 1,640 county-seasons). An honest "no protective effect at county level", confounded by irrigation and 2012 |
-| **Grain Supply Outlook** | *Production* layer; 1–3 year yield forecasts with 80% ranges; state totals in reports | Iowa corn, 43 counties reporting every year: trend-only estimate with a range from past trend errors held the real value in 7 of 10 years, 2016–2025. The county forecasts test corn trend at +41% over the place average |
-| **Frost-Safe Planting Calendar** | *Frost risk* layer by date; safe planting date in the profile and the date dial | Dates built on 2000–2018 saw a later frost in 9.7% of 2019–2025 springs (goal ≤ 10%), 251 counties |
-| **Drought Category Reality Check** | *Worst drought level* and *Weeks in severe drought* layers, by state and crop in reports | Level × state × crop table from 2000–2012 predicts 2013–2025 within 2.5 points on average; Nebraska's cells all within 4.3, Iowa's D3/D4 cells miss by 8–17 because 2012 dominates. Recommendation in `directions_check.md` §7 |
-| **AgriAdvisor** | The MCP server (`agrigine/worker/`): five functions an AI assistant calls, each returning the rows behind the answer | Hand-checked questions below |
-
-Hand-checked questions for AgriAdvisor (answers from `data/master_dataset.parquet`):
-
-| Question | Function | Answer |
-|---|---|---|
-| What was Polk County, Iowa's corn yield in 2012? | `get_county_season` | 149.1 bu/ac, 15.5% below normal; worst drought level D3, 11 weeks in D2+ |
-| Which was Story County, Iowa's worst corn year? | `get_county_history` | 2013: 137.2 bu/ac, 24.2% below normal |
-| Which Iowa counties had the most weeks of severe drought in 2012? | `rank_counties` | Lee, Davis and Appanoose, 13 weeks each |
-| Which Nebraska county had the best soybean yields in 2016–2025? | `rank_counties` | Phelps County, 68.8 bu/ac on average |
-| How many years of corn yields does Kent County, Delaware have? | `get_county_history` | All 26, averaging 154.6 bu/ac |
-| Will it rain in Polk County next week? | — | The data can't answer that: it ends December 31, 2025, and the 2026–2028 values are typical-season predictions, not a forecast |
-| What was the tomato yield in Fresno County? | — | The data can't answer that: it covers corn, soybeans, winter wheat and sorghum only |
-| Which field on my farm should I plant first? | — | The data can't answer that: it is county-level; a farmer's own records in Predict are the closest it gets |
+The app itself is TypeScript (Next.js); the data pipeline and every model are Python (`pipeline/`, `notebooks/`), and the notebooks run on their own as Jupyter notebooks.
 
 <details>
 <summary><b>Codebase structure</b> (click to expand)</summary>
@@ -55,17 +28,23 @@ DSU-Hackathon/
 ├── README.md                         # this file
 ├── ARCHITECTURE.md                   # why the app is shaped this way: frontend, globe, backend, models, hosting
 ├── BENCHMARKS.md                     # every model's held-out test scores
-├── data/                             # every data table; see "How the data is stored"
-│   ├── master_dataset.csv / .parquet # hackathon master table: county × crop × year
-│   ├── counties.geojson              # county outlines, feature id = fips
-│   ├── data_dictionary.md            # every master field explained
-│   ├── processed/                    # clean tables, one folder per source
-│   │   ├── nass/  acis/  drought/  soil/  modis/  irrigation/    # hackathon base data
-│   │   ├── derived/  storms/  power/daily/  insurance/  cities/  # added by Agrigine
-│   │   └── master_build_log.json     # checks run when the master was built
-│   └── raw/                          # download caches (gitignored, about 500 MB)
+├── pipeline/                         # the national data pipeline (Python); see "How the data is stored"
+│   ├── README.md                     # every source, what each step writes, sizes and run times
+│   ├── pull_all.py                   # runs every pull in order; each skips what it already has
+│   ├── common.py                     # paths, years, the county list, polite HTTP with retries
+│   ├── counties.py                   # Census county boundaries → counties.parquet, counties.geojson
+│   ├── nclimgrid.py                  # NOAA nClimGrid-Daily: daily Tmax/Tmin/rain for every county
+│   ├── usdm.py                       # U.S. Drought Monitor weekly county maps
+│   ├── nass.py                       # USDA NASS QuickStats bulk file: yields, acres, production, irrigation
+│   ├── soil.py                       # USDA NRCS Soil Data Access: soil water, drought-prone share, NCCPI
+│   ├── rma.py  storms.py  cities.py  # RMA cause of loss, NOAA Storm Events, Census places
+│   ├── power.py                      # NASA POWER: soil moisture, VPD, ET0, sunlight, wind, humidity
+│   ├── modis.py                      # NASA MODIS greenness via the ORNL subsets API
+│   ├── derive.py                     # the season table (county × crop × year), freeze dates, monthly weather
+│   └── build_app.py                  # writes agrigine/public/data/ in the layout the app loads
+├── data/national/                    # pipeline output (gitignored): one parquet table per source, raw/ caches
 ├── notebooks/                        # predictive modeling; see "Predictive modeling"
-│   ├── directions_check.py           # held-out checks for every hackathon direction → directions_check.md
+│   ├── directions_check.py           # the hackathon's held-out checks (four-state data) → directions_check.md
 │   ├── Agrigine_Forecasts.ipynb      # 2026–2028 season forecasts: 4 candidate models, tested on 2016–2025
 │   ├── Agrigine_Daily_Predictions.ipynb  # day by day: season yield, drought chance, frost risk, typical weather
 │   ├── Agrigine_2026_2028.ipynb      # every layer for every day of 2026–2028, pre-run into app files
@@ -100,9 +79,9 @@ DSU-Hackathon/
 │   ├── lib/
 │   │   ├── metrics.ts                # every map layer: how to read it, color it, format it
 │   │   ├── state.ts                  # Explore state (reducer) and URL parsing
-│   │   ├── daily.ts                  # dates (records to 2025, predictions to 2028), the daily weather reader
+│   │   ├── daily.ts                  # dates, and the daily weather reader (per-channel year files, per-county files)
 │   │   ├── predict.ts                # reader for the prediction files: season yield, drought chance, frost
-│   │   ├── data.ts                   # loads the data bundle, merges in the 2026–2028 predictions, map outlines
+│   │   ├── data.ts                   # loads the index, outlines and season files; crops and county detail on demand
 │   │   ├── compute.ts, bins.ts, colors.ts   # turning values into map colors
 │   │   ├── insurance.ts, storms.ts          # insurance and storm summaries
 │   │   ├── constants.ts, format.ts, types.ts
@@ -110,105 +89,98 @@ DSU-Hackathon/
 │   │   ├── farmcsv.ts                # reads and checks farmers' CSV uploads
 │   │   ├── farmmodel.ts              # the farm models, fitted in the browser, and county-from-location
 │   │   └── report/                   # report settings format, saving, places, CSV export
-│   ├── public/data/                  # files the browser downloads
-│   │   ├── agrigine.json             # season-level data for every county, 2000–2025
-│   │   ├── daily/                    # 2000.bin … 2025.bin recorded, 2026.bin … 2028.bin predicted,
-│   │   │                             # normals.bin, index.json
-│   │   ├── predict/                  # written by the notebooks
-│   │   │   ├── 2000.bin … 2028.bin   # day by day: each season's expected yield, chance of severe drought
-│   │   │   ├── static.bin            # by calendar date: frost risk, typical high and 30-day rain
-│   │   │   ├── future.json           # every season-level value for 2026–2028
-│   │   │   └── index.json            # layout, trend yields, test scores
-│   │   └── api/                      # small per-county files the MCP server reads
+│   ├── public/data/                  # files the browser downloads (1.6 GB, gitignored; built by pipeline/build_app.py)
+│   │   ├── index.json                # every county: name, place, soil, crops; cities; states; file layouts
+│   │   ├── geo.json                  # county outlines
+│   │   ├── season/                   # common.bin + one <crop>.bin per crop: [field][county][year] int16
+│   │   ├── drought/<year>.bin        # the year's weekly Drought Monitor maps for every county
+│   │   ├── storms/<year>.json        # the year's storm reports by county
+│   │   ├── county/<fips>.json        # one county's storm reports, insurance rows, weekly drought
+│   │   ├── county/<fips>.daily.bin   # one county's daily weather, every channel, 2000–2025
+│   │   ├── daily/<year>/<channel>.bin  # one channel for every county, one year (what the map colors by)
+│   │   ├── daily/normals.bin         # 2000–2025 averages by calendar day
+│   │   ├── predict/                  # written by the notebooks (being retrained on the national data)
+│   │   └── api/                      # small per-county and per-state files the MCP server reads
 │   ├── worker/                       # MCP server on Cloudflare Workers (own package.json)
 │   │   ├── src/index.ts              # MCP protocol: JSON-RPC over HTTP at /mcp
 │   │   ├── src/tools.ts              # the 5 read-only tools
 │   │   ├── src/data.ts               # reads and caches the site's /data files
 │   │   └── wrangler.jsonc            # Worker name and the data URL
-│   ├── scripts/                      # Python data pipeline
-│   │   ├── pull_all.py               # runs every step below, in order
-│   │   ├── storm_events_pull.py  power_pull.py  rma_pull.py  cities_pull.py
-│   │   ├── derive_weather.py         # season weather measures from the daily weather
-│   │   ├── build_data.py             # writes public/data/agrigine.json
-│   │   ├── build_daily.py            # writes public/data/daily/
-│   │   ├── build_api.py              # writes public/data/api/ for the MCP server
-│   │   └── requirements.txt
 │   ├── docs/                         # UI brief for AI, UI inventory, meteorology data plan
 │   ├── README.md                     # app run and rebuild steps
 │   ├── AGENTS.md                     # Next.js notes for AI coding agents
 │   └── package.json  next.config.ts  tsconfig.json  eslint.config.mjs
-├── docs/                             # hackathon brief, dataset specification, briefings
-└── archive/                          # original hackathon README, license, starter code and
-                                      # pull scripts (gitignored, local only)
+└── docs/                             # the hackathon brief and dataset specification, kept for reference
 ```
 
 </details>
 
 ## How the data is stored
 
-There is no database. All data is files in this repo, in three layers:
+There is no database. Everything is files, in three layers, and every layer is rebuilt by code in this repo from public sources that need no account or key:
 
-1. **`data/raw/`** holds what the scripts downloaded. It is a cache, gitignored, and rebuilt on demand.
-2. **`data/` and `data/processed/`** hold clean tables, one folder per source. Large daily tables are Parquet; the rest are CSV. This is the layer to use for analysis.
-3. **`agrigine/public/data/`** holds compact copies of layer 2 that the web app downloads.
+1. **`data/national/raw/`**: what the pullers downloaded, a cache (gitignored). A re-run only fetches what is missing.
+2. **`data/national/<source>/`**: one clean parquet table per source (gitignored, ~600 MB). This is the layer for analysis and for the notebooks.
+3. **`agrigine/public/data/`**: compact copies of layer 2 in the layout the web app and the MCP server load (gitignored, 1.6 GB). Built in one step, deployed to Cloudflare Pages, and attached to GitHub releases so a clone doesn't have to rebuild it.
 
-A few rules hold everywhere:
+Rules that hold everywhere:
 
-- **Every table joins on `fips`**, the 5-digit county code. Always read it as text, or California's `06001` turns into `6001` and joins fail silently.
-- **Coverage:** 253 counties, 2000–2025. Corn, soybeans, winter wheat and grain sorghum.
-- **Season windows:** season totals use fixed windows: corn May–Sep, soybeans May–Oct, sorghum Jun–Oct, winter wheat Sep–Jun. Wheat's year is its harvest year, so wheat 2012 runs from Sep 2011 to Jun 2012.
+- **Every table joins on `fips`**, the 5-digit county code, always as text (`06001`, never `6001`).
+- **Coverage:** 3,109 counties, the lower 48 states and DC, 2000–2025. Six crops: corn, soybeans, winter wheat, grain sorghum, upland cotton, rice. Alaska, Hawaii and the territories are left out because NASS publishes almost no county yields for these crops there.
+- **Season windows** are fixed per crop: corn May 1–Sep 30, soybeans May 1–Oct 31, sorghum Jun 1–Oct 31, winter wheat Sep 1–Jun 30 (its year is the harvest year, so wheat 2012 runs from Sep 2011), cotton Apr 15–Oct 31, rice Apr 1–Sep 30.
+- **Units are NASS's:** bushels per acre for corn, soybeans, wheat and sorghum; pounds per acre for cotton and rice; production in bushels, 480-lb bales and hundredweight respectively.
 
-### Hackathon base data
+### The sources, and the table each one becomes
 
-The organizers built these files; the repo ships them as-is. Their pull scripts are in `archive/src/build/`, which is local only. Re-pulling needs a free NASS API key, and MODIS needs a Google Earth Engine account. `data/data_dictionary.md` documents every field.
+`python3 pipeline/pull_all.py` runs these in order. Each writes one table under `data/national/` and skips work it has already done, so it can be stopped and resumed. Details, sizes and run times are in [pipeline/README.md](pipeline/README.md).
 
-| File | One row is | Source | Built by |
+| Table | One row is | Source (public, no account) | Step |
 |---|---|---|---|
-| `data/master_dataset.csv` (+ `.parquet`) | A county × crop × year (17,056 rows, 21 fields): yield and trend, acres, season rain and heat, drought, soil | Joins the four panels below | `build_master.py` |
-| `processed/nass/nass_raw.parquet` | One published NASS number: yield, acres harvested or acres planted | USDA NASS Quick Stats API | `NASS_data_pull.py` |
-| `processed/acis/weather_daily.parquet` | A county × day, 1999–2025: high, low, rain (2.5M rows) | NOAA ACIS GridData, gridded and averaged over each county | `ACIS_data_pull.py` |
-| `processed/drought/drought_weekly.parquet` | A county × week: % of area in each drought level D0–D4, and the drought intensity score (DSCI) | U.S. Drought Monitor API | `USDM_data_pull.py` |
-| `processed/soil/soil_county.parquet` | A county: water the soil holds, % drought-prone soil, crop productivity index (NCCPI) | USDA NRCS Soil Data Access (SSURGO) | `SSURGO_data_pull.py` |
-| `processed/modis/modis_ndvi_county.csv` (+ `.parquet`) | A county × year: satellite greenness (NDVI, EVI) and its peak date | NASA MODIS MOD13Q1 via Google Earth Engine | `MODIS_gee_pull.py` |
-| `processed/irrigation/nass_irrigation.parquet` | A county × crop × year: irrigated share, irrigated and dryland yields (mostly Nebraska) | USDA NASS Quick Stats API | `NASS_irrigation_pull.py` |
-| `data/counties.geojson` | A county outline | U.S. Census county boundaries | supplied |
+| `counties/counties.parquet`, `counties.geojson` | A county: name, state, centroid, land area; simplified outline | U.S. Census cartographic boundaries, 1:500k | `counties.py` |
+| `weather/daily_<year>.parquet` | A county × day: high, low, mean, rain (1.15M rows a year) | NOAA nClimGrid-Daily county averages, from NOAA's open data bucket (replaces the ACIS station pulls the hackathon used) | `nclimgrid.py` |
+| `drought/drought_weekly.parquet` | A county × week: % of area in D0–D4 (cumulative) and the DSCI (4.2M rows) | U.S. Drought Monitor data services | `usdm.py` |
+| `nass/nass_county.parquet` | A county × crop × year × practice (all / irrigated / non-irrigated): yield, planted and harvested acres, production, status (reported / suppressed / not reported) | USDA NASS QuickStats bulk crops file (1.1 GB, streamed and filtered) | `nass.py` |
+| `soil/soil_county.parquet` | A county: plant-available water in the top 100 cm, share of drought-prone soil, NCCPI for corn, soybeans, small grains and cotton | USDA NRCS Soil Data Access (SSURGO), area-weighted over the county's map units | `soil.py` |
+| `insurance/cause_of_loss.parquet` | A county × crop × crop year × cause × month of loss: payouts and policies paid, with causes folded into eight groups | USDA RMA Cause of Loss yearly files | `rma.py` |
+| `storms/storm_events.parquet` | One county-filed storm report (935,260): date, type, size, crop and property damage | NOAA NCEI Storm Events | `storms.py` |
+| `cities/cities.parquet` | One place with population, assigned to the county that contains it | U.S. Census Gazetteer and population estimates | `cities.py` |
+| `power/daily_<year>.parquet` | A county × day: air dryness (VPD), crop water demand (FAO-56 ET0), sunlight, wind, humidity, root-zone soil wetness | NASA POWER point API at each county centroid (MERRA-2) | `power.py` |
+| `modis/modis_16day.parquet`, `modis_county.parquet` | A county × 16-day composite, and per year: NDVI and EVI mean, peak, peak date | NASA MODIS MOD13Q1 through the ORNL DAAC subsets API, sampled in a 9 × 9 km box at the centroid | `modis.py` |
+| `season/season.parquet` | A county × crop × year: yield and its anomaly vs the county trend, acres, production, season rain (and vs normal), mean temperature, heat days, GDD, worst drought level, weeks in D2+, mean DSCI, hot nights, flowering heat days, longest dry spell, heavy-rain days | Computed from the tables above with the hackathon's definitions | `derive.py` |
+| `season/freeze.parquet`, `season/monthly.parquet` | A county × year: last spring and first fall freeze, spring rain; a county × month: rain and mean high | Computed from the daily weather | `derive.py` |
 
-The `*_failures.json` files list requests that failed during each pull.
+How some values are made:
 
-### Data Agrigine adds
-
-Each script below downloads into `data/raw/<source>/`, keeps only the four states and four crops, and writes one clean table. `python3 agrigine/scripts/pull_all.py` runs them all in order and skips any step whose output already exists.
-
-| File | One row is | Source | Script |
-|---|---|---|---|
-| `processed/derived/weather_season.csv` | A county × crop × season: hot nights (low ≥ 22 °C), heat days at flowering, longest dry spell, heavy-rain days | Computed from the ACIS daily weather; no download | `derive_weather.py` |
-| `processed/derived/freeze_dates.csv` | A county × year: last spring and first fall freeze, frost-free days, spring rain | Computed from the ACIS daily weather | `derive_weather.py` |
-| `processed/storms/storm_events.csv` | One storm report (82,278 rows): date, type, size, crop and property damage | NOAA NCEI Storm Events yearly files | `storm_events_pull.py` |
-| `processed/power/daily/<year>.parquet` | A county × day, 1999–2025: air dryness (VPD), crop water demand (ET0), sunlight, wind, humidity, root-zone soil wetness | NASA POWER API, read at each county's center | `power_pull.py` |
-| `processed/insurance/cause_of_loss.csv` | A county × crop × crop year × cause × month of loss (201,556 rows): payouts and policies paid | USDA Risk Management Agency, Cause of Loss files | `rma_pull.py` |
-| `processed/cities/cities.csv` | One city or town (1,999 rows): location, county, 2024 population | U.S. Census 2024 Gazetteer and 2024 population estimates | `cities_pull.py` |
-
-How some of these values are made:
-
-- **Crop water demand (ET0)** uses the standard FAO-56 Penman–Monteith formula, from NASA POWER temperature, humidity, wind and sunlight.
-- **Air dryness (VPD)** is calculated from temperature and humidity.
-- **Insurance causes** are folded from RMA's many cause names into eight groups: drought, heat, too wet, hail, wind, freeze, price decline and other. Price decline is a market loss, not crop damage.
-- **Storm reports** are only the ones NOAA files by county (hail, wind, tornadoes, floods). Drought and heat reports are filed by forecast zone and are not included.
-- **Each city's county** is found by testing which county outline contains the city's point.
+- **Yield anomaly** is the residual of an ordinary least-squares trend through the county's 2000–2025 yields, divided by the fitted value; NaN with fewer than 10 reported yields.
+- **Growing degree days** use crop base and cap temperatures (corn and soybeans 10/30 °C, wheat 0/26, sorghum 10/38, cotton 15.6/35, rice 10/35).
+- **Drought in a season** counts the weekly maps whose date falls in the window: the worst level with more than 1% of the county, weeks with D2+ on more than 1%, and the mean DSCI.
+- **Crop water demand (ET0)** is FAO-56 Penman–Monteith from POWER's temperature, humidity, wind and sunlight; **air dryness (VPD)** from temperature and humidity.
+- **Insurance causes** fold RMA's many cause names into drought, heat, too wet, hail, wind, freeze, price decline and other. Price decline is a market loss, not crop damage.
+- **Storm reports** are only the ones NOAA files by county (hail, wind, tornadoes, floods). Zone-filed events (drought, heat, winter storms) are not included.
 
 ### What the web app loads
 
-All of these are checked in. The first two are built from layer 2; the predictions come from the notebooks.
+One file could not hold 3,109 counties, so `pipeline/build_app.py` splits the data by what a screen needs at once. The browser starts with about 10 MB and fetches the rest as you go:
 
-- **`agrigine/public/data/agrigine.json`** (about 6 MB, built by `build_data.py`) holds every county's outline and all its season-level numbers. That includes the master fields, irrigation, MODIS, monthly weather, weekly drought, derived weather, storms, insurance and cities.
-- **`agrigine/public/data/daily/`** (built by `build_daily.py`) holds the day-by-day weather.
-  - There is one file per year of 16-bit integers, laid out as `[measure][county][day]`: `2000.bin` to `2025.bin` are records, and `2026.bin` to `2028.bin` are predictions in the same layout.
-  - There are 13 measures: high, low, rain, 7- and 30-day rain, days since rain, VPD, ET0, sunlight, wind, humidity, 30-day water balance and soil moisture.
-  - `normals.bin` holds the 2000–2025 average for each calendar day, and `index.json` describes the layout.
-  - The app downloads only the year the date dial is on.
-- **`agrigine/public/data/predict/`** holds the predictions; see "Predictive modeling".
+| File | Holds | Loaded when |
+|---|---|---|
+| `index.json` (0.8 MB) | Every county's name, state, centroid, soil and crops; cities; state names; the layout of every other file; each state's weekly share of counties in severe drought (for the timeline) | At start |
+| `geo.json` (2 MB) | Every county's outline | At start |
+| `season/common.bin` (5 MB) | County-wide season fields as `[field][county][year]` int16: greenness, freeze dates, spring rain, monthly rain and highs | At start |
+| `season/<crop>.bin` (5.5 MB each) + `.status` | One crop's season fields for every county: yield and anomaly, acres, production, season weather and drought, derived weather, irrigation, insurance payouts by cause group, storm counts and damage by season | When that crop is selected |
+| `daily/<year>/<channel>.bin` (2.3 MB) | One daily measure for every county, one year | When the map colors by a day-by-day layer, for the year on the dial |
+| `daily/normals.bin` | 2000–2025 averages by calendar day | With the first daily layer |
+| `drought/<year>.bin` (0.7 MB) | That year's weekly Drought Monitor maps for every county | With the year on the dial |
+| `storms/<year>.json` | That year's storm reports by county | With the "storms in the last 7 days" layer |
+| `county/<fips>.json` | One county's full storm list, insurance rows by season and by month, weekly drought | When a county's profile opens |
+| `county/<fips>.daily.bin` (250 KB) | One county's daily weather, every channel, 2000–2025 | When a county's profile opens, or a report needs it |
+| `api/` | Small per-county and per-state JSON files | By the MCP server, which has 10 ms of CPU per request |
+
+Every scale and field order is written into `index.json`, so the app reads the layout from the data rather than hard-coding it. The reader code is `agrigine/lib/data.ts` (index, outlines, season files, county detail) and `agrigine/lib/daily.ts` (daily channels, per-county files, drought weeks).
 
 ## Predictive modeling
+
+> **Status.** The models and scores below were built on the hackathon's four-state data. The pipeline is now national, and the notebooks are being rewritten to train on `data/national/`; until that lands, the app shows records only (2000–2025) and the predicted layers are empty. The methods and the test protocol stay the same.
 
 Every layer in the app is predicted, for every county and every day, through December 31, 2028. Drag the date dial past 2025 and everything on screen is a prediction, marked **Predicted**. The work is in three notebooks in `notebooks/`, which write their results into the app's own file formats.
 
@@ -235,7 +207,7 @@ Every prediction starts from the same point, the last day of data (December 31, 
 
 ### How a forecast gets into the app
 
-1. **Data.** `python3 agrigine/scripts/pull_all.py` refreshes everything in `data/` and the app's recorded files (see "Data Agrigine adds").
+1. **Data.** `python3 pipeline/pull_all.py`, then `pipeline/derive.py` and `pipeline/build_app.py`, refresh everything in `data/national/` and the app's recorded files (see "How the data is stored").
 2. **Notebooks**, in this order, using the kernel *Agrigine model (sklearn 1.6.1)* from `notebooks/.venv`. Each runs in a few minutes or less on an Apple Silicon Mac, training on all cores at once.
    1. `Agrigine_Forecasts.ipynb` tests the candidate models and writes 2026–2028 season forecasts to `notebooks/forecasts/`.
    2. `Agrigine_Daily_Predictions.ipynb` writes the day-by-day predictions for 2000–2025 to `agrigine/public/data/predict/`. Each year comes from a model that never saw it, so the past shows what the model would have said at the time.
@@ -365,11 +337,11 @@ No fitted model. Spring risk on day d = share of 2000–2025 years whose last sp
 **Everything runs on free tiers, so hosting costs nothing.** There's no app server. The site is plain files, and the few moving parts are managed services.
 
 - **The site: Cloudflare Pages.**
-  - `next.config.ts` sets `output: "export"`, so `npm run build` pre-renders every page to plain HTML, JS and CSS in `agrigine/out/`. It also copies in the data files from `public/data/` (about 115 MB in 330 files).
+  - `next.config.ts` sets `output: "export"`, so `npm run build` pre-renders every page to plain HTML, JS and CSS in `agrigine/out/`. It also copies in the data files from `public/data/` (about 1.6 GB in 6,600 files for the whole country).
   - `npm run deploy` builds the site and uploads `out/` to the Pages project `agrigine` with `wrangler pages deploy`.
   - Deploys are direct uploads. Pushing to GitHub doesn't deploy anything; to publish a change, run the deploy command.
   - Cloudflare serves and caches the files from its edge network. Requests and bandwidth for static files are free and unlimited.
-  - The free plan allows up to 20,000 files per deploy and 25 MiB per file. The largest file today is `agrigine.json`, at 6.6 MB.
+  - The free plan allows up to 20,000 files per deploy and 25 MiB per file. The largest files are the per-crop season files at 5.5 MB; `wrangler` uploads only files whose content changed, so a data refresh re-uploads what the refresh touched.
   - There are no Pages Functions and no server rendering. Pages that need account data, such as Profile and My farm data, load it in the browser after the page opens.
 - **The MCP server: a Cloudflare Worker** (`agrigine/worker/`, deployed with `npm run deploy:mcp`).
   - AI assistants such as Claude connect to it and call five read-only tools: `find_places`, `get_county_season`, `get_county_history`, `get_daily_weather` and `rank_counties`. With a personal key made on the Profile page (sent as `Authorization: Bearer agk_…`), three more read that person's own data: `my_farms`, `my_records` and `my_reports`. Only the key's SHA-256 is stored; the Worker checks it through `SECURITY DEFINER` functions in Supabase, so it holds no secrets and keys are read-only.
@@ -381,7 +353,7 @@ No fitted model. Spring risk on day d = share of 2000–2025 years whose last sp
   - Confirmation and password-reset emails link back to the site. Those return addresses are set in the Supabase dashboard under Authentication → URL Configuration, so update them there if the site moves.
   - Free projects pause after a week with no activity. Restore a paused project from the Supabase dashboard.
 - **Satellite imagery: NASA GIBS.** The browser loads map tiles straight from NASA's servers, with no key and no cost. None of that traffic goes through our hosting.
-- **Updating data or predictions:** re-run `agrigine/scripts/` or the notebooks (both write into `public/data/`), then run `npm run deploy` again. Nothing needs restarting.
+- **Updating data or predictions:** re-run the pipeline (`pipeline/pull_all.py`, `derive.py`, `build_app.py`) or the notebooks, then `npm run deploy`. Nothing needs restarting.
 
 ### Backend
 
@@ -394,14 +366,14 @@ No fitted model. Spring risk on day d = share of 2000–2025 years whose last sp
     - `farms` and `farm_models`: each farm's location and the models built for it, visible only to the owner
   - Sharing goes through three database functions that look up accounts by email.
   - The browser code is in `agrigine/lib/supabase.ts` and `agrigine/lib/account.ts`.
-- **Data pipeline: Python** (`agrigine/scripts/`) pulls each source and writes every file described above.
+- **Data pipeline: Python** (`pipeline/`) pulls each source, derives the season table and writes every file described above. Every source is public with no account or key, so a fork can rebuild the dataset from nothing.
 - **Predictions: Jupyter notebooks** (`notebooks/`) with scikit-learn, pre-run into files the app serves. No model runs in the browser or on a server.
 
 ### Frontend
 
 A Next.js app in `agrigine/`. The top bar switches between Explore, Report and Predict; the profile button opens the account pages. Explore is open to everyone; Report and Predict ask you to sign in first, because what they make (reports, shares, farms and models) is saved to the account.
 
-- **Explore (`/`):** a 3D globe (or flat map) over satellite imagery. Counties are colored by any of about 60 layers. Click a county for its full profile, and use the date dial at the bottom to move day by day.
+- **Explore (`/`):** a 3D globe (or flat map) over satellite imagery. All 3,109 counties are colored by any of about 60 layers. Click a county for its full profile (its detail files load on click), and use the date dial at the bottom to move day by day (each year's files load as the dial reaches them).
   - **Layers:** each layer is one entry in `lib/metrics.ts`, which says how to read its value, color it and format it.
   - **Shareable views:** the current view lives in the URL, so any view can be shared as a link.
 - **Reports (`/reports`):** build a report from blocks, preview it live, then print it to PDF or download its data as CSV.
@@ -432,6 +404,39 @@ npm run deploy                                # publish to Cloudflare Pages (aft
 | **topojson-client**, **world-atlas**, **us-atlas** | Country and state outlines |
 | **Google Fonts** via `next/font` | Big Shoulders for titles, Public Sans for text |
 | **ESLint 9** | Code checks |
-| **Python 3.11+** with **pandas**, **numpy**, **pyarrow**, **matplotlib** | The data pipeline: reading and writing tables, the math for derived measures, and point-in-polygon for cities |
+| **Python 3.11+** with **pandas**, **numpy**, **pyarrow**, **requests**, **geopandas** | The data pipeline: streaming the public sources, the season table, and the app's files |
 | **scikit-learn 1.6.1**, **joblib**, **Jupyter** | The prediction notebooks: gradient boosting, the neural network and trend models, trained in parallel on all cores |
 | **Supabase** | Sign-in and the account database (saved reports, shares, farm records) |
+
+## Hackathon origins
+
+<details>
+<summary><b>The DSU Data to Harvest submission</b> (click to expand)</summary>
+
+These results were computed on the hackathon's four-state dataset (California, Delaware, Iowa, Nebraska; 253 counties). Every direction in the hackathon brief, what the app does for it, and its held-out check. The checks are computed by `notebooks/directions_check.py`, which writes [notebooks/directions_check.md](notebooks/directions_check.md); the model checks are in [BENCHMARKS.md](BENCHMARKS.md).
+
+| Direction | In the app | Check on unseen years |
+|---|---|---|
+| **Crop Loss Early Warning** | Set the date to August 1, color the map by *Expected season yield*; the county profile gives the reasons | D2+ list on the last map before Aug 1 catches 49% of corn and 38% of soybean losses over 2000–2025 (precision 40% / 37%). The model's list, same length, beats it on 2016–2025: 36% vs 33% corn, 43% vs 40% soybeans |
+| **Drought Assistance Targeting** | County profile and the *Drought report card* template; the 4- and 8-week severe-drought chance as the trigger | A 2000–2015 drought ranking predicts 2016–2025 drought weeks (Spearman ρ 0.63, 224 counties) but not which counties lose most (ρ −0.16), so the trigger is current conditions: the drought-chance model scores AUC 0.93 on onsets |
+| **Heat-Stress Advisory** | *Days ≥ 35 °C*, *Hot nights*, *Flowering heat* layers; the in-season yield model warns on heat and drought together | Rule chosen on 2000–2018, checked on 2019–2025: heat days ≥ 7 hits 62% of losses with 17% false alarms; heat + ≥ 2 weeks D2+ hits 78% with 33%; the two tie net, so heat alone is not enough |
+| **Soil and Crop Resilience** | *Soil water storage* and *Drought-prone soil* layers; Soil and land report block | Drought seasons, IA + NE corn: high-storage counties lost 2.8 points *more* than low-storage (90% range −4.1 to −1.5, 1,640 county-seasons). An honest "no protective effect at county level", confounded by irrigation and 2012 |
+| **Grain Supply Outlook** | *Production* layer; 1–3 year yield forecasts with 80% ranges; state totals in reports | Iowa corn, 43 counties reporting every year: trend-only estimate with a range from past trend errors held the real value in 7 of 10 years, 2016–2025. The county forecasts test corn trend at +41% over the place average |
+| **Frost-Safe Planting Calendar** | *Frost risk* layer by date; safe planting date in the profile and the date dial | Dates built on 2000–2018 saw a later frost in 9.7% of 2019–2025 springs (goal ≤ 10%), 251 counties |
+| **Drought Category Reality Check** | *Worst drought level* and *Weeks in severe drought* layers, by state and crop in reports | Level × state × crop table from 2000–2012 predicts 2013–2025 within 2.5 points on average; Nebraska's cells all within 4.3, Iowa's D3/D4 cells miss by 8–17 because 2012 dominates. Recommendation in `directions_check.md` §7 |
+| **AgriAdvisor** | The MCP server (`agrigine/worker/`): five functions an AI assistant calls, each returning the rows behind the answer | Hand-checked questions below |
+
+Hand-checked questions for AgriAdvisor (answers from the four-state master table):
+
+| Question | Function | Answer |
+|---|---|---|
+| What was Polk County, Iowa's corn yield in 2012? | `get_county_season` | 149.1 bu/ac, 15.5% below normal; worst drought level D3, 11 weeks in D2+ |
+| Which was Story County, Iowa's worst corn year? | `get_county_history` | 2013: 137.2 bu/ac, 24.2% below normal |
+| Which Iowa counties had the most weeks of severe drought in 2012? | `rank_counties` | Lee, Davis and Appanoose, 13 weeks each |
+| Which Nebraska county had the best soybean yields in 2016–2025? | `rank_counties` | Phelps County, 68.8 bu/ac on average |
+| How many years of corn yields does Kent County, Delaware have? | `get_county_history` | All 26, averaging 154.6 bu/ac |
+| Will it rain in Polk County next week? | — | The data can't answer that: it ends December 31, 2025, and the 2026–2028 values are typical-season predictions, not a forecast |
+| What was the tomato yield in Fresno County? | — | The data can't answer that: it covers corn, soybeans, winter wheat and sorghum only |
+| Which field on my farm should I plant first? | — | The data can't answer that: it is county-level; a farmer's own records in Predict are the closest it gets |
+
+</details>

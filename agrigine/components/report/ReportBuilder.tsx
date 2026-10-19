@@ -15,7 +15,7 @@ import {
 import { browserStore } from '@/lib/report/store';
 import { useAuth } from '@/lib/supabase';
 import type { Bundle, CropKey } from '@/lib/types';
-import { BLOCKS, type ReportCtx } from './blocks';
+import { BLOCKS, dailyChannelOf, type ReportCtx } from './blocks';
 
 const ALL_YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, j) => FIRST_YEAR + j);
 const yearOption = (y: number) => (isPredictedYear(y) ? `${y} · predicted` : String(y));
@@ -230,7 +230,8 @@ function ReportBuilder({ bundle }: { bundle: Bundle }) {
   };
 
   const exportCsv = async () => {
-    const daily = spec.blocks.some(b => BLOCKS[b.type].daily) ? await loadDailyYear(year) : undefined;
+    const channels = [...new Set(spec.blocks.filter(b => BLOCKS[b.type].daily).map(b => dailyChannelOf(b.options)))];
+    const daily = channels.length ? await loadDailyYear(year, channels) : undefined;
     const rows: Row[] = spec.blocks.flatMap(b => BLOCKS[b.type].rows(b.options, ctx, daily));
     download(`${slug(spec.title)}.csv`, toCsv(rows), 'text/csv');
   };

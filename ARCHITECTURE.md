@@ -4,7 +4,7 @@
 
 Agrigine answers one question for a farmer, insurer or researcher: *what is happening to crops in this county, on this day, and what is likely next?* Three choices follow from that and explain most of the design.
 
-1. **The data is small enough to ship whole.** About 300 counties × 26 years × 60 layers, plus daily weather, fits in ~115 MB of compact files. So there is no database query path and no API server for the data: the browser downloads what it needs and computes every layer, chart and profile itself. That makes every interaction instant, works offline once loaded, and costs nothing to serve.
+1. **The data is static files, split by what a screen needs.** 3,109 counties × 26 years × 60 layers plus daily weather is ~1.6 GB, so it is not shipped whole: a small index and the outlines load first (~10 MB), then one crop's seasons, one daily channel for the year on the dial, and one county's detail when its profile opens. There is still no database query path and no API server: the browser fetches files from a CDN and computes every layer, chart and profile itself. Every source behind those files is public and needs no account or key, so anyone can rebuild them.
 2. **Predictions are pre-run, not hosted.** Every forecast starts from the same fixed point (the last day of data) and is the same for everyone, so it is computed once in notebooks and served as files, exactly like the historical data. No model server, no cold starts, no GPU bill.
 3. **Only the personal parts need a backend.** Accounts, saved reports, shares and a farmer's own field records are the only state that differs per person. That goes to a managed Postgres (Supabase) with row-level security, reached directly from the browser. Farm models are tiny (a handful of coefficients), so even those are fitted in the browser and only their results are saved.
 
@@ -13,7 +13,7 @@ The result is a static site plus two free managed services, with the heavy work 
 ```
                  offline, when data changes                      at run time
 ┌──────────────────────────────┐   ┌──────────────────────────┐   ┌──────────────────────────────┐
-│ scripts/  (Python pipeline)  │──▶│ public/data/ (static     │──▶│ Browser: Next.js static site │
+│ pipeline/ (Python pulls)     │──▶│ public/data/ (static     │──▶│ Browser: Next.js static site │
 │ notebooks/ (model training)  │   │ files on Cloudflare Pages)│   │  computes layers, charts,    │
 └──────────────────────────────┘   └─────────────┬────────────┘   │  profiles, farm models       │
                                                  │                └──────┬────────────────┬──────┘
@@ -37,7 +37,7 @@ A Next.js 16 app in `agrigine/`, exported as static files (`output: "export"`). 
 | `app/` | One route per page: `/` Explore, `/reports`, `/predict`, `/account`, `/data`. Each is a thin server component that renders the top bar and a client loader. `globals.css` holds every style, as design tokens (colors, type, spacing) with light and dark mode. |
 | `components/` | Explore: `Explorer`, `GlobeMap`, `LayersPanel`, `Timeline`, `SearchBox`, `profile/` (county profile tabs). `report/`: the builder, the block registry and the print charts. `predict/`: the farm-model builder. `account/`: sign-in, profile, farm data upload, and the `RequireSignIn` gate. |
 | `lib/` | Everything that is not UI. `data.ts` loads the bundle; `daily.ts` the day files; `metrics.ts` is the catalog of ~60 layers (how to read, bin, color and format each); `compute.ts` derived values; `state.ts` the Explore state and its URL encoding; `predict.ts`, `farmmodel.ts`, `farms.ts` prediction readers and farm models; `account.ts`, `supabase.ts` the backend client; `report/` the report spec, places, CSV and storage. |
-| `public/data/` | The data the browser downloads (see Backend). |
+| `public/data/` | The data the browser downloads, split into an index, outlines, per-crop season binaries, per-year daily channels and drought maps, and per-county detail (see Backend). Not in git; built by `pipeline/build_app.py`. |
 
 **How a layer works.** Every layer is one entry in `lib/metrics.ts`: a `get(county, crop, yearIndex, dayContext)` function, a `bins(crop)` function that returns the key (cut points and colors), and `format`/`short` for labels. The globe, the key, the hover card, the profile charts, the report blocks and the MCP server all read the same entry, so adding a layer is adding one object. Layers marked `predicted: true` read prediction channels instead of records.
 
@@ -93,8 +93,8 @@ There is no application server. "Backend" here means the data pipeline, the file
 
 | Part | Where | What it does |
 |---|---|---|
-| **Data pipeline** | `agrigine/scripts/` (Python) | `pull_all.py` fetches every source and writes the raw tables in `data/` and the app's files in `agrigine/public/data/`. One script per source. |
-| **Static data** | `agrigine/public/data/` | `agrigine.json`: the bundle (counties, geometry, every season and fixed layer, 2000–2025). `daily/<year>.bin`: int16 `[channel][county][day]` arrays of daily weather and derived measures, one file per year. `predict/`: the same layout for prediction channels, plus `future.json` with the 2026–2028 season values that the app appends to the bundle at load. `api/`: small per-county and per-season JSON files for the MCP server. `samples/`: a sample farm CSV. |
+| **Data pipeline** | `pipeline/` (Python) | One puller per public source (Census, NOAA nClimGrid-Daily, Drought Monitor, NASS bulk file, Soil Data Access, RMA, Storm Events, NASA POWER, MODIS via ORNL), each writing one parquet table under `data/national/` and resumable; `derive.py` builds the season table; `build_app.py` writes the app's files. No account or key anywhere. |
+| **Static data** | `agrigine/public/data/` | `index.json` (counties, cities, states, file layouts); `geo.json`; `season/common.bin` and `season/<crop>.bin` (int16 `[field][county][year]`); `daily/<year>/<channel>.bin` (int16 `[county][day]`); `drought/<year>.bin`; `storms/<year>.json`; `county/<fips>.json` and `county/<fips>.daily.bin`; `api/` for the MCP server. |
 | **MCP server** | `agrigine/worker/` (TypeScript on Cloudflare Workers) | Lets AI assistants query the data over the Model Context Protocol: `find_places`, `get_county_season`, `get_county_history`, `get_daily_weather`, `rank_counties`. Stateless JSON-RPC over HTTP; reads the `api/` files from the site and caches them at the edge. |
 | **Accounts** | Supabase (Postgres + Auth), client in `agrigine/lib/account.ts` and `lib/supabase.ts` | Tables `reports`, `report_shares`, `farm_records`, `farm_uploads`, `farms`, `farm_models`. Row-level security limits every table to its owner; sharing goes through three `SECURITY DEFINER` functions that look up an account by email and enforce the share's end date. |
 
@@ -110,7 +110,7 @@ There is no application server. "Backend" here means the data pipeline, the file
 ### Features
 
 - Reproducible data: one command rebuilds every file from public sources, and the built files are committed so a clone works without pulling.
-- Compact formats: daily data as int16 with a per-channel scale, so a year of 300 counties × 30 channels is ~2.4 MB and loads in one request.
+- Compact formats: int16 with a per-field scale everywhere, so one daily channel for all 3,109 counties for a year is 2.3 MB and one crop's 34 season fields for every county is 5.5 MB.
 - Authorization in the database, not in app code: a browser can only ever read and write its own rows, whatever the client does.
 - An AI-readable interface: the same data, served to assistants through MCP without any extra infrastructure.
 
@@ -212,7 +212,7 @@ The site is a static export on **Cloudflare Pages** (direct upload with `wrangle
 ### Advantages
 
 - **Zero cost at any realistic scale.** Static files on Cloudflare have no request or bandwidth charges; Workers allow 100,000 requests a day; Supabase's free tier covers a hackathon's worth of accounts.
-- **Fast everywhere.** Files are cached at Cloudflare's edge; the first load pulls the 6.6 MB bundle once, then everything is local. No server round-trip per interaction.
+- **Fast everywhere.** Files are cached at Cloudflare's edge; the first load is ~10 MB, and each later fetch (a crop, a daily channel, a county) is a few MB at most and cached after that. No server round-trip per interaction.
 - **Nothing to keep alive.** No app server to crash, patch, scale or wake up. A deploy is a file upload, and a rollback is re-uploading the previous build.
 - **Simple to reason about.** The browser's only writes go to Supabase, which enforces permissions in SQL. There is no middle tier where an authorization bug could hide.
 - **Reproducible.** Because data and predictions are files in the repo, anyone can rebuild the exact site from a clone.
@@ -221,7 +221,7 @@ The site is a static export on **Cloudflare Pages** (direct upload with `wrangle
 
 - **No server-side logic.** Anything that must stay secret (a paid API key, a private model) cannot ship, since all code runs in the browser or a tiny Worker. Personalized predictions on a farmer's private data must either be small enough to fit in the browser (the current approach) or wait for a hosted model.
 - **Data updates are redeploys.** New seasons mean re-running the pipeline and notebooks and uploading again; there is no live feed. Fine for data that updates weekly or seasonally, wrong for anything real-time.
-- **The bundle grows with coverage.** Covering every U.S. county, or many more layers, would push the single JSON past what a first load should carry, and the design would need to split it by state or layer and load on demand.
+- **1.6 GB of built data lives outside git.** The repo holds the code that builds it; the files themselves go to Cloudflare Pages on deploy and to a GitHub release for cloners. A fresh rebuild from the sources takes about two hours of downloads (MODIS longer).
 - **Free-tier limits and behavior.** Supabase pauses idle free projects after a week and must be restored by hand; Workers are capped at 10 ms of CPU per request, which is why the MCP server only serves pre-cut small files; Pages limits one file to 25 MiB.
 - **Direct-upload deploys are manual.** Pushing to Git does not deploy; someone has to run the deploy command, and there is no preview environment per branch unless one is set up.
 - **Public data URLs.** Every data file is a public URL by design. That is right for public data, but per-user data must never be put in `public/`, which is why farm records live only in Supabase.

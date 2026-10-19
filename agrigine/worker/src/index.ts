@@ -8,7 +8,7 @@ const SERVER = { name: 'agrigine', title: 'Agrigine county farm data', version: 
 // Newest first; we answer with the client's version when we know it, otherwise our newest.
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const INSTRUCTIONS = [
-  'Agrigine covers every county in California, Delaware, Iowa and Nebraska, 2000 to 2025, for corn, soybeans, winter wheat and grain sorghum.',
+  'Agrigine covers every county in the lower 48 states, 2000 to 2025, for corn, soybeans, winter wheat, grain sorghum, upland cotton and rice.',
   'Use find_places to turn a county or city name into a FIPS code, get_county_season for one season, get_county_history for trends,',
   'get_daily_weather for day-by-day conditions, and rank_counties to compare a state\'s counties.',
   'my_farms, my_records and my_reports read the connected person\'s own farms, field records, models and saved reports when they connected with a personal key from their Profile page.',

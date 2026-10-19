@@ -9,6 +9,8 @@ import { formatDay, isPredictedDay, isPredictedYear } from '@/lib/daily';
 import { CATEGORIES, metric, season, whyMissing, type MetricId } from '@/lib/metrics';
 import { TAB_IDS, type TabId } from '@/lib/state';
 import type { County, StateCode } from '@/lib/types';
+import { useCountyDetail } from '@/lib/data';
+import { useCountyDaily } from '@/lib/daily';
 import { YearBars } from '../charts';
 import { useExplorer } from '../explorer-context';
 import { CategoryIcon, CloseIcon } from '../icons';
@@ -49,6 +51,9 @@ function Tile({ id, c, label, value, sub }: { id: MetricId; c: County; label: st
 
 function CountyProfile({ c }: { c: County }) {
   const { s, i, dispatch, zoomToCounty } = useExplorer();
+  // The profile reads the county's storm reports, insurance by month, weekly drought and its own daily weather.
+  useCountyDetail(c);
+  useCountyDaily(c.f);
   const k = s.crop;
   const grown = CROPS.filter(x => c.d[x]).map(x => CROP_NAME[x]);
   const Body = TABS[s.tab].Body;
@@ -179,7 +184,7 @@ function OutsideProfile({ name }: { name: string }) {
         <h2 className="p-name">{name}</h2>
       </div>
       <div className="p-body">
-        <p className="lead">Agrigine has county data for California, Delaware, Iowa and Nebraska only, the four states in the hackathon dataset.</p>
+        <p className="lead">Agrigine has county data for the lower 48 states and Washington, DC. Pick a state:</p>
         <div className="chips">
           {STATE_CODES.map(code => <button key={code} className="chip" onClick={() => selectState(code)}>{STATES[code]}</button>)}
         </div>

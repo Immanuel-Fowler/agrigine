@@ -1,4 +1,5 @@
 // Reads a farmer's CSV of field records and checks each row before anything is saved.
+import type { CropKey } from './types';
 import { STATES } from './constants';
 import type { FarmCrop, FarmRecord } from './account';
 import type { County } from './types';
@@ -129,8 +130,8 @@ export function checkCsv(text: string, counties: County[]): Checked | string {
   return { records, problems, total: body.length };
 }
 
-export const CROP_KEY: Record<FarmCrop, 'C' | 'S' | 'W' | 'G'> = { corn: 'C', soybeans: 'S', winter_wheat: 'W', sorghum: 'G' };
-export const CROP_LABEL: Record<FarmCrop, string> = { corn: 'Corn', soybeans: 'Soybeans', winter_wheat: 'Winter wheat', sorghum: 'Sorghum' };
+export const CROP_KEY: Record<FarmCrop, CropKey> = { corn: 'C', soybeans: 'S', winter_wheat: 'W', sorghum: 'G', cotton: 'T', rice: 'R' };
+export const CROP_LABEL: Record<FarmCrop, string> = { corn: 'Corn', soybeans: 'Soybeans', winter_wheat: 'Winter wheat', sorghum: 'Sorghum', cotton: 'Cotton', rice: 'Rice' };
 
 /** Records back out as CSV, in the template's layout, so people can take their data with them. */
 export function recordsToCsv(records: FarmRecord[]) {

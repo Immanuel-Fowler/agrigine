@@ -2,10 +2,12 @@
 import { useDeferredValue, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
 import { computeStyle, ringsOf } from '@/lib/compute';
 import { STATE_VIEW } from '@/lib/constants';
-import { dayContext, useDaily, yearOf } from '@/lib/daily';
+import { dayContext, loadDroughtYear, useDaily, yearOf } from '@/lib/daily';
+import { DAILY_CHANNELS } from '@/lib/metrics';
+import { loadStormYear, onStormYears } from '@/lib/storms';
 import { usePredict } from '@/lib/predict';
 import { useMyFarms } from '@/lib/farms';
-import { useAgData, type Outlines } from '@/lib/data';
+import { dataIndex, useAgData, useCrop, type Outlines } from '@/lib/data';
 import { initialState, reducer, toSearch, type MapMode } from '@/lib/state';
 import type { Bundle, City, StateCode } from '@/lib/types';
 import { ExplorerContext, NARROW_QUERY, useNarrow, useReducedMotion, type ExplorerApi } from './explorer-context';
@@ -32,7 +34,7 @@ export default function Explorer() {
   if (error) {
     return (
       <LoadingShell title="Agrigine couldn't load its data">
-        {error}. Build it with <code>python3 scripts/build_data.py</code> from the agrigine folder, then reload.
+        {error}. Build it with <code>python3 pipeline/build_app.py</code> from the repo folder, then reload.
       </LoadingShell>
     );
   }
@@ -49,15 +51,20 @@ function ExplorerReady({ bundle, outlines }: { bundle: Bundle; outlines: Outline
   const i = s.year - bundle.years[0];
   // The selected date: that year's daily weather (loaded on demand) plus the weekly drought map in effect.
   const order = useMemo(() => new Map(bundle.counties.map((c, j) => [c.f, j])), [bundle]);
-  const daily = useDaily(yearOf(s.day));
+  // The map colors by one layer: load only the channels that layer reads, the year's drought maps, and the crop's seasons.
+  const dataVersion = useCrop(s.crop);
+  const daily = useDaily(yearOf(s.day), DAILY_CHANNELS[s.metric] ?? []);
+  useEffect(() => { const ix = dataIndex(); if (ix) loadDroughtYear(yearOf(s.day), order, ix.weekYears); if (s.metric === 'dStorms7') loadStormYear(yearOf(s.day)); }, [s.day, s.metric, order]);
+  const [stormTick, setStormTick] = useState(0);
+  useEffect(() => onStormYears(() => setStormTick(n => n + 1)), []);
   const predict = usePredict(yearOf(s.day));
   const t = useMemo(() => dayContext(s.day, order, daily.data, daily.normals, predict),
-    [s.day, order, daily.data, daily.normals, predict.year, predict.statics, predict.index]); // eslint-disable-line react-hooks/exhaustive-deps
+    [s.day, order, daily.data, daily.normals, daily.version, predict.year, predict.statics, predict.index, dataVersion, stormTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const myFarms = useMyFarms();
   const farmFips = useMemo(() => new Set(myFarms?.farms.map(f => f.fips) ?? []), [myFarms]);
   const style = useMemo(
     () => computeStyle(bundle.counties, rings, { metric: s.metric, raised: s.raised, crop: s.crop, yearIndex: i, states: s.states, reportedOnly: s.reportedOnly, conditions: s.conditions, hidden: s.hidden, t, farmFips }),
-    [bundle, rings, s.metric, s.raised, s.crop, i, s.states, s.reportedOnly, s.conditions, s.hidden, t, farmFips],
+    [bundle, rings, s.metric, s.raised, s.crop, i, s.states, s.reportedOnly, s.conditions, s.hidden, t, farmFips, dataVersion], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const profileOpen = !!(s.county || s.state || s.outside);
 
@@ -243,7 +250,7 @@ function ExplorerReady({ bundle, outlines }: { bundle: Bundle; outlines: Outline
               </button>
               <button onClick={() => zoomBy(1)} aria-label="Zoom in" title="Zoom in">+</button>
               <button onClick={() => zoomBy(-1)} aria-label="Zoom out" title="Zoom out">−</button>
-              <button onClick={() => flyHome()} aria-label="Back to the four states" title="Back to the four states"><ResetIcon /></button>
+              <button onClick={() => flyHome()} aria-label="Back to the whole country" title="Back to the whole country"><ResetIcon /></button>
               <button className="help" onClick={() => setHelp(h => !h)} aria-expanded={help} aria-label="How to move the map" title="How to move the map">?</button>
             </div>
             {help && (

@@ -58,7 +58,7 @@ export async function endShare(id: string) {
 
 // ---------- Farm records ----------
 
-export const FARM_CROPS = ['corn', 'soybeans', 'winter_wheat', 'sorghum'] as const;
+export const FARM_CROPS = ['corn', 'soybeans', 'winter_wheat', 'sorghum', 'cotton', 'rice'] as const;
 export type FarmCrop = (typeof FARM_CROPS)[number];
 
 export interface FarmRecord {

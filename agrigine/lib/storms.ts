@@ -14,6 +14,8 @@ const WINDOWS: Record<CropKey, [number, number, number, number, boolean]> = {
   S: [5, 1, 10, 31, false],
   G: [6, 1, 10, 31, false],
   W: [9, 1, 6, 30, true],
+  T: [4, 15, 10, 31, false],
+  R: [4, 1, 9, 30, false],
 };
 
 /** First and last day (days since 2000-01-01) of a crop's growing season in a harvest year. */
@@ -48,6 +50,13 @@ export function stormSeason(c: County, k: CropKey, year: number): StormSeason {
   }
   const [from, to] = seasonDays(k, year);
   const s: StormSeason = { byType: [0, 0, 0, 0, 0], damaging: 0, cropDamage: 0 };
+  // Season counts come with the crop's season file; the report list itself only with the county detail.
+  const pre = c.sm?.[k]?.[year - 2000];
+  if (pre && !c.ev) {
+    s.byType = pre.slice(0, 5); s.damaging = pre[0] + pre[1] + pre[2] + pre[3]; s.cropDamage = pre[5];
+    byCounty.set(key, s);
+    return s;
+  }
   for (const e of c.ev ?? []) {
     if (e[0] < from || e[0] > to) continue;
     s.byType[e[1]]++;
@@ -70,6 +79,29 @@ export function typicalWeek(c: County, day: number) {
     weekly.set(c, byDate);
   }
   return byDate[calendarSlot(day)];
+}
+
+// ---------- storm reports by year, for the map's "storms in the last 7 days" layer ----------
+
+const stormYears = new Map<number, Record<string, StormEvent[]>>();
+const stormPending = new Map<number, Promise<void>>();
+const stormListeners = new Set<() => void>();
+
+export function loadStormYear(year: number) {
+  if (stormYears.has(year) || year < 2000 || year > LAST_OBSERVED_YEAR) return Promise.resolve();
+  if (!stormPending.has(year)) {
+    stormPending.set(year, fetch(`/data/storms/${year}.json`).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(j => { stormYears.set(year, j); stormListeners.forEach(l => l()); }).catch(() => { stormPending.delete(year); }));
+  }
+  return stormPending.get(year)!;
+}
+export const onStormYears = (l: () => void) => { stormListeners.add(l); return () => { stormListeners.delete(l); }; };
+
+/** Damaging reports in the 7 days up to a day, from the county's own list or the year's file. Null until one is loaded. */
+export function recentStorms(c: County, day: number) {
+  const list = c.ev ?? stormYears.get(new Date(DAY0 + day * DAY).getUTCFullYear())?.[c.f];
+  if (!list) return c.ev || stormYears.has(new Date(DAY0 + day * DAY).getUTCFullYear()) ? 0 : null;
+  return list.filter(e => e[0] <= day && e[0] > day - 7 && DAMAGING.includes(e[1])).length;
 }
 
 export function seasonEvents(c: County, k: CropKey, year: number): StormEvent[] {

@@ -3,8 +3,8 @@ import { divBins, seqBins, zeroBins, type Bin } from './bins';
 import { NEUTRAL, RAMP, SEVERITY, SEVERITY_SHORT, USDM } from './colors';
 import { CROP_NAME } from './constants';
 import { dayOfYear, num, pct, plural, signed, thousands } from './format';
-import { DAMAGING, money, seasonDays, stormSeason, typicalWeek } from './storms';
-import { dateOf, dayValue, droughtOn, isPredictedDay, normalValue, seasonToDate, type DayContext } from './daily';
+import { money, recentStorms, seasonDays, stormSeason, typicalWeek } from './storms';
+import { dateOf, dayValue, droughtOn, isPredictedDay, normalValue, seasonToDate, type Channel, type DayContext } from './daily';
 import { expectedYield, frostRisk, predicted } from './predict';
 import { LOSS_COLOR, LOSS_LABEL, insuranceMonth, insuranceSeason, mainCause } from './insurance';
 import type { County, CropKey, SeriesField } from './types';
@@ -52,12 +52,12 @@ export const season = (c: County, k: CropKey, i: number, f: SeriesField) => {
   return d && d[f][i] != null ? d[f][i] : null;
 };
 
-const YIELD_CUTS: Record<CropKey, number[]> = { C: [130, 150, 170, 190], S: [40, 46, 52, 58], W: [35, 45, 55, 70], G: [50, 65, 80, 95] };
-const ACRE_CUTS: Record<CropKey, number[]> = { C: [25e3, 60e3, 110e3, 150e3], S: [25e3, 55e3, 85e3, 115e3], W: [2e3, 7e3, 20e3, 45e3], G: [1e3, 2e3, 5e3, 12e3] };
-const PROD_CUTS: Record<CropKey, number[]> = { C: [5, 10, 20, 30], S: [1.5, 3, 4.5, 6], W: [0.1, 0.4, 1, 2], G: [0.1, 0.25, 0.5, 1] };
-const RAIN_CUTS: Record<CropKey, number[]> = { C: [250, 375, 500, 625], S: [350, 450, 550, 675], W: [300, 400, 525, 675], G: [200, 300, 400, 500] };
-const TEMP_CUTS: Record<CropKey, number[]> = { C: [19, 20, 21, 22], S: [17.5, 18.5, 19.5, 20.5], W: [6, 7.5, 9, 12], G: [18.5, 19.5, 20.5, 21.5] };
-const GDD_CUTS: Record<CropKey, number[]> = { C: [1450, 1550, 1650, 1750], S: [1575, 1675, 1775, 1875], W: [2600, 2800, 3100, 3600], G: [1500, 1600, 1700, 1850] };
+const YIELD_CUTS: Record<CropKey, number[]> = { C: [130, 150, 170, 190], S: [40, 46, 52, 58], W: [35, 45, 55, 70], G: [50, 65, 80, 95], T: [600, 800, 1000, 1200], R: [6500, 7200, 7900, 8600] };
+const ACRE_CUTS: Record<CropKey, number[]> = { C: [25e3, 60e3, 110e3, 150e3], S: [25e3, 55e3, 85e3, 115e3], W: [2e3, 7e3, 20e3, 45e3], G: [1e3, 2e3, 5e3, 12e3], T: [5e3, 15e3, 40e3, 80e3], R: [5e3, 15e3, 40e3, 80e3] };
+const PROD_CUTS: Record<CropKey, number[]> = { C: [5, 10, 20, 30], S: [1.5, 3, 4.5, 6], W: [0.1, 0.4, 1, 2], G: [0.1, 0.25, 0.5, 1], T: [0.01, 0.03, 0.06, 0.12], R: [0.5, 1.5, 3, 6] };
+const RAIN_CUTS: Record<CropKey, number[]> = { C: [250, 375, 500, 625], S: [350, 450, 550, 675], W: [300, 400, 525, 675], G: [200, 300, 400, 500], T: [300, 450, 600, 800], R: [250, 400, 550, 750] };
+const TEMP_CUTS: Record<CropKey, number[]> = { C: [19, 20, 21, 22], S: [17.5, 18.5, 19.5, 20.5], W: [6, 7.5, 9, 12], G: [18.5, 19.5, 20.5, 21.5], T: [22, 23.5, 25, 26.5], R: [21, 22.5, 24, 25.5] };
+const GDD_CUTS: Record<CropKey, number[]> = { C: [1450, 1550, 1650, 1750], S: [1575, 1675, 1775, 1875], W: [2600, 2800, 3100, 3600], G: [1500, 1600, 1700, 1850], T: [1500, 1800, 2100, 2400], R: [2000, 2300, 2600, 2900] };
 
 const FIRST_YEAR = 2000;
 /** A crop-season measure derived from daily weather; available for every county, crops or not. */
@@ -162,8 +162,7 @@ export const METRICS = {
   },
   dStorms7: {
     cat: 'storms', name: 'Storms, last 7 days', unit: 'hail, wind, tornado and flood reports in the 7 days up to this date; after 2025, the 2000–2025 average for those dates', kind: 'daily', worse: 'high',
-    get: (c, _k, _i, t) => (!t ? null : isPredictedDay(t.day) ? typicalWeek(c, t.day)
-      : (c.ev ?? []).filter(e => e[0] <= t.day && e[0] > t.day - 7 && DAMAGING.includes(e[1])).length),
+    get: (c, _k, _i, t) => (!t ? null : isPredictedDay(t.day) ? typicalWeek(c, t.day) : recentStorms(c, t.day)),
     bins: () => stormBins([2, 4, 8]),
     format: v => (v % 1 ? `${num(v, 1)} storm reports on average` : plural(v, 'storm report')), short: v => num(v, v % 1 ? 1 : 0),
   },
@@ -479,3 +478,10 @@ export function whyMissing(c: County, id: MetricId, k: CropKey, i: number): stri
 
 /** How a layer relates to the selected date: read on that exact day, over the season it falls in, or fixed. */
 export const scopeOf = (m: Metric) => (m.kind === 'daily' ? 'On this date' : m.fixed ? 'Fixed' : 'This season or year');
+
+/** The daily weather channels each day-by-day layer reads, so the map loads only those files for the year on the dial. */
+export const DAILY_CHANNELS: Partial<Record<MetricId, Channel[]>> = {
+  dHighAnom: ['tmax'], dTmax: ['tmax'], dTmin: ['tmin'], dRain: ['pcpn'], dRain7: ['rain7'], dRain30Anom: ['rain30'], dDry: ['dry'],
+  dGdd: ['tmax', 'tmin'], dHot: ['tmax', 'tmin'], dVpd: ['vpd'], dEt0: ['et0'], dSrad: ['srad'], dWind: ['wind'], dRh: ['rh'],
+  dWb30: ['wb30'], dWbAnom: ['wb30'], dSoil: ['soil'], dSoilAnom: ['soil'],
+};

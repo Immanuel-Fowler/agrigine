@@ -32,7 +32,7 @@ export default function SearchBox() {
     if (city) return selectCity(city);
     if (loose) return selectCounty(loose.f);
     if (looseCity) return selectCity(looseCity);
-    setMessage(`No city, county or state matches "${raw.trim()}". Agrigine covers California, Delaware, Iowa and Nebraska.`);
+    setMessage(`No city, county or state matches "${raw.trim()}". Agrigine covers every county in the lower 48 states.`);
   };
 
   return (

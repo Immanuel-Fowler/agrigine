@@ -35,4 +35,6 @@ python3 pipeline/build_app.py --with-predictions               # the app files w
 cd agrigine && npm run deploy
 ```
 
+To watch what is running, in another terminal: `python3 models/status.py` (a live panel: running jobs, the MODIS pull, each model log's last lines and folds, which cards exist). Log a run so the panel sees it: `python -m models.<family>.<model>.run 2>&1 | tee models/outputs/logs/<model>.log`.
+
 Each `run.py` takes `--crops` and `--horizons` to run a subset. A run appends to `outputs/history/<model>/`, so BENCHMARKS.md shows the change since the previous run and since the first.

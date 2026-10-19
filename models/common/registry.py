@@ -159,8 +159,10 @@ def benchmarks_markdown() -> str:
             if c.notes:
                 out += ['', *[f'- {n}' for n in c.notes]]
             out.append('')
-    out += ['## Hackathon baseline (four states, October 2026)', '',
-            'The first models were built on the hackathon\'s four-state data (253 counties). Those numbers are kept in `notebooks/` and in the git history of this file as the starting point every national model is compared against.', '']
+    out += ['## The hackathon run (four states, October 2026)', '',
+            'The first models were built on the hackathon\'s four-state data (253 counties, ACIS weather). Every score from that run is kept verbatim in '
+            '[notebooks/BENCHMARKS_hackathon.md](notebooks/BENCHMARKS_hackathon.md); each national model card above says how it compares. '
+            'Older national runs are in `models/outputs/history/<model>/` and show up in the *vs previous* and *vs first* columns.', '']
     return '\n'.join(out)
 
 

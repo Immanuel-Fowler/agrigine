@@ -45,7 +45,43 @@ Working id Y1 · Statistical model: Robust linear regression (Huber loss) on yea
 - cotton: horizon-1 MAE by candidate {'ols': 144.963, 'huber_k6': 144.577, 'huber_k12': 144.155, 'huber_k24': 143.739, 'huber_k48': 143.415}
 - rice: horizon-1 MAE by candidate {'ols': 444.483, 'huber_k6': 453.365, 'huber_k12': 451.862, 'huber_k24': 450.426, 'huber_k48': 449.413}
 
-## Hackathon baseline (four states, October 2026)
+### Alpha Gamma · Yield range
 
-The first models were built on the hackathon's four-state data (253 counties). Those numbers are kept in `notebooks/` and in the git history of this file as the starting point every national model is compared against.
+Working id Y2 · Machine learning: Quantile gradient-boosted trees (LightGBM, objective=quantile, α = 0.1 and 0.9) with conformal calibration on the latest known year, one pair of models per crop, counties pooled
+
+- **Target:** q10 and q90 of the yield anomaly (% of the served trailing trend) at T+h, h = 1, 2, 3
+- **Grain / horizon:** County × crop × season; 1, 2, 3 seasons
+- **Features:** L: volatility, L: seasons count, U: irrigated share, S: drought-prone share, S: soil water, S: NCCPI, S: lat, lon, climate region, horizon
+- **Method:** LightGBM {'num_leaves': 15, 'min_data_in_leaf': 100, 'learning_rate': 0.05, 'n_estimators': 400, 'reg_lambda': 1.0, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.9, 'random_state': 0}; the anomaly is against the OLS trailing trend known at the origin, so the band sits around what Alpha Beta serves. Conformal step: the band is widened by the 80% quantile of max(lo − y, y − hi) on the latest answer year in the training rows.
+- **Baseline:** The county's own empirical q10/q90 of past anomalies through the origin (≥ 5 seasons, else the crop's pooled quantiles).
+- **Test:** Mean pinball loss over the two quantiles, rolling origin 2016–2025; realized coverage of the 80% band (target 0.80); band width.
+- **Run:** 2026-10-19T19:57:12+00:00 · 163 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19 · previous run 2026-10-19T19:54:12+00:00 · first run 2026-10-19T19:51:18+00:00
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| corn | 1 | 14,109 | 4.314 | 4.547 | +5% |  (+0.0 pts) |  (+0.1 pts) | 0.79 | model |
+| corn | 2 | 14,098 | 4.667 | 4.616 | -1% |  (+0.0 pts) |  (+2.1 pts) | 0.76 | baseline |
+| corn | 3 | 14,085 | 5.395 | 4.900 | -10% |  (+0.0 pts) |  (−2.8 pts) | 0.73 | baseline |
+| soybeans | 1 | 12,573 | 3.311 | 3.444 | +4% |  (+0.0 pts) |  (+2.9 pts) | 0.78 | baseline |
+| soybeans | 2 | 12,559 | 3.800 | 3.670 | -4% |  (+0.0 pts) |  (+6.7 pts) | 0.75 | baseline |
+| soybeans | 3 | 12,545 | 4.470 | 3.908 | -14% |  (+0.0 pts) |  (+5.8 pts) | 0.70 | baseline |
+| wheat | 1 | 7,618 | 4.832 | 4.844 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.75 | baseline |
+| wheat | 2 | 7,616 | 5.469 | 5.435 | -1% |  (+0.0 pts) |  (+5.1 pts) | 0.74 | baseline |
+| wheat | 3 | 7,613 | 10.944 | 10.948 | +0% |  (+0.0 pts) |  (+4.8 pts) | 0.73 | baseline |
+| sorghum | 1 | 1,210 | 7.870 | 7.643 | -3% |  (+0.0 pts) |  (−4.2 pts) | 0.76 | baseline |
+| sorghum | 2 | 1,209 | 9.329 | 8.686 | -7% |  (+0.0 pts) |  (+3.0 pts) | 0.73 | baseline |
+| sorghum | 3 | 1,209 | 10.283 | 9.318 | -10% |  (+0.0 pts) |  (+4.3 pts) | 0.73 | baseline |
+| cotton | 1 | 3,007 | 4.317 | 4.567 | +5% |  (+0.0 pts) |  (+2.6 pts) | 0.78 | model |
+| cotton | 2 | 3,003 | 23.385 | 23.380 | -0% |  (+0.0 pts) |  (+1.0 pts) | 0.75 | baseline |
+| cotton | 3 | 3,001 | 12.360 | 12.219 | -1% |  (+0.0 pts) |  (+2.6 pts) | 0.73 | baseline |
+| rice | 1 | 532 | 1.642 | 1.698 | +3% |  (+0.0 pts) |  (+0.3 pts) | 0.75 | baseline |
+| rice | 2 | 532 | 1.802 | 1.782 | -1% |  (+0.0 pts) |  (+4.7 pts) | 0.73 | baseline |
+| rice | 3 | 532 | 1.821 | 1.854 | +2% |  (+0.0 pts) |  (+3.7 pts) | 0.77 | baseline |
+
+- 23,526 ranges for 2026–2028.
+- Features: ['volatility', 'n_through', 'irrigated_share', 'droughty_pct', 'aws_100cm_mm', 'nccpi', 'lat', 'lon', 'h', 'region_code']
+
+## The hackathon run (four states, October 2026)
+
+The first models were built on the hackathon's four-state data (253 counties, ACIS weather). Every score from that run is kept verbatim in [notebooks/BENCHMARKS_hackathon.md](notebooks/BENCHMARKS_hackathon.md); each national model card above says how it compares. Older national runs are in `models/outputs/history/<model>/` and show up in the *vs previous* and *vs first* columns.
 

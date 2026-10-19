@@ -297,3 +297,70 @@ export function HBars({ rows }: { rows: { key: string; label: ReactNode; color: 
     </div>
   );
 }
+
+export interface ScatterPoint { x: number; y: number; color: string; label: string; big?: boolean }
+
+/** Ordinary least squares through points; null under three points. */
+export function fitLine(points: { x: number; y: number }[]) {
+  const n = points.length;
+  if (n < 3) return null;
+  const mx = points.reduce((s, p) => s + p.x, 0) / n, my = points.reduce((s, p) => s + p.y, 0) / n;
+  let sxx = 0, sxy = 0, syy = 0;
+  for (const p of points) { sxx += (p.x - mx) ** 2; sxy += (p.x - mx) * (p.y - my); syy += (p.y - my) ** 2; }
+  if (sxx === 0 || syy === 0) return null;
+  const b = sxy / sxx, a = my - b * mx, r = sxy / Math.sqrt(sxx * syy);
+  return { a, b, r, n };
+}
+
+/**
+ * Points on two numeric axes, with optional fit lines. Each point carries its own color; `lines` are drawn as
+ * y = a + b·x across the x range.
+ */
+export function ScatterChart({ points, xLabel, yLabel, fmtX, fmtY, xUnit = '', yUnit = '', lines = [], label, height = 300 }: {
+  points: ScatterPoint[];
+  xLabel: string;
+  yLabel: string;
+  fmtX: (v: number) => string;
+  fmtY: (v: number) => string;
+  xUnit?: string;
+  yUnit?: string;
+  lines?: { a: number; b: number; color: string; label: string }[];
+  label: string;
+  height?: number;
+}) {
+  const sx = scale([{ label: 'x', color: '', values: points.map(p => p.x) }]), sy = scale([{ label: 'y', color: '', values: points.map(p => p.y) }]);
+  if (!sx || !sy || points.length < 2) return <p className="r-empty">Not enough values for this chart.</p>;
+  const L2 = 56, B2 = 40;
+  const x = (v: number) => L2 + ((v - sx.lo) / (sx.hi - sx.lo)) * (W - L2 - R);
+  const y = (v: number) => height - B2 - ((v - sy.lo) / (sy.hi - sy.lo)) * (height - B2 - T);
+  const r = points.length > 400 ? 2.2 : points.length > 120 ? 3 : 4.5;
+  return (
+    <svg viewBox={`0 0 ${W} ${height}`} className="r-chart" role="img" aria-label={label}>
+      {sy.ticks.map(v => (
+        <g key={`y${v}`}>
+          <line x1={L2} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#B9C0B7' : GRID} />
+          <text x={L2 - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill={MUTED}>{tickText(v, yUnit)}</text>
+        </g>
+      ))}
+      {sx.ticks.map(v => (
+        <g key={`x${v}`}>
+          <line x1={x(v)} x2={x(v)} y1={T} y2={height - B2} stroke={v === 0 ? '#B9C0B7' : GRID} />
+          <text x={x(v)} y={height - B2 + 14} textAnchor="middle" fontSize="11" fill={MUTED}>{tickText(v, xUnit)}</text>
+        </g>
+      ))}
+      {points.map((p, j) => (
+        <circle key={j} cx={x(p.x)} cy={y(p.y)} r={p.big ? r + 2 : r} fill={p.color} fillOpacity={points.length > 120 ? 0.65 : 0.85} stroke="#FFFFFF" strokeWidth={p.big ? 1.5 : 0.6}>
+          <title>{`${p.label}\n${xLabel}: ${fmtX(p.x)}\n${yLabel}: ${fmtY(p.y)}`}</title>
+        </circle>
+      ))}
+      {lines.map((ln, j) => {
+        const x0 = sx.lo, x1 = sx.hi, y0 = ln.a + ln.b * x0, y1 = ln.a + ln.b * x1;
+        return <line key={j} x1={x(x0)} y1={y(Math.max(sy.lo, Math.min(sy.hi, y0)))} x2={x(x1)} y2={y(Math.max(sy.lo, Math.min(sy.hi, y1)))} stroke={ln.color} strokeWidth={2} strokeDasharray="6 4"><title>{ln.label}</title></line>;
+      })}
+      <text x={(L2 + W - R) / 2} y={height - 6} textAnchor="middle" fontSize="11.5" fontWeight="700" fill={INK}>{xLabel}</text>
+      <text x={12} y={(T + height - B2) / 2} textAnchor="middle" fontSize="11.5" fontWeight="700" fill={INK} transform={`rotate(-90 12 ${(T + height - B2) / 2})`}>{yLabel}</text>
+      <line x1={L2} x2={W - R} y1={height - B2} y2={height - B2} stroke={INK} strokeOpacity={0.25} />
+      <line x1={L2} x2={L2} y1={T} y2={height - B2} stroke={INK} strokeOpacity={0.25} />
+    </svg>
+  );
+}

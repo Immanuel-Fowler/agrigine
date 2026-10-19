@@ -63,8 +63,8 @@ function ExplorerReady({ bundle, outlines }: { bundle: Bundle; outlines: Outline
   const myFarms = useMyFarms();
   const farmFips = useMemo(() => new Set(myFarms?.farms.map(f => f.fips) ?? []), [myFarms]);
   const style = useMemo(
-    () => computeStyle(bundle.counties, rings, { metric: s.metric, raised: s.raised, crop: s.crop, yearIndex: i, states: s.states, reportedOnly: s.reportedOnly, conditions: s.conditions, hidden: s.hidden, t, farmFips }),
-    [bundle, rings, s.metric, s.raised, s.crop, i, s.states, s.reportedOnly, s.conditions, s.hidden, t, farmFips, dataVersion], // eslint-disable-line react-hooks/exhaustive-deps
+    () => computeStyle(bundle.counties, rings, { metric: s.metric, raised: s.raised, crop: s.crop, yearIndex: i, states: s.states, reportedOnly: s.reportedOnly, conditions: s.conditions, rules: s.rules, hidden: s.hidden, t, farmFips }),
+    [bundle, rings, s.metric, s.raised, s.crop, i, s.states, s.reportedOnly, s.conditions, s.rules, s.hidden, t, farmFips, dataVersion], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const profileOpen = !!(s.county || s.state || s.outside);
 

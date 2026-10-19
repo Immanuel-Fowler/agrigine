@@ -6,9 +6,11 @@ import { CROP_KEY, CROP_LABEL } from '@/lib/farmcsv';
 import { savedModelValue } from '@/lib/farmmodel';
 import { modelName } from '@/lib/farms';
 import { num } from '@/lib/format';
-import { CATEGORIES, CATEGORY_IDS, METRIC_IDS, metric, scopeOf } from '@/lib/metrics';
+import { CATEGORIES, CATEGORY_IDS, METRIC_IDS, metric, scopeOf, type MetricId } from '@/lib/metrics';
 import { formatDay, isPredictedDay, isPredictedYear, seasonYearOf } from '@/lib/daily';
-import type { ConditionId, RefLayer } from '@/lib/state';
+import { REGIONS, type ConditionId, type RefLayer, type Rule } from '@/lib/state';
+import { valueSpread } from '@/lib/compute';
+import { useMemo, useState } from 'react';
 import { useExplorer } from './explorer-context';
 import { CategoryIcon, ChevronLeftIcon, LayersIcon } from './icons';
 
@@ -153,8 +155,95 @@ function Key({ style }: { style: MapStyle }) {
   );
 }
 
-export default function LayersPanel({ style, on3d }: { style: MapStyle; on3d: (on: boolean) => void }) {
+/** Region quick picks and the full state list, collapsed by default because there are 49. */
+function StatePicker() {
   const { s, bundle, dispatch } = useExplorer();
+  const counts = useMemo(() => { const m = new Map<string, number>(); for (const c of bundle.counties) m.set(c.s, (m.get(c.s) ?? 0) + 1); return m; }, [bundle]);
+  const all = s.states.length === STATE_CODES.length;
+  const sameAs = (codes: string[]) => codes.length === s.states.length && codes.every(c => s.states.includes(c));
+  return (
+    <div className="lp-states">
+      <div className="chips" role="group" aria-label="Regions">
+        <button className="chip" aria-pressed={all} onClick={() => dispatch({ type: 'setStates', codes: [...STATE_CODES] })}>Whole country</button>
+        {REGIONS.map(r => {
+          const codes = r.states.filter(c => STATE_CODES.includes(c));
+          return <button key={r.id} className="chip" aria-pressed={!all && sameAs(codes)} onClick={() => dispatch({ type: 'setStates', codes })}>{r.name}</button>;
+        })}
+      </div>
+      <details>
+        <summary>{all ? 'Pick states' : `${s.states.length} of ${STATE_CODES.length} states`}</summary>
+        <div className="lp-links">
+          <button className="linkbtn" onClick={() => dispatch({ type: 'setStates', codes: [...STATE_CODES] })}>All</button>
+          {s.state && <button className="linkbtn" onClick={() => dispatch({ type: 'setStates', codes: [s.state!] })}>Only {STATES[s.state]}</button>}
+        </div>
+        <div className="chips" role="group" aria-label="States">
+          {STATE_CODES.map(code => (
+            <button key={code} className="chip" aria-pressed={s.states.includes(code)} onClick={() => dispatch({ type: 'toggleState', code })}>
+              {STATES[code]} <small>{counts.get(code) ?? 0}</small>
+            </button>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+const OPS: { id: Rule['op']; label: string }[] = [{ id: 'ge', label: 'at least' }, { id: 'le', label: 'at most' }, { id: 'between', label: 'between' }];
+const ruleText = (r: Rule) => {
+  const m = metric(r.metric), f = (v: number) => m.short(v);
+  return r.op === 'ge' ? `${m.name} ≥ ${f(r.a)}` : r.op === 'le' ? `${m.name} ≤ ${f(r.a)}` : `${m.name} ${f(Math.min(r.a, r.b ?? r.a))} to ${f(Math.max(r.a, r.b ?? r.a))}`;
+};
+
+/** "Counties where": build filters on any layer, for the selected crop, season and date. */
+function RuleBuilder({ style }: { style: MapStyle }) {
+  const { s, bundle, i, t, dispatch } = useExplorer();
+  const [id, setId] = useState<MetricId>(s.metric === 'insCause' ? 'anom' : s.metric);
+  const [op, setOp] = useState<Rule['op']>('ge');
+  const [a, setA] = useState(''); const [b, setB] = useState('');
+  const m = metric(id);
+  const spread = useMemo(() => valueSpread(bundle.counties, id, s.crop, i, t), [bundle, id, s.crop, i, t]);
+  const inStates = useMemo(() => bundle.counties.filter(c => s.states.includes(c.s)).length, [bundle, s.states]);
+  const add = () => {
+    const x = Number(a), y = Number(b);
+    if (!Number.isFinite(x) || (op === 'between' && !Number.isFinite(y))) return;
+    dispatch({ type: 'addRule', rule: { metric: id, op, a: x, ...(op === 'between' ? { b: y } : {}) } });
+    setA(''); setB('');
+  };
+  return (
+    <>
+      <p className="hint">Counties where:</p>
+      <div className="rule-form">
+        <select value={id} onChange={e => setId(e.target.value as MetricId)} aria-label="Layer">
+          {CATEGORY_IDS.map(cat => (
+            <optgroup key={cat} label={CATEGORIES[cat].name}>
+              {METRIC_IDS.filter(x => metric(x).cat === cat && x !== 'insCause').map(x => <option key={x} value={x}>{metric(x).name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <div className={`rule-row${op === 'between' ? ' two' : ''}`}>
+          <select value={op} onChange={e => setOp(e.target.value as Rule['op'])} aria-label="Comparison">{OPS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
+          <input type="number" inputMode="decimal" value={a} placeholder={spread ? `${m.short(spread.p50)}` : 'value'} onChange={e => setA(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} aria-label="Value" />
+          {op === 'between' && <><small>and</small><input type="number" inputMode="decimal" value={b} placeholder={spread ? `${m.short(spread.p90)}` : 'value'} onChange={e => setB(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} aria-label="Upper value" /></>}
+        </div>
+        <div className="rule-row">
+          <button type="button" className="btn" onClick={add} disabled={a === '' || (op === 'between' && b === '')}>Add filter</button>
+          <small>{m.unit}{spread ? ` · most counties ${m.short(spread.p10)} to ${m.short(spread.p90)}` : ''}</small>
+        </div>
+      </div>
+      {s.rules.length > 0 && (
+        <>
+          <ul className="rule-list" aria-label="Active filters">
+            {s.rules.map((r, j) => <li key={j}><b>{ruleText(r)}</b><button type="button" onClick={() => dispatch({ type: 'removeRule', index: j })} aria-label={`Remove ${ruleText(r)}`}>×</button></li>)}
+          </ul>
+          <p className="rule-count">{style.shown.toLocaleString()} of {inStates.toLocaleString()} counties in the shown states match. <button className="linkbtn" onClick={() => dispatch({ type: 'clearRules' })}>Clear filters</button></p>
+        </>
+      )}
+    </>
+  );
+}
+
+export default function LayersPanel({ style, on3d }: { style: MapStyle; on3d: (on: boolean) => void }) {
+  const { s, dispatch } = useExplorer();
   if (!s.layersOpen) {
     const m = metric(s.metric);
     return (
@@ -184,13 +273,7 @@ export default function LayersPanel({ style, on3d }: { style: MapStyle; on3d: (o
         </div>
         <div className="lp-sec">
           <h3>Filters</h3>
-          <div className="chips" role="group" aria-label="States">
-            {STATE_CODES.map(code => (
-              <button key={code} className="chip" aria-pressed={s.states.includes(code)} onClick={() => dispatch({ type: 'toggleState', code })}>
-                {STATES[code]} <small>{bundle.counties.filter(c => c.s === code).length}</small>
-              </button>
-            ))}
-          </div>
+          <StatePicker />
           <div className="seg wide" role="group" aria-label="Crop">
             {CROPS.map(k => (
               <button key={k} aria-pressed={s.crop === k} onClick={() => dispatch({ type: 'crop', crop: k })}>{CROP_TITLE[k].replace('Winter ', '')}</button>
@@ -205,6 +288,7 @@ export default function LayersPanel({ style, on3d }: { style: MapStyle; on3d: (o
               <input type="checkbox" checked={s.conditions.includes(f.id)} onChange={() => dispatch({ type: 'condition', id: f.id })} /> {f.label}
             </label>
           ))}
+          <RuleBuilder style={style} />
         </div>
         <MyFarmsSection />
         <div className="lp-sec">

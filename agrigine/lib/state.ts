@@ -11,6 +11,30 @@ export const TAB_IDS: TabId[] = ['overview', 'crops', 'weather', 'drought', 'sto
 /** "Show only" filters: severe drought this season, damaging storms this season, a long yield record. */
 export type ConditionId = 'drought' | 'storms' | 'longRecord' | 'myFarms';
 export const CONDITION_IDS: ConditionId[] = ['drought', 'storms', 'longRecord', 'myFarms'];
+/** A filter the user builds: show only counties whose value for a layer is at least, at most, or between numbers. */
+export interface Rule { metric: MetricId; op: 'ge' | 'le' | 'between'; a: number; b?: number }
+/** Quick state picks. */
+export const REGIONS: { id: string; name: string; states: StateCode[] }[] = [
+  { id: 'cornbelt', name: 'Corn Belt', states: ['IA', 'IL', 'IN', 'OH', 'MO', 'MN', 'WI', 'MI', 'NE', 'SD'] },
+  { id: 'plains', name: 'Plains', states: ['ND', 'SD', 'NE', 'KS', 'OK', 'TX', 'MT', 'WY', 'CO', 'NM'] },
+  { id: 'south', name: 'South', states: ['AR', 'LA', 'MS', 'AL', 'GA', 'SC', 'NC', 'TN', 'KY', 'VA', 'FL'] },
+  { id: 'delta', name: 'Delta', states: ['AR', 'LA', 'MS', 'MO', 'TN'] },
+  { id: 'west', name: 'West', states: ['CA', 'OR', 'WA', 'ID', 'NV', 'UT', 'AZ'] },
+  { id: 'northeast', name: 'Northeast', states: ['PA', 'NY', 'NJ', 'DE', 'MD', 'CT', 'RI', 'MA', 'VT', 'NH', 'ME', 'WV', 'DC'] },
+];
+const RULE_OPS: Rule['op'][] = ['ge', 'le', 'between'];
+/** anom:le:-10|wk:between:4:8 */
+export const rulesToText = (rules: Rule[]) => rules.map(r => [r.metric, r.op, r.a, ...(r.op === 'between' ? [r.b ?? r.a] : [])].join(':')).join('|');
+export function rulesFromText(text: string | null): Rule[] {
+  if (!text) return [];
+  const out: Rule[] = [];
+  for (const part of text.split('|')) {
+    const [m, op, a, b] = part.split(':');
+    if (!(METRIC_IDS as string[]).includes(m) || !(RULE_OPS as string[]).includes(op) || !Number.isFinite(Number(a))) continue;
+    out.push({ metric: m as MetricId, op: op as Rule['op'], a: Number(a), ...(op === 'between' ? { b: Number.isFinite(Number(b)) ? Number(b) : Number(a) } : {}) });
+  }
+  return out.slice(0, 8);
+}
 export type MapMode = 'globe' | 'map';
 export type RefLayer = 'imagery' | 'dayphoto' | 'farms' | 'cities' | 'borders' | 'states' | 'counties' | 'labels';
 
@@ -27,6 +51,8 @@ export interface ExplorerState {
   states: StateCode[];
   reportedOnly: boolean;
   conditions: ConditionId[];
+  /** User-built "counties where" filters, all of which must hold. */
+  rules: Rule[];
   hidden: BinKey[];
   /** Saved farm models whose predictions are shown on the map and in profiles (ids; not put in the URL). */
   shownModels: string[];
@@ -48,7 +74,11 @@ export type Action =
   | { type: 'year'; year: number }
   | { type: 'tick'; by: number }
   | { type: 'toggleState'; code: StateCode }
+  | { type: 'setStates'; codes: StateCode[] }
   | { type: 'reportedOnly'; on: boolean }
+  | { type: 'addRule'; rule: Rule }
+  | { type: 'removeRule'; index: number }
+  | { type: 'clearRules' }
   | { type: 'condition'; id: ConditionId }
   | { type: 'toggleBin'; bin: BinKey }
   | { type: 'showAllBins' }
@@ -90,8 +120,16 @@ export function reducer(s: ExplorerState, a: Action): ExplorerState {
       if (on && s.states.length === 1) return s;
       return { ...s, states: on ? s.states.filter(x => x !== a.code) : [...s.states, a.code] };
     }
+    case 'setStates':
+      return { ...s, states: a.codes.length ? a.codes.filter(c => STATE_CODES.includes(c)) : s.states };
     case 'reportedOnly':
       return { ...s, reportedOnly: a.on };
+    case 'addRule':
+      return { ...s, rules: [...s.rules.filter(r => r.metric !== a.rule.metric), a.rule].slice(-8) };
+    case 'removeRule':
+      return { ...s, rules: s.rules.filter((_, j) => j !== a.index) };
+    case 'clearRules':
+      return { ...s, rules: [] };
     case 'condition':
       return { ...s, conditions: s.conditions.includes(a.id) ? s.conditions.filter(c => c !== a.id) : [...s.conditions, a.id] };
     case 'toggleBin':
@@ -144,9 +182,10 @@ export function initialState(bundle: Bundle, search: string, narrow: boolean): E
     crop,
     day,
     year: seasonYearOf(day, crop),
-    states: [...STATE_CODES],
+    states: (q.get('states') ?? '').split(',').filter(c => STATE_CODES.includes(c)).length ? (q.get('states') ?? '').split(',').filter(c => STATE_CODES.includes(c)) : [...STATE_CODES],
     reportedOnly: false,
     conditions: (q.get('only') ?? '').split(',').filter((v): v is ConditionId => (CONDITION_IDS as string[]).includes(v)),
+    rules: rulesFromText(q.get('where')),
     hidden: [],
     shownModels: [],
     refs: { imagery: true, dayphoto: false, farms: true, cities: true, borders: true, states: true, counties: true, labels: true },
@@ -184,6 +223,8 @@ export function toSearch(s: ExplorerState): string {
   if (s.raised) q.set('3d', '1');
   if (s.mode !== 'globe') q.set('view', s.mode);
   if (s.conditions.length) q.set('only', s.conditions.join(','));
+  if (s.rules.length) q.set('where', rulesToText(s.rules));
+  if (s.states.length < STATE_CODES.length) q.set('states', s.states.join(','));
   if (s.county && s.tab !== 'overview') q.set('tab', s.tab);
   return q.toString();
 }

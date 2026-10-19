@@ -1,5 +1,7 @@
 # Agrigine model benchmarks
 
+> **Status.** These scores come from the hackathon's four-state dataset (253 counties). The data is now national (3,109 counties, six crops; see README → *How the data is stored*) and the notebooks are being retrained on it with the same protocol; this file will be replaced by the national results.
+
 Held-out scores for every model in the app, with the exact split, parameters and thresholds that produced each one. Nothing here was scored on data the model trained on.
 
 **Metrics.** *MAE* is mean absolute error on the held-out years, pooled over all test years (not averaged per year). *Skill* = `1 − MAE(model) / MAE(baseline)`: +40% means errors 40% smaller than the baseline's, 0% no better, negative worse. For probabilities, *Brier* = mean of `(p − y)²` and *AUC* is the ROC area. The baseline in every table is the thing a user would otherwise rely on, named in the protocol block.

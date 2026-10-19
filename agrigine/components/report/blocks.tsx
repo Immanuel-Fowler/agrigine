@@ -14,7 +14,7 @@ import { PLACE_COLORS, type BlockType } from '@/lib/report/spec';
 import type { Row } from '@/lib/report/csv';
 import { STORM_TYPES, money, stormSeason } from '@/lib/storms';
 import type { Bundle, CropKey, StateCode } from '@/lib/types';
-import { BarChart, HBars, LineChart, Legend, PieChart, SplitBar, type Series, type Slice } from './ReportCharts';
+import { BarChart, HBars, LineChart, Legend, PieChart, ScatterChart, SplitBar, fitLine, type ScatterPoint, type Series, type Slice } from './ReportCharts';
 import { CROP_KEY, CROP_LABEL } from '@/lib/farmcsv';
 import { cachedFarms, modelName, useMyFarms } from '@/lib/farms';
 import { farmRecordsIn, type FarmCrop, type FarmRecord, type SavedFarmModel } from '@/lib/account';
@@ -79,8 +79,8 @@ const PlaceCell = ({ p }: { p: Place }) => <span className="r-place"><i style={{
 
 // ---------- chart choices and predicted seasons ----------
 
-type ChartKind = 'table' | 'strip' | 'line' | 'bars' | 'pie';
-const CHART_LABEL: Record<ChartKind, string> = { table: 'Table', strip: 'Strip', line: 'Line', bars: 'Bars', pie: 'Pie' };
+type ChartKind = 'table' | 'strip' | 'line' | 'bars' | 'pie' | 'scatter';
+const CHART_LABEL: Record<ChartKind, string> = { table: 'Table', strip: 'Strip', line: 'Line', bars: 'Bars', pie: 'Pie', scatter: 'Dots' };
 const chartOpt = <K extends ChartKind>(o: Opts, kinds: readonly K[]): K => (kinds.includes(o.chart as K) ? (o.chart as K) : kinds[0]);
 
 function ChartPick({ o, set, kinds }: { o: Opts; set: (patch: Opts) => void; kinds: readonly ChartKind[] }) {
@@ -983,6 +983,174 @@ const farm: BlockDef = {
   },
 };
 
+// ---------- chart builder: any variable against any other ----------
+
+type XAxis = 'year' | MetricId;
+const XY_CHARTS = ['scatter', 'line', 'bars'] as const;
+const xAxisOpt = (o: Opts): XAxis => (o.x === 'year' ? 'year' : metricOpt(o, 'x', 'wk'));
+const pointsOpt = (o: Opts): 'seasons' | 'counties' => (o.points === 'counties' ? 'counties' : 'seasons');
+const colorOpt = (o: Opts): 'place' | 'state' | MetricId => (o.colorBy === 'state' ? 'state' : isMetric(o.colorBy) ? (o.colorBy as MetricId) : 'place');
+const axisName = (x: XAxis) => (x === 'year' ? 'Season' : metric(x).name);
+const axisUnit = (x: XAxis) => (x === 'year' ? '' : metric(x).unit);
+const STATE_PALETTE = ['#2A78D6', '#EB6834', '#1BAF7A', '#EDA100', '#E87BA4', '#008300', '#7B4FD1', '#8FA8BF', '#C9BFA6', '#9AA39C'];
+
+/** The counties behind a report: every county in each place's state, so a county place is compared with its neighbors. */
+const reportCounties = (ctx: ReportCtx) => {
+  const states = new Set(ctx.places.map(p => p.state));
+  return ctx.bundle.counties.filter(c => states.has(c.s) && c.d[ctx.k]);
+};
+
+interface XYPoint extends ScatterPoint { place: string; placeId: string; period: string }
+
+function xyPoints(o: Opts, ctx: ReportCtx): { points: XYPoint[]; legend: { label: string; color: string }[] } {
+  const x = xAxisOpt(o), yId = metricOpt(o, 'y', 'anom'), color = colorOpt(o);
+  const points: XYPoint[] = [], legend: { label: string; color: string }[] = [];
+  if (pointsOpt(o) === 'seasons') {
+    for (const p of ctx.places) {
+      legend.push({ label: p.short, color: p.color });
+      for (const year of ctx.years) {
+        const xv = x === 'year' ? year : seasonValue(ctx, p, x, year), yv = seasonValue(ctx, p, yId, year);
+        if (xv == null || yv == null) continue;
+        points.push({ x: xv, y: yv, color: p.color, label: `${p.short}, ${year}${predTag(year)}`, place: p.label, placeId: placeId(p), period: String(year), big: year === ctx.year });
+      }
+    }
+    return { points, legend };
+  }
+  const i = idx(ctx, ctx.year), mine = new Set(ctx.places.filter(p => !p.isState).map(p => p.counties[0].f));
+  const stateColor = new Map<string, string>();
+  const cm = color !== 'place' && color !== 'state' ? metric(color) : null, bins = cm?.bins(ctx.k);
+  if (bins) legend.push(...bins.map(b => ({ label: b.label, color: b.color })));
+  for (const c of reportCounties(ctx)) {
+    const xv = x === 'year' ? ctx.year : metric(x).get(c, ctx.k, i), yv = metric(yId).get(c, ctx.k, i);
+    if (xv == null || yv == null) continue;
+    let col: string;
+    if (bins && cm) { const v = cm.get(c, ctx.k, i); col = v == null ? '#C9CCC5' : binOf(bins, v).color; }
+    else if (color === 'state') {
+      if (!stateColor.has(c.s)) { stateColor.set(c.s, STATE_PALETTE[stateColor.size % STATE_PALETTE.length]); legend.push({ label: STATES[c.s], color: stateColor.get(c.s)! }); }
+      col = stateColor.get(c.s)!;
+    } else {
+      const own = ctx.places.find(p => !p.isState && p.counties[0].f === c.f);
+      col = own ? own.color : '#B9C0B7';
+    }
+    points.push({ x: xv, y: yv, color: col, label: `${c.n} County, ${STATES[c.s]}`, place: `${c.n} County, ${STATES[c.s]}`, placeId: c.f, period: String(ctx.year), big: mine.has(c.f) });
+  }
+  if (color === 'place') legend.push(...ctx.places.filter(p => !p.isState).map(p => ({ label: p.short, color: p.color })), { label: 'Other counties', color: '#B9C0B7' });
+  return { points, legend };
+}
+
+function XYView({ o, ctx }: { o: Opts; ctx: ReportCtx }) {
+  const x = xAxisOpt(o), yId = metricOpt(o, 'y', 'anom'), ym = metric(yId), kind = chartOpt(o, XY_CHARTS);
+  const { points, legend } = xyPoints(o, ctx);
+  const where = pointsOpt(o) === 'seasons' ? `each place's seasons, ${ctx.from}–${ctx.to}` : `every county in ${[...new Set(ctx.places.map(p => STATES[p.state]))].join(', ')} in ${ctx.year}${predTag(ctx.year)}`;
+  if (!points.length) return <p className="r-empty">No values for this pair of variables.</p>;
+  // Seasons on the x axis: lines or bars by place, as in Over the years.
+  if (x === 'year' && (kind === 'line' || kind === 'bars')) {
+    const series = ctx.places.map(p => ({ label: p.short, color: p.color, values: ctx.years.map(y => seasonValue(ctx, p, yId, y)) }));
+    return (
+      <>
+        {series.length > 1 && <Legend items={series} />}
+        <SeasonsChart series={series} ctx={ctx} kind={kind} id={yId} />
+        <p className="r-cap">{cap(ym.unit)}, by season.{predCap(ctx)}</p>
+      </>
+    );
+  }
+  // A measure on the x axis as bars: the average y in each of x's key bands.
+  if (kind === 'bars' && x !== 'year') {
+    const xm = metric(x), bins = xm.bins(ctx.k);
+    const groups = pointsOpt(o) === 'seasons' ? ctx.places.map(p => ({ label: p.short, color: p.color, key: p.label })) : [{ label: 'All counties', color: '#2A78D6', key: '' }];
+    const series = groups.map(g => ({
+      label: g.label, color: g.color,
+      values: bins.map((b, j) => { const sel = points.filter(pt => (g.key ? pt.place === g.key : true) && binOf(bins, pt.x) === bins[j]); return sel.length ? mean(sel.map(pt => pt.y)) : null; }),
+    }));
+    const n = bins.map((b, j) => points.filter(pt => binOf(bins, pt.x) === bins[j]).length);
+    return (
+      <>
+        {series.length > 1 && <Legend items={series} />}
+        <BarChart series={series} ticks={bins.map((b, j) => ({ at: j, text: b.label }))} unit={isMoney(yId) ? '$' : ''} fmt={v => ym.short(v)} label={`${ym.name} by ${xm.name}`} hoverLabel={j => `${xm.name}: ${bins[j].label} (${n[j]} ${pointsOpt(o) === 'seasons' ? 'seasons' : 'counties'})`} />
+        <p className="r-cap">Average {ym.name.toLowerCase()} ({ym.unit}) for {where}, grouped by {xm.name.toLowerCase()} using its map key bands ({n.map((v, j) => `${bins[j].label}: ${v}`).join('; ')}).</p>
+      </>
+    );
+  }
+  // Scatter: one dot per season or county, with an overall fit line when asked.
+  const fit = o.fit !== false ? fitLine(points) : null;
+  const xm = x === 'year' ? null : metric(x);
+  const fmtX = (v: number) => (xm ? xm.short(v) : String(Math.round(v)));
+  return (
+    <>
+      {legend.length > 1 && <div className="r-key">{legend.map(l => <span key={l.label}><i style={{ background: l.color, borderRadius: '50%' }} />{l.label}</span>)}</div>}
+      <ScatterChart points={points} xLabel={axisName(x)} yLabel={ym.name} fmtX={fmtX} fmtY={v => ym.short(v)} xUnit={xm && isMoney(x as MetricId) ? '$' : ''} yUnit={isMoney(yId) ? '$' : ''}
+        lines={fit ? [{ a: fit.a, b: fit.b, color: '#14201A', label: `Fit: r = ${fit.r.toFixed(2)}` }] : []} label={`${ym.name} against ${axisName(x)}`} />
+      <p className="r-cap">
+        One dot per {pointsOpt(o) === 'seasons' ? 'place and season' : 'county'}: {where}. {cap(ym.unit)} against {axisUnit(x) || 'the season'}.
+        {fit ? ` Dashed line: least-squares fit over ${fit.n} points, r = ${fit.r.toFixed(2)}${xm ? `, slope ${ym.short(fit.b)} per ${xm.unit.split(',')[0]}` : ''}. Correlation is not cause.` : ''}
+        {pointsOpt(o) === 'seasons' ? ' Larger dots: the focus season.' : ' Larger dots: the counties in this report.'}
+      </p>
+    </>
+  );
+}
+
+function XYEditor({ o, set }: { o: Opts; set: (patch: Opts) => void }) {
+  const x = xAxisOpt(o), pts = pointsOpt(o), color = colorOpt(o);
+  return (
+    <>
+      <div className="rb-field">
+        <span>Dots are</span>
+        <div className="seg wide" role="group" aria-label="What each dot is">
+          <button type="button" aria-pressed={pts === 'seasons'} onClick={() => set({ points: 'seasons' })}>Seasons of each place</button>
+          <button type="button" aria-pressed={pts === 'counties'} onClick={() => set({ points: 'counties' })}>Counties, focus season</button>
+        </div>
+      </div>
+      <label className="rb-field">
+        <span>Across (x axis)</span>
+        <select value={x} onChange={e => set({ x: e.target.value })}>
+          {pts === 'seasons' && <option value="year">Season (year)</option>}
+          {CATEGORY_IDS.map(cat => (
+            <optgroup key={cat} label={CATEGORIES[cat].name}>
+              {PICKABLE.filter(id => metric(id).cat === cat).map(id => <option key={id} value={id}>{metric(id).name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <MetricSelect label="Up (y axis)" value={metricOpt(o, 'y', 'anom')} onChange={y => set({ y })} />
+      <ChartPick o={o} set={set} kinds={XY_CHARTS} />
+      {pts === 'counties' && (
+        <label className="rb-field">
+          <span>Color dots by</span>
+          <select value={color} onChange={e => set({ colorBy: e.target.value })}>
+            <option value="place">The report&apos;s counties</option>
+            <option value="state">State</option>
+            {CATEGORY_IDS.map(cat => (
+              <optgroup key={cat} label={CATEGORIES[cat].name}>
+                {PICKABLE.filter(id => metric(id).cat === cat).map(id => <option key={id} value={id}>{metric(id).name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
+      {chartOpt(o, XY_CHARTS) === 'scatter' && <label className="rb-check"><input type="checkbox" checked={o.fit !== false} onChange={e => set({ fit: e.target.checked })} /> Fit line and correlation</label>}
+    </>
+  );
+}
+
+const xy: BlockDef = {
+  name: 'Chart builder', blurb: 'Any variable against any other: dots per season or per county, a fit line, or averages by band.',
+  defaults: () => ({ x: 'wk', y: 'anom', points: 'seasons', chart: 'scatter', fit: true, colorBy: 'place' }),
+  title: (o, ctx) => {
+    const x = xAxisOpt(o), y = metric(metricOpt(o, 'y', 'anom')).name;
+    return x === 'year' ? `${y} by season, ${ctx.from}–${ctx.to}` : `${y} against ${metric(x).name.toLowerCase()}${pointsOpt(o) === 'counties' ? `, ${ctx.year}` : ''}`;
+  },
+  sources: o => [...new Set([metricOpt(o, 'y', 'anom'), ...(xAxisOpt(o) === 'year' ? [] : [xAxisOpt(o) as MetricId])].map(id => SOURCE[metric(id).kind]))],
+  Editor: XYEditor,
+  View: XYView,
+  rows: (o, ctx) => {
+    const x = xAxisOpt(o), yId = metricOpt(o, 'y', 'anom');
+    return xyPoints(o, ctx).points.flatMap(pt => [
+      ...(x === 'year' ? [] : [{ section: 'Chart builder', place: pt.place, place_id: pt.placeId, period: pt.period, variable: metric(x).name, value: csvValue(x, pt.x), unit: metric(x).unit }]),
+      { section: 'Chart builder', place: pt.place, place_id: pt.placeId, period: pt.period, variable: metric(yId).name, value: csvValue(yId, pt.y), unit: metric(yId).unit },
+    ]);
+  },
+};
+
 // ---------- notes ----------
 
 const notes: BlockDef = {
@@ -1004,4 +1172,4 @@ const notes: BlockDef = {
   rows: () => [],
 };
 
-export const BLOCKS: Record<BlockType, BlockDef> = { glance, compare, trend, daily, drought, insurance, storms, land, map, farm, notes };
+export const BLOCKS: Record<BlockType, BlockDef> = { glance, compare, trend, xy, daily, drought, insurance, storms, land, map, farm, notes };

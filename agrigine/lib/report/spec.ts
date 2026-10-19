@@ -15,7 +15,7 @@ export const PLACE_COLORS = ['#2A78D6', '#EB6834', '#1BAF7A', '#EDA100', '#E87BA
 /** 'c:19153' is a county, 's:IA' a state. */
 export type PlaceRef = string;
 
-export const BLOCK_TYPES = ['glance', 'compare', 'trend', 'daily', 'drought', 'insurance', 'storms', 'land', 'map', 'farm', 'notes'] as const;
+export const BLOCK_TYPES = ['glance', 'compare', 'trend', 'xy', 'daily', 'drought', 'insurance', 'storms', 'land', 'map', 'farm', 'notes'] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
 export interface BlockSpec {
@@ -72,8 +72,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'compare', name: 'Compare places', who: 'For research',
-    blurb: 'Places side by side on the layers you pick, a trend over the years, and a map.',
-    blocks: [['compare', { metrics: ['anom', 'yield', 'wk', 'rainAnom', 'heat', 'insPerAcre', 'aws'], span: 'year' }], ['trend', { metric: 'yield' }], ['map', { metric: 'anom' }]],
+    blurb: 'Places side by side on the layers you pick, a trend over the years, yield against drought for every county, and a map.',
+    blocks: [['compare', { metrics: ['anom', 'yield', 'wk', 'rainAnom', 'heat', 'insPerAcre', 'aws'], span: 'year' }], ['trend', { metric: 'yield' }], ['xy', { x: 'wk', y: 'anom', points: 'counties', chart: 'scatter', fit: true, colorBy: 'state' }], ['map', { metric: 'anom' }]],
   },
   { id: 'blank', name: 'Blank report', who: 'Start empty', blurb: 'Add your own blocks.', blocks: [] },
 ];

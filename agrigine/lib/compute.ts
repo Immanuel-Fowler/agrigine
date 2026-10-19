@@ -1,6 +1,6 @@
 import { binOf, type Bin } from './bins';
 import { metric, type MetricId } from './metrics';
-import type { ConditionId } from './state';
+import type { ConditionId, Rule } from './state';
 import { stormSeason } from './storms';
 import type { DayContext } from './daily';
 import type { County, CropKey, LngLat, StateCode } from './types';
@@ -41,6 +41,7 @@ export interface StyleInput {
   states: StateCode[];
   reportedOnly: boolean;
   conditions: ConditionId[];
+  rules: Rule[];
   hidden: BinKey[];
   /** The selected date, for day-by-day layers. */
   t?: DayContext;
@@ -48,15 +49,30 @@ export interface StyleInput {
   farmFips?: Set<string>;
 }
 
-/** Whether a county passes every "show only" filter for this crop and season. */
-function meets(c: County, k: CropKey, i: number, conditions: ConditionId[], farmFips?: Set<string>) {
+/** Whether a county passes every "show only" filter and every user-built rule for this crop and season. */
+function meets(c: County, k: CropKey, i: number, conditions: ConditionId[], rules: Rule[], t?: DayContext, farmFips?: Set<string>) {
   for (const id of conditions) {
     if (id === 'myFarms' && !farmFips?.has(c.f)) return false;
     if (id === 'drought' && !((c.d[k]?.wk[i] ?? 0) >= 4)) return false;
     if (id === 'storms' && stormSeason(c, k, 2000 + i).damaging < 1) return false;
     if (id === 'longRecord' && [...(c.d[k]?.st ?? '')].filter(x => x === 'r').length < 15) return false;
   }
+  for (const r of rules) {
+    const v = metric(r.metric).get(c, k, i, t);
+    if (v == null) return false;
+    if (r.op === 'ge' ? v < r.a : r.op === 'le' ? v > r.a : v < Math.min(r.a, r.b ?? r.a) || v > Math.max(r.a, r.b ?? r.a)) return false;
+  }
   return true;
+}
+
+/** Rough spread of a layer's values across the shown counties, to suggest a sensible number for a rule. */
+export function valueSpread(counties: County[], id: MetricId, k: CropKey, i: number, t?: DayContext) {
+  const m = metric(id), vals: number[] = [];
+  for (const c of counties) { const v = m.get(c, k, i, t); if (v != null) vals.push(v); }
+  if (vals.length < 5) return null;
+  vals.sort((a, b) => a - b);
+  const q = (p: number) => vals[Math.min(vals.length - 1, Math.floor(p * vals.length))];
+  return { n: vals.length, p10: q(0.1), p50: q(0.5), p90: q(0.9) };
 }
 
 export const ringsOf = (counties: County[]): Ring[] => counties.flatMap(c => c.p.map(ring => ({ f: c.f, ring })));
@@ -78,7 +94,7 @@ export function computeStyle(counties: County[], rings: Ring[], s: StyleInput): 
   for (const c of counties) {
     let status: CountyStatus, value: number | null = null, bin = -1, hv = 0;
     const yieldOk = !s.reportedOnly || c.d[k]?.st[i] === 'r' || c.d[k]?.st[i] === 'p';
-    if (!states.has(c.s) || !yieldOk || !meets(c, k, i, s.conditions, s.farmFips)) status = 'out';
+    if (!states.has(c.s) || !yieldOk || !meets(c, k, i, s.conditions, s.rules, s.t, s.farmFips)) status = 'out';
     else {
       total++;
       value = m.get(c, k, i, s.t);

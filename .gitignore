@@ -19,3 +19,7 @@ data/national/*/_*.parquet
 
 # Built app data (1.6 GB national): pipeline/build_app.py writes it; it is deployed, not committed
 agrigine/public/data/
+
+# Model outputs (predictions, scores, caches): published as a release
+models/outputs/*
+!models/outputs/.gitkeep

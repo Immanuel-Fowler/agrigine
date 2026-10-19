@@ -141,6 +141,157 @@ Working id L2 · Machine learning: Gradient-boosted trees (LightGBM) on the logi
 
 - 10,008 production forecasts derived from Alpha Beta × Beta Beta × the served ratio.
 
+## Epsilon · Frost and planting
+
+### Epsilon Alpha · Freeze dates and safe planting
+
+Working id F1 · Machine learning: The county's flat freeze-date quantiles shifted by a shrunk linear trend in the date (slope toward the climate region's, w = n/(n+k)); a quantile LightGBM (α = 0.1, 0.5, 0.9, year as an input, conformally widened) replaces it only where it wins by 5%
+
+- **Target:** q10/q50/q90 of last_spring_freeze_doy and first_fall_freeze_doy at T+h, h = 1, 2, 3; safe planting date = spring q90; frost-free days = fall q10 − spring q90
+- **Grain / horizon:** County × year; 1, 2, 3 years
+- **Features:** target_year, lat, lon, region_code, h10, h50, h90, hmean, n_through, nb_mean
+- **Method:** LightGBM {'num_leaves': 15, 'min_data_in_leaf': 200, 'learning_rate': 0.05, 'n_estimators': 300, 'reg_lambda': 1.0, 'random_state': 0}; history quantiles are of the county's record through the origin, counties with under 8 seasons pool their 4 nearest neighbors; its band is widened by the 80% quantile of max(q10 − y, y − q90) on the latest answer year in training. The shift variant's k is chosen on horizon 1 from (6, 12, 24, 48, 1000000000.0). Chosen per target and horizon: see variant in scores. The survival-model challenger (discrete-time hazard by day of year) is not built yet.
+- **Baseline:** The county's flat empirical q10/q50/q90 through the origin.
+- **Test:** Mean pinball loss over the three quantiles, rolling origin 2016–2025; median MAE and bias in days; coverage of q10–q90 (target 0.80); the safe-date miss share (spring: actual later than q90; fall: earlier than q10; target ≤ 10%).
+- **Run:** 2026-10-19T20:18:37+00:00 · 197 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19 · previous run 2026-10-19T20:13:55+00:00
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| spring | 1 | 30,380 | 3.618 | 3.406 | -6% |  (+13.7 pts) |  (+13.7 pts) | 0.70 | baseline |
+| spring | 2 | 30,380 | 3.725 | 3.428 | -9% |  (+22.1 pts) |  (+22.1 pts) | 0.68 | baseline |
+| spring | 3 | 30,380 | 3.794 | 3.436 | -10% |  (+27.9 pts) |  (+27.9 pts) | 0.68 | baseline |
+| fall | 1 | 29,793 | 3.138 | 3.057 | -3% |  (+31.9 pts) |  (+31.9 pts) | 0.70 | baseline |
+| fall | 2 | 29,793 | 3.154 | 3.063 | -3% |  (+30.9 pts) |  (+30.9 pts) | 0.69 | baseline |
+| fall | 3 | 29,793 | 3.142 | 3.077 | -2% |  (+37.1 pts) |  (+37.1 pts) | 0.70 | baseline |
+
+- 18,564 freeze-date distributions and 9,273 planting rows for 2026–2028.
+
+## Gamma · Season weather
+
+### Gamma Beta · Season temperature
+
+Working id C1 · Statistical model: Per-county linear warming trend (OLS on year) for season mean temperature and GDD, Poisson log-linear trend for heat days and hot nights; each slope shrunk toward the climate region's median slope, w = n/(n+k)
+
+- **Target:** Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window at T+h, h = 1, 2, 3
+- **Grain / horizon:** County × crop window × season; 1, 2, 3 seasons
+- **Features:** year (trend), climate region (slope prior)
+- **Method:** k chosen per crop and target on horizon 1 from (0, 6, 12, 24, 48) (k = 0 is the county's own slope, large k is the region's). Chosen: {'corn:tavg_c': 48, 'corn:gdd': 48, 'corn:extreme_heat_days': 48, 'corn:hot_nights': 48, 'soybeans:tavg_c': 48, 'soybeans:gdd': 48, 'soybeans:extreme_heat_days': 48, 'soybeans:hot_nights': 48, 'wheat:tavg_c': 48, 'wheat:gdd': 48, 'wheat:extreme_heat_days': 48, 'wheat:hot_nights': 48, 'sorghum:tavg_c': 48, 'sorghum:gdd': 48, 'sorghum:extreme_heat_days': 48, 'sorghum:hot_nights': 48, 'cotton:tavg_c': 48, 'cotton:gdd': 48, 'cotton:extreme_heat_days': 48, 'cotton:hot_nights': 48, 'rice:tavg_c': 12, 'rice:gdd': 0, 'rice:extreme_heat_days': 48, 'rice:hot_nights': 48}. Rows with under 6 seasons get the region slope through their mean.
+- **Baseline:** The flat mean of every season through the origin (what the app showed).
+- **Test:** MAE and bias in the target's unit, rolling origin 2016–2025, pooled over the ten years.
+- **Run:** 2026-10-19T20:07:53+00:00 · 7 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| corn:tavg_c | 1 | 23,210 | 0.558 | 0.592 | +6% | — |  (+0.0 pts) | — | model |
+| corn:tavg_c | 2 | 23,210 | 0.555 | 0.597 | +7% | — |  (+0.0 pts) | — | model |
+| corn:tavg_c | 3 | 23,210 | 0.543 | 0.597 | +9% | — |  (+0.0 pts) | — | model |
+| corn:gdd | 1 | 23,210 | 60.945 | 66.108 | +8% | — |  (+0.0 pts) | — | model |
+| corn:gdd | 2 | 23,210 | 60.600 | 66.757 | +9% | — |  (+0.0 pts) | — | model |
+| corn:gdd | 3 | 23,210 | 59.010 | 67.023 | +12% | — |  (+0.0 pts) | — | model |
+| corn:extreme_heat_days | 1 | 23,210 | 5.059 | 4.775 | -6% | — |  (+0.0 pts) | — | baseline |
+| corn:extreme_heat_days | 2 | 23,210 | 5.487 | 4.853 | -13% | — |  (+0.0 pts) | — | baseline |
+| corn:extreme_heat_days | 3 | 23,210 | 6.116 | 4.890 | -25% | — |  (+0.0 pts) | — | baseline |
+| corn:hot_nights | 1 | 23,210 | 3.949 | 4.333 | +9% | — |  (+0.0 pts) | — | model |
+| corn:hot_nights | 2 | 23,210 | 4.030 | 4.406 | +9% | — |  (+0.0 pts) | — | model |
+| corn:hot_nights | 3 | 23,210 | 4.328 | 4.470 | +3% | — |  (+0.0 pts) | — | baseline |
+| soybeans:tavg_c | 1 | 19,230 | 0.577 | 0.614 | +6% | — |  (+0.0 pts) | — | model |
+| soybeans:tavg_c | 2 | 19,230 | 0.587 | 0.625 | +6% | — |  (+0.0 pts) | — | model |
+| soybeans:tavg_c | 3 | 19,230 | 0.584 | 0.630 | +7% | — |  (+0.0 pts) | — | model |
+| soybeans:gdd | 1 | 19,230 | 73.311 | 82.079 | +11% | — |  (+0.0 pts) | — | model |
+| soybeans:gdd | 2 | 19,230 | 74.414 | 83.759 | +11% | — |  (+0.0 pts) | — | model |
+| soybeans:gdd | 3 | 19,230 | 74.801 | 84.834 | +12% | — |  (+0.0 pts) | — | model |
+| soybeans:extreme_heat_days | 1 | 19,230 | 4.859 | 4.542 | -7% | — |  (+0.0 pts) | — | baseline |
+| soybeans:extreme_heat_days | 2 | 19,230 | 5.309 | 4.617 | -15% | — |  (+0.0 pts) | — | baseline |
+| soybeans:extreme_heat_days | 3 | 19,230 | 5.951 | 4.649 | -28% | — |  (+0.0 pts) | — | baseline |
+| soybeans:hot_nights | 1 | 19,230 | 4.236 | 4.562 | +7% | — |  (+0.0 pts) | — | model |
+| soybeans:hot_nights | 2 | 19,230 | 4.345 | 4.635 | +6% | — |  (+0.0 pts) | — | model |
+| soybeans:hot_nights | 3 | 19,230 | 4.609 | 4.698 | +2% | — |  (+0.0 pts) | — | baseline |
+| wheat:tavg_c | 1 | 21,040 | 0.714 | 0.806 | +11% | — |  (+0.0 pts) | — | model |
+| wheat:tavg_c | 2 | 21,040 | 0.747 | 0.824 | +9% | — |  (+0.0 pts) | — | model |
+| wheat:tavg_c | 3 | 21,040 | 0.712 | 0.823 | +14% | — |  (+0.0 pts) | — | model |
+| wheat:gdd | 1 | 21,040 | 150.875 | 172.295 | +12% | — |  (+0.0 pts) | — | model |
+| wheat:gdd | 2 | 21,040 | 162.139 | 177.808 | +9% | — |  (+0.0 pts) | — | model |
+| wheat:gdd | 3 | 21,040 | 161.287 | 179.222 | +10% | — |  (+0.0 pts) | — | model |
+| wheat:extreme_heat_days | 1 | 21,040 | 3.026 | 2.539 | -19% | — |  (+0.0 pts) | — | baseline |
+| wheat:extreme_heat_days | 2 | 21,040 | 3.213 | 2.517 | -28% | — |  (+0.0 pts) | — | baseline |
+| wheat:extreme_heat_days | 3 | 21,040 | 4.302 | 2.565 | -68% | — |  (+0.0 pts) | — | baseline |
+| wheat:hot_nights | 1 | 21,040 | 2.450 | 2.197 | -12% | — |  (+0.0 pts) | — | baseline |
+| wheat:hot_nights | 2 | 21,040 | 2.770 | 2.215 | -25% | — |  (+0.0 pts) | — | baseline |
+| wheat:hot_nights | 3 | 21,040 | 3.955 | 2.250 | -76% | — |  (+0.0 pts) | — | baseline |
+| sorghum:tavg_c | 1 | 8,020 | 0.566 | 0.629 | +10% | — |  (+0.0 pts) | — | model |
+| sorghum:tavg_c | 2 | 8,020 | 0.591 | 0.642 | +8% | — |  (+0.0 pts) | — | model |
+| sorghum:tavg_c | 3 | 8,020 | 0.596 | 0.649 | +8% | — |  (+0.0 pts) | — | model |
+| sorghum:gdd | 1 | 8,020 | 71.850 | 82.092 | +12% | — |  (+0.0 pts) | — | model |
+| sorghum:gdd | 2 | 8,020 | 73.854 | 83.725 | +12% | — |  (+0.0 pts) | — | model |
+| sorghum:gdd | 3 | 8,020 | 73.843 | 84.587 | +13% | — |  (+0.0 pts) | — | model |
+| sorghum:extreme_heat_days | 1 | 8,020 | 8.890 | 8.699 | -2% | — |  (+0.0 pts) | — | baseline |
+| sorghum:extreme_heat_days | 2 | 8,020 | 9.408 | 8.836 | -6% | — |  (+0.0 pts) | — | baseline |
+| sorghum:extreme_heat_days | 3 | 8,020 | 10.048 | 8.904 | -13% | — |  (+0.0 pts) | — | baseline |
+| sorghum:hot_nights | 1 | 8,020 | 5.983 | 6.523 | +8% | — |  (+0.0 pts) | — | model |
+| sorghum:hot_nights | 2 | 8,020 | 6.023 | 6.608 | +9% | — |  (+0.0 pts) | — | model |
+| sorghum:hot_nights | 3 | 8,020 | 6.411 | 6.696 | +4% | — |  (+0.0 pts) | — | baseline |
+| cotton:tavg_c | 1 | 5,800 | 0.556 | 0.578 | +4% | — |  (+0.0 pts) | — | baseline |
+| cotton:tavg_c | 2 | 5,800 | 0.579 | 0.588 | +1% | — |  (+0.0 pts) | — | baseline |
+| cotton:tavg_c | 3 | 5,800 | 0.597 | 0.593 | -1% | — |  (+0.0 pts) | — | baseline |
+| cotton:gdd | 1 | 5,800 | 82.381 | 85.490 | +4% | — |  (+0.0 pts) | — | baseline |
+| cotton:gdd | 2 | 5,800 | 83.856 | 86.539 | +3% | — |  (+0.0 pts) | — | baseline |
+| cotton:gdd | 3 | 5,800 | 85.803 | 87.116 | +2% | — |  (+0.0 pts) | — | baseline |
+| cotton:extreme_heat_days | 1 | 5,800 | 11.168 | 10.573 | -6% | — |  (+0.0 pts) | — | baseline |
+| cotton:extreme_heat_days | 2 | 5,800 | 11.656 | 10.675 | -9% | — |  (+0.0 pts) | — | baseline |
+| cotton:extreme_heat_days | 3 | 5,800 | 11.997 | 10.675 | -12% | — |  (+0.0 pts) | — | baseline |
+| cotton:hot_nights | 1 | 5,800 | 8.769 | 10.478 | +16% | — |  (+0.0 pts) | — | model |
+| cotton:hot_nights | 2 | 5,800 | 9.003 | 10.730 | +16% | — |  (+0.0 pts) | — | model |
+| cotton:hot_nights | 3 | 5,800 | 9.597 | 10.937 | +12% | — |  (+0.0 pts) | — | model |
+| rice:tavg_c | 1 | 1,120 | 0.475 | 0.532 | +11% | — |  (+0.0 pts) | — | model |
+| rice:tavg_c | 2 | 1,120 | 0.496 | 0.542 | +8% | — |  (+0.0 pts) | — | model |
+| rice:tavg_c | 3 | 1,120 | 0.470 | 0.538 | +13% | — |  (+0.0 pts) | — | model |
+| rice:gdd | 1 | 1,120 | 77.933 | 88.397 | +12% | — |  (+0.0 pts) | — | model |
+| rice:gdd | 2 | 1,120 | 80.678 | 89.807 | +10% | — |  (+0.0 pts) | — | model |
+| rice:gdd | 3 | 1,120 | 74.769 | 88.974 | +16% | — |  (+0.0 pts) | — | model |
+| rice:extreme_heat_days | 1 | 1,120 | 11.497 | 10.742 | -7% | — |  (+0.0 pts) | — | baseline |
+| rice:extreme_heat_days | 2 | 1,120 | 12.463 | 10.962 | -14% | — |  (+0.0 pts) | — | baseline |
+| rice:extreme_heat_days | 3 | 1,120 | 13.673 | 11.055 | -24% | — |  (+0.0 pts) | — | baseline |
+| rice:hot_nights | 1 | 1,120 | 8.100 | 9.460 | +14% | — |  (+0.0 pts) | — | model |
+| rice:hot_nights | 2 | 1,120 | 7.838 | 9.568 | +18% | — |  (+0.0 pts) | — | model |
+| rice:hot_nights | 3 | 1,120 | 7.490 | 9.686 | +23% | — |  (+0.0 pts) | — | model |
+
+- 94,104 forecasts (county × crop × target × year) for 2026–2028; both the trend and the flat mean are written, `served` says which the app shows.
+
+### Gamma Gamma · Season rainfall distribution
+
+Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own season rainfall; a county with under 20 seasons pools its 4 nearest counties. LightGBM quantile challenger (lat, lon, region, trailing mean and sd, last 1 and 3 seasons, year) backtested for the record
+
+- **Target:** p10, p50, p90 of season precip_mm for each crop window at T+h, h = 1, 2, 3
+- **Grain / horizon:** County × crop window × season; 1, 2, 3 seasons (the distribution is the same at every horizon)
+- **Features:** county rainfall record through the origin, 4 nearest counties when thin
+- **Method:** Quantiles are of every season ≤ origin; the pooled version concatenates the neighbors' seasons before taking quantiles. The challenger is one LightGBM per quantile with min_data_in_leaf 200, 300 trees, learning rate 0.05.
+- **Baseline:** The county's own empirical quantiles (no pooling).
+- **Test:** Mean pinball loss over the three quantiles, rolling origin 2016–2025; coverage of the p10–p90 band (target 0.80); MAE of the median.
+- **Run:** 2026-10-19T20:20:55+00:00 · 137 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19 · previous run 2026-10-19T20:10:13+00:00
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| corn | 1 | 23,210 | 30.963 | 31.031 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.76 | baseline |
+| corn | 2 | 23,210 | 31.027 | 31.106 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.76 | baseline |
+| corn | 3 | 23,210 | 31.041 | 31.145 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.77 | baseline |
+| soybeans | 1 | 19,230 | 36.890 | 37.031 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
+| soybeans | 2 | 19,230 | 37.141 | 37.298 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
+| soybeans | 3 | 19,230 | 37.340 | 37.504 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
+| wheat | 1 | 21,040 | 42.631 | 42.475 | -0% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
+| wheat | 2 | 21,040 | 42.997 | 42.919 | -0% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
+| wheat | 3 | 21,040 | 43.137 | 43.007 | -0% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
+| sorghum | 1 | 8,020 | 29.177 | 29.193 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.77 | baseline |
+| sorghum | 2 | 8,020 | 29.325 | 29.414 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.77 | baseline |
+| sorghum | 3 | 8,020 | 29.512 | 29.546 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.77 | baseline |
+| cotton | 1 | 5,800 | 39.897 | 39.993 | +0% |  (+0.0 pts) |  (+0.0 pts) | 0.76 | baseline |
+| cotton | 2 | 5,800 | 40.027 | 40.259 | +1% |  (+0.0 pts) |  (+0.0 pts) | 0.76 | baseline |
+| cotton | 3 | 5,800 | 40.181 | 40.501 | +1% |  (+0.0 pts) |  (+0.0 pts) | 0.76 | baseline |
+| rice | 1 | 1,120 | 46.913 | 47.173 | +1% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
+| rice | 2 | 1,120 | 47.695 | 47.963 | +1% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
+| rice | 3 | 1,120 | 48.470 | 48.938 | +1% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
+
+- 23,526 distributions for 2026–2028. Rain has no year-to-year memory at the county scale: the challenger's skill is the evidence, see skill_challenger in scores.json.
+
 ## The hackathon run (four states, October 2026)
 
 The first models were built on the hackathon's four-state data (253 counties, ACIS weather). Every score from that run is kept verbatim in [notebooks/BENCHMARKS_hackathon.md](notebooks/BENCHMARKS_hackathon.md); each national model card above says how it compares. Older national runs are in `models/outputs/history/<model>/` and show up in the *vs previous* and *vs first* columns.

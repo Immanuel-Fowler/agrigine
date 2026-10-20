@@ -14,7 +14,7 @@ import { formatDay, isPredictedDay, isPredictedYear, seasonYearOf } from '@/lib/
 import { usePredict } from '@/lib/predict';
 import { REGIONS, type ConditionId, type RefLayer, type Rule } from '@/lib/state';
 import { valueSpread } from '@/lib/compute';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useExplorer } from './explorer-context';
 import { CategoryIcon, ChevronLeftIcon, LayersIcon } from './icons';
 
@@ -94,7 +94,6 @@ function WhereAndWhat() {
     : [`${CROP_NAME[s.crop]} ${s.year}`, isPredictedYear(s.year) ? 'predicted season' : 'season'];
   return (
     <div className="lp-sec">
-      <h3>Where and what</h3>
       <StatePicker />
       <div className="seg wide" role="group" aria-label="Crop">
         {CROPS.map(k => (
@@ -106,12 +105,14 @@ function WhereAndWhat() {
   );
 }
 
-/** Find a layer: search, pinned and recent layers, the category chips, and the list grouped by category and scope. */
+/** Find a layer: search, pinned and recent layers, a category and a scope, and the rows that fit without scrolling. */
+const MAX_RESULTS = 12;
 function LayerPicker() {
   const { s, dispatch } = useExplorer();
   const off = useOffReason();
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState<CategoryId | 'all'>('all');
+  const [cat, setCat] = useState<CategoryId | 'all'>(metric(s.metric).cat);
+  const [scope, setScope] = useState<ReturnType<typeof scopeOf>>(scopeOf(metric(s.metric)));
   const [pins, setPins] = useStoredIds('ag.pins', DEFAULT_PINS);
   const [recent, setRecent] = useStoredIds('ag.recent', []);
   const input = useRef<HTMLInputElement>(null);
@@ -130,22 +131,13 @@ function LayerPicker() {
   };
   const togglePin = (id: MetricId) => setPins(pins.includes(id) ? pins.filter(p => p !== id) : [...pins, id]);
   const query = q.trim().toLowerCase();
-  const matches = (id: MetricId) => {
-    const m = metric(id);
-    return (cat === 'all' || m.cat === cat) && (!query || `${m.name} ${m.unit} ${CATEGORIES[m.cat].name}`.toLowerCase().includes(query));
-  };
-  const shown = METRIC_IDS.filter(matches);
   const quick = [...pins, ...recent.filter(r => !pins.includes(r))].filter(id => !off(id)).slice(0, MAX_QUICK);
-  // Every category when browsing; one flat list when a category is picked or a search is typed.
-  const groups: { title: string | null; ids: MetricId[] }[] = cat === 'all' && !query
-    ? CATEGORY_IDS.map(c => ({ title: CATEGORIES[c].name, ids: shown.filter(id => metric(id).cat === c) }))
-    : [{ title: null, ids: shown }];
   const row = (id: MetricId) => {
     const m = metric(id), reason = off(id), pinned = pins.includes(id);
     return (
       <div key={id} className={`lrow${reason ? ' off' : ''}`} style={{ ['--cc' as string]: CATEGORIES[m.cat].color }} aria-current={s.metric === id}>
         <span className="dot" />
-        <button type="button" className="pick" onClick={() => pick(id)} aria-disabled={!!reason} title={reason ?? undefined}>
+        <button type="button" className="pick" onClick={() => pick(id)} aria-disabled={!!reason} title={reason ?? m.unit}>
           <span className="nm">{m.name}{m.predicted && <span className="tag pred">Predicted</span>}</span>
           <span className="un">{reason ?? m.unit}</span>
         </button>
@@ -154,14 +146,51 @@ function LayerPicker() {
       </div>
     );
   };
+  let body: ReactNode;
+  if (query) {
+    const hits = METRIC_IDS.filter(id => `${metric(id).name} ${metric(id).unit} ${CATEGORIES[metric(id).cat].name}`.toLowerCase().includes(query));
+    body = !hits.length ? <p className="hint">No layer matches “{q.trim()}”.</p>
+      : <div className="lgrp">{hits.slice(0, MAX_RESULTS).map(row)}{hits.length > MAX_RESULTS && <p className="hint">{hits.length - MAX_RESULTS} more match; type a bit more.</p>}</div>;
+  } else if (cat === 'all') {
+    // One row per group: how many layers it holds, and which one is on the map.
+    body = (
+      <div className="lgrp">
+        {CATEGORY_IDS.map(c => {
+          const ids = METRIC_IDS.filter(id => metric(id).cat === c), live = ids.filter(id => !off(id)).length, onMap = ids.includes(s.metric);
+          return (
+            <div key={c} className="lrow" style={{ ['--cc' as string]: CATEGORIES[c].color }} aria-current={onMap}>
+              <span className="dot" />
+              <button type="button" className="pick" onClick={() => { setCat(c); if (onMap) setScope(scopeOf(metric(s.metric))); }}>
+                <span className="nm">{CATEGORIES[c].name}</span>
+                <span className="un">{onMap ? `on the map: ${metric(s.metric).name}` : `${live} layer${live === 1 ? '' : 's'}${live < ids.length ? ` live, ${ids.length - live} waiting` : ''}`}</span>
+              </button>
+              <span className="ramp" /><span />
+            </div>
+          );
+        })}
+      </div>
+    );
+  } else {
+    const inCat = METRIC_IDS.filter(id => metric(id).cat === cat);
+    const ids = inCat.filter(id => scopeOf(metric(id)) === scope);
+    const live = ids.filter(id => !off(id)).length;
+    body = (
+      <>
+        <div className="seg wide small" role="group" aria-label="When the layer is measured">
+          {SCOPES.map(sc => { const n = inCat.filter(id => scopeOf(metric(id)) === sc.key).length; return n ? <button key={sc.key} aria-pressed={scope === sc.key} onClick={() => setScope(sc.key)}>{sc.label} <small>{n}</small></button> : null; })}
+        </div>
+        {!ids.length ? <p className="hint">No {CATEGORIES[cat].name.toLowerCase()} layer is measured {SCOPES.find(x => x.key === scope)?.label.toLowerCase()}.</p>
+          : <div className="lgrp">{live < ids.length && <h4><span>{SCOPES.find(x => x.key === scope)?.label}</span><small>{live} of {ids.length} live here</small></h4>}{ids.map(row)}</div>}
+      </>
+    );
+  }
   return (
     <div className="lp-sec">
-      <h3>Color the map by</h3>
       <div className="lp-search">
         <input ref={input} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Find a layer: yield, frost, hail…" aria-label="Find a layer" autoComplete="off" />
         <kbd>/</kbd>
       </div>
-      {quick.length > 0 && (
+      {quick.length > 0 && !query && (
         <div className="lp-pins" aria-label="Pinned and recent layers">
           {quick.map(id => (
             <button key={id} type="button" className="pinchip" aria-pressed={s.metric === id} title={pins.includes(id) ? 'Pinned' : 'Recent'} onClick={() => pick(id)}>
@@ -170,26 +199,15 @@ function LayerPicker() {
           ))}
         </div>
       )}
-      <div className="lp-cats" role="group" aria-label="Layer group">
-        <button type="button" aria-pressed={cat === 'all'} onClick={() => setCat('all')}><i style={{ background: 'var(--line-2)' }} />All</button>
-        {CATEGORY_IDS.map(c => (
-          <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)}><i style={{ background: CATEGORIES[c].color }} />{CATEGORIES[c].name}</button>
-        ))}
-      </div>
-      {!shown.length ? <p className="hint">No layer matches “{q.trim()}”.</p> : groups.map(g => {
-        if (!g.ids.length) return null;
-        return SCOPES.map(sc => {
-          const ids = g.ids.filter(id => scopeOf(metric(id)) === sc.key);
-          if (!ids.length) return null;
-          const live = ids.filter(id => !off(id)).length;
-          return (
-            <div key={`${g.title}-${sc.key}`} className="lgrp">
-              <h4><span>{g.title ? `${g.title} · ` : ''}{sc.label}</span>{live < ids.length && <small>{live} of {ids.length} live here</small>}</h4>
-              {ids.map(row)}
-            </div>
-          );
-        });
-      })}
+      {!query && (
+        <div className="lp-cats" role="group" aria-label="Layer group">
+          <button type="button" aria-pressed={cat === 'all'} onClick={() => setCat('all')}><i style={{ background: 'var(--line-2)' }} />All</button>
+          {CATEGORY_IDS.map(c => (
+            <button key={c} type="button" aria-pressed={cat === c} onClick={() => { setCat(c); const first = METRIC_IDS.find(id => metric(id).cat === c); if (first && !METRIC_IDS.some(id => metric(id).cat === c && scopeOf(metric(id)) === scope)) setScope(scopeOf(metric(first))); }}><i style={{ background: CATEGORIES[c].color }} />{CATEGORIES[c].name}</button>
+          ))}
+        </div>
+      )}
+      {body}
     </div>
   );
 }
@@ -272,7 +290,6 @@ function ShowOnly({ style }: { style: MapStyle }) {
   const { s, dispatch } = useExplorer();
   return (
     <div className="lp-sec">
-      <h3>Show only</h3>
       <ActiveFilters style={style} />
       <label className="check">
         <input type="checkbox" checked={s.reportedOnly} onChange={e => dispatch({ type: 'reportedOnly', on: e.target.checked })} />
@@ -294,7 +311,6 @@ function MyFarmsSection() {
   const { s, bundle, byFips, myFarms, dispatch, selectCounty } = useExplorer();
   return (
     <div className="lp-sec">
-      <h3>Predicted from your farms</h3>
       {!myFarms ? (
         <p className="hint"><Link href="/account?next=/">Sign in</Link> to see your farms and their saved models here.</p>
       ) : !myFarms.farms.length ? (
@@ -411,8 +427,14 @@ function StatePicker() {
   );
 }
 
+type PanelTab = 'what' | 'layer' | 'only' | 'key' | 'farms' | 'map';
+const TABS: { id: PanelTab; label: string }[] = [
+  { id: 'what', label: 'Where' }, { id: 'layer', label: 'Layer' }, { id: 'only', label: 'Show only' }, { id: 'key', label: 'Key' }, { id: 'farms', label: 'Farms' }, { id: 'map', label: 'Map' },
+];
+
 export default function LayersPanel({ style, on3d }: { style: MapStyle; on3d: (on: boolean) => void }) {
   const { s, dispatch } = useExplorer();
+  const [tab, setTab] = useState<PanelTab>('layer');
   if (!s.layersOpen) {
     const m = metric(s.metric);
     return (
@@ -421,21 +443,29 @@ export default function LayersPanel({ style, on3d }: { style: MapStyle; on3d: (o
       </button>
     );
   }
-  const bins = metric(s.metric).bins(s.crop);
+  const m = metric(s.metric), bins = m.bins(s.crop);
+  const filters = s.conditions.length + s.rules.length + s.hidden.length + (s.reportedOnly ? 1 : 0);
   return (
     <aside className="float layers" aria-label="Layers">
       <div className="lp-head">
         <h2>Layers</h2>
         <button className="icon-btn" onClick={() => dispatch({ type: 'layers', open: false })} aria-label="Hide layers panel"><ChevronLeftIcon /></button>
       </div>
-      <div className="lp-scroll">
-        <WhereAndWhat />
-        <LayerPicker />
-        <ShowOnly style={style} />
-        <div className="lp-sec"><h3>Key</h3><Key style={style} /></div>
-        <MyFarmsSection />
-        <details className="lp-details">
-          <summary>Map details</summary>
+      <div className="lp-tabs" role="tablist" aria-label="Layers panel sections">
+        {TABS.map(x => (
+          <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)}>
+            {x.label}{x.id === 'only' && filters > 0 && <span className="lp-badge">{filters}</span>}{x.id === 'layer' && <i style={{ background: CATEGORIES[m.cat].color }} />}
+          </button>
+        ))}
+      </div>
+      <p className="lp-now"><b>{m.name}</b> · {CROP_NAME[s.crop]} · {m.kind === 'daily' ? formatDay(s.day) : m.fixed ? 'any year' : s.year}</p>
+      <div className="lp-scroll" role="tabpanel">
+        {tab === 'what' && <WhereAndWhat />}
+        {tab === 'layer' && <LayerPicker />}
+        {tab === 'only' && <ShowOnly style={style} />}
+        {tab === 'key' && <Key style={style} />}
+        {tab === 'farms' && <MyFarmsSection />}
+        {tab === 'map' && (
           <div className="lp-sec">
             {REFS.map(r => (
               <label key={r.id} className="check">
@@ -449,7 +479,7 @@ export default function LayersPanel({ style, on3d }: { style: MapStyle; on3d: (o
                 : `Heights follow the key: “${bins[0].label}” is flat and “${bins[bins.length - 1].label}” is tallest.`}
             </p>
           </div>
-        </details>
+        )}
       </div>
     </aside>
   );

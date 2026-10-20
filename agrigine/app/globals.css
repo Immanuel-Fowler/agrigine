@@ -115,6 +115,15 @@ button { cursor: pointer; }
 .mramp { display: flex; gap: 1px; }
 .mramp i { width: 8px; height: 12px; border-radius: 2px; }
 /* Layers panel, reorganized: where and what, find a layer (search, pins, groups), show only (chips) */
+.lp-tabs { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); }
+.lp-tabs button { flex: 1; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 11.5px; font-weight: 700; padding: 6px 2px 7px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+.lp-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.lp-tabs button i { width: 7px; height: 7px; border-radius: 50%; }
+.lp-badge { font-size: 10px; font-weight: 800; background: var(--ink); color: var(--surface); border-radius: 999px; padding: 0 5px; line-height: 15px; }
+.lp-now { margin: 0; padding: 7px 12px 2px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-now b { color: var(--ink); }
+.seg.small button { padding: 4px 8px; font-size: 12px; }
+.seg.small small { font-weight: 600; opacity: .7; }
 .lp-when { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; background: var(--surface-2); border-radius: 10px; padding: 7px 10px; }
 .lp-when b { font-size: 14px; }
 .lp-when span { font-size: 12px; color: var(--muted); }

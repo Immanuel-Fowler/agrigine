@@ -1,5 +1,5 @@
 {
- "built_at": "2026-10-20T15:28:05+00:00",
+ "built_at": "2026-10-20T15:41:14+00:00",
  "cards": [
   {
    "code": "Alpha Beta",
@@ -8925,6 +8925,887 @@
    "seconds": 53417.43288207054,
    "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
    "run_at": "2026-10-20T12:08:09+00:00"
+  },
+  {
+   "code": "Delta Delta",
+   "working_id": "D3",
+   "family": "Delta \u00b7 Drought and water",
+   "name": "Soil moisture and water balance past the records",
+   "kind": "stat",
+   "algorithm": "Departure from the calendar-day normal fading from the last recorded day: the measured fade (departure \u00d7 lag autocorrelation r[L], monotone, 0 under 0.05) or a per-county AR(2) on the departures (Yule\u2013Walker), whichever wins by 5% per lead bucket",
+   "target": "Root-zone soil moisture, 30-day water balance, 30-day rain and days since rain on every day after the records, as the normal plus a fading departure",
+   "grain": "County \u00d7 day",
+   "horizon": "1\u2013365 days past the last recorded day (2026\u20132028 in the app)",
+   "features": [
+    "the channel's departure on the last recorded day (and the day before, for AR(2))",
+    "the calendar-day normal through the origin",
+    "the fade curve / AR(2) coefficients fitted on the years through the origin"
+   ],
+   "method": "Origins Dec 31 of 2015\u20132024; normals, fade curves and AR(2) coefficients from the years through each origin only; scored on the 365 days after the origin by lead bucket. Served per channel and lead bucket: AR(2) where it beats the fade by 5%, else the fade; both against the normal alone.",
+   "baseline": "The normal alone (departure 0 from the first day).",
+   "test": "MAE in the channel's unit by lead bucket (1\u201330, 31\u201390, 91\u2013180, 181\u2013365 days), pooled over ten origins and every county.",
+   "scores": {
+    "soil": {
+     "1\u201330 days": {
+      "n": 932700,
+      "mae_baseline": 6.200425508208146,
+      "mae_fade": 2.075959164648962,
+      "mae_ar2": 2.2430722482670435,
+      "unit": "% wet",
+      "skill_fade": 0.6651908547404045,
+      "skill_ar2": 0.6382389812928715,
+      "variant": "fade",
+      "mae_model": 2.075959164648962,
+      "skill": 0.6651908547404045,
+      "decision": "model"
+     },
+     "31\u201390 days": {
+      "n": 1865400,
+      "mae_baseline": 6.022966287361792,
+      "mae_fade": 3.9481432511451713,
+      "mae_ar2": 4.326391143868703,
+      "unit": "% wet",
+      "skill_fade": 0.34448524816921144,
+      "skill_ar2": 0.2816843167548645,
+      "variant": "fade",
+      "mae_model": 3.9481432511451713,
+      "skill": 0.34448524816921144,
+      "decision": "model"
+     },
+     "91\u2013180 days": {
+      "n": 2798100,
+      "mae_baseline": 5.617225247079064,
+      "mae_fade": 4.910503347500798,
+      "mae_ar2": 5.168563723422342,
+      "unit": "% wet",
+      "skill_fade": 0.1258133452892527,
+      "skill_ar2": 0.07987244661232418,
+      "variant": "fade",
+      "mae_model": 4.910503347500798,
+      "skill": 0.1258133452892527,
+      "decision": "model"
+     },
+     "181\u2013365 days": {
+      "n": 5751650,
+      "mae_baseline": 4.968790321522539,
+      "mae_fade": 4.922767898326419,
+      "mae_ar2": 4.952215539866541,
+      "unit": "% wet",
+      "skill_fade": 0.009262299315946465,
+      "skill_ar2": 0.003335778043239923,
+      "variant": "fade",
+      "mae_model": 4.922767898326419,
+      "skill": 0.009262299315946465,
+      "decision": "baseline"
+     }
+    },
+    "wb30": {
+     "1\u201330 days": {
+      "n": 929400,
+      "mae_baseline": 32.388688138106545,
+      "mae_fade": 23.343823825327842,
+      "mae_ar2": 23.439391725176527,
+      "unit": "mm",
+      "skill_fade": 0.2792599772553638,
+      "skill_ar2": 0.2763093205495045,
+      "variant": "fade",
+      "mae_model": 23.343823825327842,
+      "skill": 0.2792599772553638,
+      "decision": "model"
+     },
+     "31\u201390 days": {
+      "n": 1858800,
+      "mae_baseline": 33.11159708506149,
+      "mae_fade": 33.180383655143984,
+      "mae_ar2": 33.63690494211429,
+      "unit": "mm",
+      "skill_fade": -0.002077416257083131,
+      "skill_ar2": -0.01586476954594862,
+      "variant": "fade",
+      "mae_model": 33.180383655143984,
+      "skill": -0.002077416257083131,
+      "decision": "baseline"
+     },
+     "91\u2013180 days": {
+      "n": 2788200,
+      "mae_baseline": 41.90786858648674,
+      "mae_fade": 41.90786858648674,
+      "mae_ar2": 41.8977157110053,
+      "unit": "mm",
+      "skill_fade": 0.0,
+      "skill_ar2": 0.00024226656768511212,
+      "variant": "fade",
+      "mae_model": 41.90786858648674,
+      "skill": 0.0,
+      "decision": "baseline"
+     },
+     "181\u2013365 days": {
+      "n": 5731300,
+      "mae_baseline": 43.32867165266703,
+      "mae_fade": 43.32867165266703,
+      "mae_ar2": 43.32764333121305,
+      "unit": "mm",
+      "skill_fade": 0.0,
+      "skill_ar2": 2.373304822800293e-05,
+      "variant": "fade",
+      "mae_model": 43.32867165266703,
+      "skill": 0.0,
+      "decision": "baseline"
+     }
+    },
+    "rain30": {
+     "1\u201330 days": {
+      "n": 929400,
+      "mae_baseline": 31.20062513533833,
+      "mae_fade": 22.849097976656207,
+      "mae_ar2": 22.86771766742701,
+      "unit": "mm",
+      "skill_fade": 0.2676717893457542,
+      "skill_ar2": 0.26707501634232766,
+      "variant": "fade",
+      "mae_model": 22.849097976656207,
+      "skill": 0.2676717893457542,
+      "decision": "model"
+     },
+     "31\u201390 days": {
+      "n": 1858800,
+      "mae_baseline": 30.345218262833495,
+      "mae_fade": 30.345218262833495,
+      "mae_ar2": 30.919383005663867,
+      "unit": "mm",
+      "skill_fade": 0.0,
+      "skill_ar2": -0.018921094515032877,
+      "variant": "fade",
+      "mae_model": 30.345218262833495,
+      "skill": 0.0,
+      "decision": "baseline"
+     },
+     "91\u2013180 days": {
+      "n": 2788200,
+      "mae_baseline": 36.11922718351303,
+      "mae_fade": 36.11922718351303,
+      "mae_ar2": 36.134010926656764,
+      "unit": "mm",
+      "skill_fade": 0.0,
+      "skill_ar2": -0.00040930397177718625,
+      "variant": "fade",
+      "mae_model": 36.11922718351303,
+      "skill": 0.0,
+      "decision": "baseline"
+     },
+     "181\u2013365 days": {
+      "n": 5731300,
+      "mae_baseline": 37.23267289710165,
+      "mae_fade": 37.23267289710165,
+      "mae_ar2": 37.23242231628752,
+      "unit": "mm",
+      "skill_fade": 0.0,
+      "skill_ar2": 6.730132290688751e-06,
+      "variant": "fade",
+      "mae_model": 37.23267289710165,
+      "skill": 0.0,
+      "decision": "baseline"
+     }
+    },
+    "dry": {
+     "1\u201330 days": {
+      "n": 929400,
+      "mae_baseline": 6.584114773321247,
+      "mae_fade": 5.656912262945742,
+      "mae_ar2": 5.616114453036153,
+      "unit": "days",
+      "skill_fade": 0.140824171858686,
+      "skill_ar2": 0.14702057203003494,
+      "variant": "fade",
+      "mae_model": 5.656912262945742,
+      "skill": 0.140824171858686,
+      "decision": "model"
+     },
+     "31\u201390 days": {
+      "n": 1858800,
+      "mae_baseline": 6.501747972406018,
+      "mae_fade": 6.47954606842683,
+      "mae_ar2": 6.492891644662144,
+      "unit": "days",
+      "skill_fade": 0.00341475924219381,
+      "skill_ar2": 0.0013621456539780752,
+      "variant": "fade",
+      "mae_model": 6.47954606842683,
+      "skill": 0.00341475924219381,
+      "decision": "baseline"
+     },
+     "91\u2013180 days": {
+      "n": 2788200,
+      "mae_baseline": 4.369823152212305,
+      "mae_fade": 4.354120645697369,
+      "mae_ar2": 4.3652813943336675,
+      "unit": "days",
+      "skill_fade": 0.0035933963384733314,
+      "skill_ar2": 0.0010393459232642677,
+      "variant": "fade",
+      "mae_model": 4.354120645697369,
+      "skill": 0.0035933963384733314,
+      "decision": "baseline"
+     },
+     "181\u2013365 days": {
+      "n": 5731300,
+      "mae_baseline": 6.057301175571931,
+      "mae_fade": 6.057301175571931,
+      "mae_ar2": 6.058157320815461,
+      "unit": "days",
+      "skill_fade": 0.0,
+      "skill_ar2": -0.00014134103930363295,
+      "variant": "fade",
+      "mae_model": 6.057301175571931,
+      "skill": 0.0,
+      "decision": "baseline"
+     }
+    }
+   },
+   "by_region": {
+    "soil": {
+     "1\u201330 days": {
+      "Northeast": {
+       "n": 73800,
+       "skill": 0.7043547040738916
+      },
+      "Northern Plains": {
+       "n": 87300,
+       "skill": 0.7254408209683534
+      },
+      "Northwest": {
+       "n": 35700,
+       "skill": 0.5070893427476102
+      },
+      "Ohio Valley": {
+       "n": 200100,
+       "skill": 0.639861240498591
+      },
+      "South": {
+       "n": 197100,
+       "skill": 0.6607942036430976
+      },
+      "Southeast": {
+       "n": 171600,
+       "skill": 0.6634288824310672
+      },
+      "Southwest": {
+       "n": 42300,
+       "skill": 0.6566268678108311
+      },
+      "Upper Midwest": {
+       "n": 102300,
+       "skill": 0.7646650824952412
+      },
+      "West": {
+       "n": 22500,
+       "skill": 0.4560453542019287
+      }
+     },
+     "31\u201390 days": {
+      "Northeast": {
+       "n": 147600,
+       "skill": 0.41644237594534794
+      },
+      "Northern Plains": {
+       "n": 174600,
+       "skill": 0.39125755312341726
+      },
+      "Northwest": {
+       "n": 71400,
+       "skill": 0.20853711060509328
+      },
+      "Ohio Valley": {
+       "n": 400200,
+       "skill": 0.322359292199235
+      },
+      "South": {
+       "n": 394200,
+       "skill": 0.2861095728020594
+      },
+      "Southeast": {
+       "n": 343200,
+       "skill": 0.3762356782941967
+      },
+      "Southwest": {
+       "n": 84600,
+       "skill": 0.28615357448408496
+      },
+      "Upper Midwest": {
+       "n": 204600,
+       "skill": 0.45235762423375336
+      },
+      "West": {
+       "n": 45000,
+       "skill": 0.13090892027828582
+      }
+     },
+     "91\u2013180 days": {
+      "Northeast": {
+       "n": 221400,
+       "skill": 0.14197101355692154
+      },
+      "Northern Plains": {
+       "n": 261900,
+       "skill": 0.1150962611573586
+      },
+      "Northwest": {
+       "n": 107100,
+       "skill": 0.06876390006204824
+      },
+      "Ohio Valley": {
+       "n": 600300,
+       "skill": 0.1317235173021145
+      },
+      "South": {
+       "n": 591300,
+       "skill": 0.10600137345851801
+      },
+      "Southeast": {
+       "n": 514800,
+       "skill": 0.10626016397608051
+      },
+      "Southwest": {
+       "n": 126900,
+       "skill": 0.08943138227980185
+      },
+      "Upper Midwest": {
+       "n": 306900,
+       "skill": 0.2138340301668552
+      },
+      "West": {
+       "n": 67500,
+       "skill": 0.05800250476237667
+      }
+     },
+     "181\u2013365 days": {
+      "Northeast": {
+       "n": 455100,
+       "skill": 0.008509100881947007
+      },
+      "Northern Plains": {
+       "n": 538350,
+       "skill": 0.014831502362432802
+      },
+      "Northwest": {
+       "n": 220150,
+       "skill": -0.002460310509675656
+      },
+      "Ohio Valley": {
+       "n": 1233950,
+       "skill": 0.034684327225831146
+      },
+      "South": {
+       "n": 1215450,
+       "skill": 0.010631539212031527
+      },
+      "Southeast": {
+       "n": 1058200,
+       "skill": -0.0308486192608477
+      },
+      "Southwest": {
+       "n": 260850,
+       "skill": -0.009168482059395355
+      },
+      "Upper Midwest": {
+       "n": 630850,
+       "skill": 0.047582161309807636
+      },
+      "West": {
+       "n": 138750,
+       "skill": -0.10350926972130159
+      }
+     }
+    },
+    "wb30": {
+     "1\u201330 days": {
+      "Northeast": {
+       "n": 70800,
+       "skill": 0.2618956526485072
+      },
+      "Northern Plains": {
+       "n": 87300,
+       "skill": 0.3575529610881262
+      },
+      "Northwest": {
+       "n": 35700,
+       "skill": 0.1339689386745201
+      },
+      "Ohio Valley": {
+       "n": 200100,
+       "skill": 0.24919466066860407
+      },
+      "South": {
+       "n": 197100,
+       "skill": 0.2898619952785303
+      },
+      "Southeast": {
+       "n": 171300,
+       "skill": 0.3008141462511369
+      },
+      "Southwest": {
+       "n": 42300,
+       "skill": 0.32977432946400076
+      },
+      "Upper Midwest": {
+       "n": 102300,
+       "skill": 0.3411240564165611
+      },
+      "West": {
+       "n": 22500,
+       "skill": 0.24663862602244946
+      }
+     },
+     "31\u201390 days": {
+      "Northeast": {
+       "n": 141600,
+       "skill": -0.009409914688366161
+      },
+      "Northern Plains": {
+       "n": 174600,
+       "skill": 0.003102146603612188
+      },
+      "Northwest": {
+       "n": 71400,
+       "skill": 0.0027961571022200316
+      },
+      "Ohio Valley": {
+       "n": 400200,
+       "skill": -0.007394189227975856
+      },
+      "South": {
+       "n": 394200,
+       "skill": -0.002900359562221677
+      },
+      "Southeast": {
+       "n": 342600,
+       "skill": 0.0035357303701416543
+      },
+      "Southwest": {
+       "n": 84600,
+       "skill": 0.005986385864703125
+      },
+      "Upper Midwest": {
+       "n": 204600,
+       "skill": -0.002150230343892945
+      },
+      "West": {
+       "n": 45000,
+       "skill": -0.0042963073991868495
+      }
+     },
+     "91\u2013180 days": {
+      "Northeast": {
+       "n": 212400,
+       "skill": 0.0
+      },
+      "Northern Plains": {
+       "n": 261900,
+       "skill": 0.0
+      },
+      "Northwest": {
+       "n": 107100,
+       "skill": 0.0
+      },
+      "Ohio Valley": {
+       "n": 600300,
+       "skill": 0.0
+      },
+      "South": {
+       "n": 591300,
+       "skill": 0.0
+      },
+      "Southeast": {
+       "n": 513900,
+       "skill": 0.0
+      },
+      "Southwest": {
+       "n": 126900,
+       "skill": 0.0
+      },
+      "Upper Midwest": {
+       "n": 306900,
+       "skill": 0.0
+      },
+      "West": {
+       "n": 67500,
+       "skill": 0.0
+      }
+     },
+     "181\u2013365 days": {
+      "Northeast": {
+       "n": 436600,
+       "skill": 0.0
+      },
+      "Northern Plains": {
+       "n": 538350,
+       "skill": 0.0
+      },
+      "Northwest": {
+       "n": 220150,
+       "skill": 0.0
+      },
+      "Ohio Valley": {
+       "n": 1233950,
+       "skill": 0.0
+      },
+      "South": {
+       "n": 1215450,
+       "skill": 0.0
+      },
+      "Southeast": {
+       "n": 1056350,
+       "skill": 0.0
+      },
+      "Southwest": {
+       "n": 260850,
+       "skill": 0.0
+      },
+      "Upper Midwest": {
+       "n": 630850,
+       "skill": 0.0
+      },
+      "West": {
+       "n": 138750,
+       "skill": 0.0
+      }
+     }
+    },
+    "rain30": {
+     "1\u201330 days": {
+      "Northeast": {
+       "n": 70800,
+       "skill": 0.2565672634415176
+      },
+      "Northern Plains": {
+       "n": 87300,
+       "skill": 0.3380578959343882
+      },
+      "Northwest": {
+       "n": 35700,
+       "skill": 0.13626623691269146
+      },
+      "Ohio Valley": {
+       "n": 200100,
+       "skill": 0.24707083589515655
+      },
+      "South": {
+       "n": 197100,
+       "skill": 0.2726198014353859
+      },
+      "Southeast": {
+       "n": 171300,
+       "skill": 0.2893507462190855
+      },
+      "Southwest": {
+       "n": 42300,
+       "skill": 0.30565525022454043
+      },
+      "Upper Midwest": {
+       "n": 102300,
+       "skill": 0.32216931854077546
+      },
+      "West": {
+       "n": 22500,
+       "skill": 0.23813877341335865
+      }
+     },
+     "31\u201390 days": {
+      "Northeast": {
+       "n": 141600,
+       "skill": 0.0
+      },
+      "Northern Plains": {
+       "n": 174600,
+       "skill": 0.0
+      },
+      "Northwest": {
+       "n": 71400,
+       "skill": 0.0
+      },
+      "Ohio Valley": {
+       "n": 400200,
+       "skill": 0.0
+      },
+      "South": {
+       "n": 394200,
+       "skill": 0.0
+      },
+      "Southeast": {
+       "n": 342600,
+       "skill": 0.0
+      },
+      "Southwest": {
+       "n": 84600,
+       "skill": 0.0
+      },
+      "Upper Midwest": {
+       "n": 204600,
+       "skill": 0.0
+      },
+      "West": {
+       "n": 45000,
+       "skill": 0.0
+      }
+     },
+     "91\u2013180 days": {
+      "Northeast": {
+       "n": 212400,
+       "skill": 0.0
+      },
+      "Northern Plains": {
+       "n": 261900,
+       "skill": 0.0
+      },
+      "Northwest": {
+       "n": 107100,
+       "skill": 0.0
+      },
+      "Ohio Valley": {
+       "n": 600300,
+       "skill": 0.0
+      },
+      "South": {
+       "n": 591300,
+       "skill": 0.0
+      },
+      "Southeast": {
+       "n": 513900,
+       "skill": 0.0
+      },
+      "Southwest": {
+       "n": 126900,
+       "skill": 0.0
+      },
+      "Upper Midwest": {
+       "n": 306900,
+       "skill": 0.0
+      },
+      "West": {
+       "n": 67500,
+       "skill": 0.0
+      }
+     },
+     "181\u2013365 days": {
+      "Northeast": {
+       "n": 436600,
+       "skill": 0.0
+      },
+      "Northern Plains": {
+       "n": 538350,
+       "skill": 0.0
+      },
+      "Northwest": {
+       "n": 220150,
+       "skill": 0.0
+      },
+      "Ohio Valley": {
+       "n": 1233950,
+       "skill": 0.0
+      },
+      "South": {
+       "n": 1215450,
+       "skill": 0.0
+      },
+      "Southeast": {
+       "n": 1056350,
+       "skill": 0.0
+      },
+      "Southwest": {
+       "n": 260850,
+       "skill": 0.0
+      },
+      "Upper Midwest": {
+       "n": 630850,
+       "skill": 0.0
+      },
+      "West": {
+       "n": 138750,
+       "skill": 0.0
+      }
+     }
+    },
+    "dry": {
+     "1\u201330 days": {
+      "Northeast": {
+       "n": 70800,
+       "skill": -0.02126951615276962
+      },
+      "Northern Plains": {
+       "n": 87300,
+       "skill": 0.2495369481617089
+      },
+      "Northwest": {
+       "n": 35700,
+       "skill": -0.036023422019861195
+      },
+      "Ohio Valley": {
+       "n": 200100,
+       "skill": 0.05772065502684609
+      },
+      "South": {
+       "n": 197100,
+       "skill": 0.17726820276159316
+      },
+      "Southeast": {
+       "n": 171300,
+       "skill": -0.00019717700728305587
+      },
+      "Southwest": {
+       "n": 42300,
+       "skill": 0.1737417217107169
+      },
+      "Upper Midwest": {
+       "n": 102300,
+       "skill": 0.12685025302318853
+      },
+      "West": {
+       "n": 22500,
+       "skill": 0.14563424260303726
+      }
+     },
+     "31\u201390 days": {
+      "Northeast": {
+       "n": 141600,
+       "skill": 0.005684001437577524
+      },
+      "Northern Plains": {
+       "n": 174600,
+       "skill": 0.011316211446450342
+      },
+      "Northwest": {
+       "n": 71400,
+       "skill": -0.016842267295602342
+      },
+      "Ohio Valley": {
+       "n": 400200,
+       "skill": 0.011366633663324577
+      },
+      "South": {
+       "n": 394200,
+       "skill": 0.009858489892641598
+      },
+      "Southeast": {
+       "n": 342600,
+       "skill": -0.012685044001399026
+      },
+      "Southwest": {
+       "n": 84600,
+       "skill": -0.008190797020174001
+      },
+      "Upper Midwest": {
+       "n": 204600,
+       "skill": 0.0035799316837763495
+      },
+      "West": {
+       "n": 45000,
+       "skill": -0.033935993608223525
+      }
+     },
+     "91\u2013180 days": {
+      "Northeast": {
+       "n": 212400,
+       "skill": 0.005550242372347913
+      },
+      "Northern Plains": {
+       "n": 261900,
+       "skill": 0.005831432394049707
+      },
+      "Northwest": {
+       "n": 107100,
+       "skill": -0.001317520454274801
+      },
+      "Ohio Valley": {
+       "n": 600300,
+       "skill": 0.006986042590810038
+      },
+      "South": {
+       "n": 591300,
+       "skill": 0.003925763498422774
+      },
+      "Southeast": {
+       "n": 513900,
+       "skill": 0.00238681327692869
+      },
+      "Southwest": {
+       "n": 126900,
+       "skill": 0.0025524759983335255
+      },
+      "Upper Midwest": {
+       "n": 306900,
+       "skill": 0.004284006357947123
+      },
+      "West": {
+       "n": 67500,
+       "skill": -0.0021184842609620613
+      }
+     },
+     "181\u2013365 days": {
+      "Northeast": {
+       "n": 436600,
+       "skill": 0.0
+      },
+      "Northern Plains": {
+       "n": 538350,
+       "skill": 0.0
+      },
+      "Northwest": {
+       "n": 220150,
+       "skill": 0.0
+      },
+      "Ohio Valley": {
+       "n": 1233950,
+       "skill": 0.0
+      },
+      "South": {
+       "n": 1215450,
+       "skill": 0.0
+      },
+      "Southeast": {
+       "n": 1056350,
+       "skill": 0.0
+      },
+      "Southwest": {
+       "n": 260850,
+       "skill": 0.0
+      },
+      "Upper Midwest": {
+       "n": 630850,
+       "skill": 0.0
+      },
+      "West": {
+       "n": 138750,
+       "skill": 0.0
+      }
+     }
+    }
+   },
+   "outputs": [
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/delta_delta/future_soil.npy",
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/delta_delta/future_wb30.npy",
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/delta_delta/future_rain30.npy",
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/delta_delta/future_dry.npy"
+   ],
+   "notes": [
+    "soil: fade half-life 75 days, zero after 330 days; served {'1\u201330 days': 'fade', '31\u201390 days': 'fade', '91\u2013180 days': 'fade', '181\u2013365 days': 'fade'}; future_soil.npy (2026\u20132028, [day][county]).",
+    "wb30: fade half-life 17 days, zero after 73 days; served {'1\u201330 days': 'fade', '31\u201390 days': 'fade', '91\u2013180 days': 'fade', '181\u2013365 days': 'fade'}; future_wb30.npy (2026\u20132028, [day][county]).",
+    "rain30: fade half-life 16 days, zero after 30 days; served {'1\u201330 days': 'fade', '31\u201390 days': 'fade', '91\u2013180 days': 'fade', '181\u2013365 days': 'fade'}; future_rain30.npy (2026\u20132028, [day][county]).",
+    "dry: fade half-life 13 days, zero after 132 days; served {'1\u201330 days': 'fade', '31\u201390 days': 'fade', '91\u2013180 days': 'fade', '181\u2013365 days': 'fade'}; future_dry.npy (2026\u20132028, [day][county])."
+   ],
+   "deviations": [
+    "Pulled forward from step 4 to step 4a so the daily layers past 2025 recover the Dec 31 departure (PLAN \u00a7 5a #2); the fade is a candidate and the baseline is the normal alone, so the card says what the fade itself is worth."
+   ],
+   "data_version": "season.parquet 2026-10-19",
+   "software": {
+    "python": "3.12.7",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.7.0"
+   },
+   "seconds": 1288.960744857788,
+   "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+   "run_at": "2026-10-20T15:28:06+00:00"
   },
   {
    "code": "Epsilon Alpha",
@@ -17914,6 +18795,386 @@
    "seconds": 137.39056706428528,
    "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
    "run_at": "2026-10-19T20:20:55+00:00"
+  },
+  {
+   "code": "Theta Alpha",
+   "working_id": "P1",
+   "family": "Theta \u00b7 Your farm",
+   "name": "Farm yield, the county as evidence",
+   "kind": "stat",
+   "algorithm": "The farm's own model (a ridge line on year, the county yield, drought weeks and rain; the ratio to the county under 5 seasons) blended with the county-ratio prior, w = n/(n+k) on the farm's model, k chosen per farm by the leave-one-season-out test from {1, 2, 4, 8, 16, 32}; fitted in the browser",
+   "target": "The farm's yield per acre for a season, from its own records and the county's yield (forecast for 2026\u20132028)",
+   "grain": "Farm \u00d7 crop \u00d7 season",
+   "horizon": "Each recorded season (leave-one-out) and 2026\u20132028",
+   "features": [
+    "the farm's seasons (year, yield)",
+    "the county's yield for the season (the forecast for 2026\u20132028)",
+    "the county's weeks in D2+ and rain anomaly for the season",
+    "the county's 8-in-10 yield range, to widen the farm range"
+   ],
+   "method": "Per farm: for each k, leave one season out, fit on the rest, predict it; the k with the lowest MAE sets w = n/(n+k). The range is the farm's leave-one-out RMSE \u00d7 1.28, widened by the county's range scaled by the farm ratio. Theta Beta exposes w as a slider; its score is reported at the tested w.",
+   "baseline": "The farm's own average (the other seasons' mean); also the hackathon's ratio model (ratio \u00d7 county yield) and the farm's own trend",
+   "test": "Leave-one-season-out MAE per farm, averaged over the sample farms, by how many seasons the farm has; the same at fixed slider weights.",
+   "scores": {
+    "farm yield": {
+     "all farms": {
+      "n": 400,
+      "seasons": 5734,
+      "mae_model": 18.101510302095694,
+      "mae_baseline": 36.90982911613622,
+      "mae_ratio": 18.094275065897317,
+      "mae_own_trend": 32.67258354315736,
+      "median_w": 0.37254901960784315,
+      "k_counts": {
+       "1": 28,
+       "2": 17,
+       "4": 29,
+       "8": 48,
+       "16": 36,
+       "32": 242
+      },
+      "unit": "bu/ac or lb/ac (crop units)",
+      "skill": 0.5095748006543308,
+      "skill_vs_ratio": -0.0003998632811774705,
+      "decision": "model",
+      "mae_by_slider": {
+       "0% on the farm": 18.094275065897317,
+       "25% on the farm": 18.363229243802024,
+       "50% on the farm": 19.470136346610474,
+       "75% on the farm": 20.948189758007697,
+       "100% on the farm": 22.775044999870406
+      }
+     },
+     "3\u20137 seasons": {
+      "n": 23,
+      "seasons": 161,
+      "mae_model": 4.747087580973249,
+      "mae_baseline": 14.595795770145426,
+      "mae_ratio": 5.134962913280391,
+      "mae_own_trend": 12.200279190395172,
+      "median_w": 0.1794871794871795,
+      "k_counts": {
+       "1": 4,
+       "2": 1,
+       "4": 2,
+       "8": 2,
+       "16": 2,
+       "32": 12
+      },
+      "unit": "bu/ac or lb/ac (crop units)",
+      "skill": 0.6747633595502172,
+      "skill_vs_ratio": 0.07553615067092156,
+      "decision": "model",
+      "mae_by_slider": {
+       "0% on the farm": 5.134962913280391,
+       "25% on the farm": 5.332271878650545,
+       "50% on the farm": 6.021824299307451,
+       "75% on the farm": 6.9594722206187285,
+       "100% on the farm": 8.126691615506205
+      }
+     },
+     "8\u201314 seasons": {
+      "n": 197,
+      "seasons": 2155,
+      "mae_model": 18.990823737228247,
+      "mae_baseline": 40.15041212762385,
+      "mae_ratio": 19.022470887569384,
+      "mae_own_trend": 34.98341617884654,
+      "median_w": 0.2727272727272727,
+      "k_counts": {
+       "1": 11,
+       "2": 12,
+       "4": 8,
+       "8": 22,
+       "16": 16,
+       "32": 128
+      },
+      "unit": "bu/ac or lb/ac (crop units)",
+      "skill": 0.5270079998964099,
+      "skill_vs_ratio": 0.0016636719029922142,
+      "decision": "model",
+      "mae_by_slider": {
+       "0% on the farm": 19.022470887569384,
+       "25% on the farm": 19.351914969186623,
+       "50% on the farm": 21.009223132603488,
+       "75% on the farm": 23.1391790529255,
+       "100% on the farm": 25.687080908363278
+      }
+     },
+     "15+ seasons": {
+      "n": 180,
+      "seasons": 3418,
+      "mae_model": 18.834604612455163,
+      "mae_baseline": 36.214428636662475,
+      "mae_ratio": 18.734328413901718,
+      "mae_own_trend": 32.75941115917271,
+      "median_w": 0.41818181818181815,
+      "k_counts": {
+       "1": 13,
+       "2": 4,
+       "4": 19,
+       "8": 24,
+       "16": 18,
+       "32": 102
+      },
+      "unit": "bu/ac or lb/ac (crop units)",
+      "skill": 0.4799143512266396,
+      "skill_vs_ratio": -0.005352537669780277,
+      "decision": "model",
+      "mae_by_slider": {
+       "0% on the farm": 18.734328413901718,
+       "25% on the farm": 18.946234418789345,
+       "50% on the farm": 19.504086792429053,
+       "75% on the farm": 20.337720937236252,
+       "100% on the farm": 21.4597175213553
+      }
+     }
+    }
+   },
+   "by_region": {
+    "farm yield": {
+     "all farms": {
+      "corn": {
+       "n": 149,
+       "skill": 0.5839091054369425,
+       "skill_vs_ratio": 0.017278167321468807
+      },
+      "cotton": {
+       "n": 30,
+       "skill": 0.6143553631496645,
+       "skill_vs_ratio": -0.02681831083869257
+      },
+      "rice": {
+       "n": 6,
+       "skill": 0.3521220367860143,
+       "skill_vs_ratio": -0.03136653995792105
+      },
+      "sorghum": {
+       "n": 24,
+       "skill": 0.6668390124046129,
+       "skill_vs_ratio": 0.1186063731207031
+      },
+      "soybeans": {
+       "n": 100,
+       "skill": 0.5509493099245266,
+       "skill_vs_ratio": 0.1921758728258549
+      },
+      "wheat": {
+       "n": 91,
+       "skill": 0.5656552603181948,
+       "skill_vs_ratio": 0.07259837296207938
+      }
+     }
+    }
+   },
+   "outputs": [
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/theta_alpha/backtest.parquet"
+   ],
+   "notes": [
+    "400 sample farms from county records (seed 0), 5,734 farm-seasons; k chosen per farm from [1, 2, 4, 8, 16, 32]: k=1 for 28, k=2 for 17, k=4 for 29, k=8 for 48, k=16 for 36, k=32 for 242.",
+    "The same formulas run in the browser (agrigine/lib/farmmodel.ts, countyEvidence / fitCountyEvidence); this run is the check that the browser model is tested."
+   ],
+   "deviations": [
+    "No real farm records exist in the open data, so the test farms are made from county records (a farm ratio, a drift and 8% noise on the county's reported yields). The numbers say how the formulas behave; a real farm's gain will differ. The hierarchical Bayesian challenger is not built.",
+    "By the decision of 2026-10-20 the county forecast is evidence, not the answer: an input to the farm's own model and a prior with a tested weight; the farm's own record stays primary."
+   ],
+   "data_version": "season.parquet 2026-10-19",
+   "software": {
+    "python": "3.12.7",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.7.0"
+   },
+   "seconds": 376.23010301589966,
+   "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+   "run_at": "2026-10-20T15:39:36+00:00"
+  },
+  {
+   "code": "Theta Beta",
+   "working_id": "P2",
+   "family": "Theta \u00b7 Your farm",
+   "name": "Farm yield with a trust slider",
+   "kind": "stat",
+   "algorithm": "Theta Alpha's model with the weight on the farm's own model set by a slider (0 = all county forecast, 100% = all the farm's own model); the default is Theta Alpha's tested weight",
+   "target": "The farm's yield per acre for a season",
+   "grain": "Farm \u00d7 crop \u00d7 season",
+   "horizon": "Each recorded season (leave-one-out) and 2026\u20132028",
+   "features": [
+    "as Theta Alpha",
+    "the slider position"
+   ],
+   "method": "The leave-one-season-out score at the tested weight is what the app shows; the score at the farmer's setting is shown beside it, labeled as theirs. This card: the score at fixed slider positions over the sample farms.",
+   "baseline": "The farm's own average",
+   "test": "Leave-one-season-out MAE at the tested weight and at 0, 25, 50, 75 and 100% on the farm, averaged over the sample farms.",
+   "scores": {
+    "farm yield": {
+     "all farms": {
+      "n": 400,
+      "mae_model": 18.101510302095694,
+      "mae_baseline": 36.90982911613622,
+      "unit": "crop units",
+      "median_tested_w": 0.37254901960784315,
+      "skill": 0.5095748006543308,
+      "decision": "model",
+      "by_slider": {
+       "0% on the farm": {
+        "mae": 18.094275065897317,
+        "skill": 0.509770825300655,
+        "vs_tested": 0.0003997034544426237
+       },
+       "25% on the farm": {
+        "mae": 18.363229243802024,
+        "skill": 0.5024840351868767,
+        "vs_tested": -0.01445840359939643
+       },
+       "50% on the farm": {
+        "mae": 19.470136346610474,
+        "skill": 0.47249454107880096,
+        "vs_tested": -0.07560838966880734
+       },
+       "75% on the farm": {
+        "mae": 20.948189758007697,
+        "skill": 0.4324495599236038,
+        "vs_tested": -0.15726198579034767
+       },
+       "100% on the farm": {
+        "mae": 22.775044999870406,
+        "skill": 0.38295447187769227,
+        "vs_tested": -0.25818479341105793
+       }
+      }
+     },
+     "3\u20137 seasons": {
+      "n": 23,
+      "mae_model": 4.747087580973249,
+      "mae_baseline": 14.595795770145426,
+      "unit": "crop units",
+      "median_tested_w": 0.1794871794871795,
+      "skill": 0.6747633595502172,
+      "decision": "model",
+      "by_slider": {
+       "0% on the farm": {
+        "mae": 5.134962913280391,
+        "skill": 0.6481889035619721,
+        "vs_tested": -0.08170806324740698
+       },
+       "25% on the farm": {
+        "mae": 5.332271878650545,
+        "skill": 0.6346706981501279,
+        "vs_tested": -0.12327227751659087
+       },
+       "50% on the farm": {
+        "mae": 6.021824299307451,
+        "skill": 0.5874274760938607,
+        "vs_tested": -0.2685302717909528
+       },
+       "75% on the farm": {
+        "mae": 6.9594722206187285,
+        "skill": 0.5231865168424874,
+        "vs_tested": -0.46605094216355214
+       },
+       "100% on the farm": {
+        "mae": 8.126691615506205,
+        "skill": 0.4432169548351227,
+        "vs_tested": -0.7119321008693229
+       }
+      }
+     },
+     "8\u201314 seasons": {
+      "n": 197,
+      "mae_model": 18.990823737228247,
+      "mae_baseline": 40.15041212762385,
+      "unit": "crop units",
+      "median_tested_w": 0.2727272727272727,
+      "skill": 0.5270079998964099,
+      "decision": "model",
+      "by_slider": {
+       "0% on the farm": {
+        "mae": 19.022470887569384,
+        "skill": 0.5262197850646283,
+        "vs_tested": -0.0016664443195846257
+       },
+       "25% on the farm": {
+        "mae": 19.351914969186623,
+        "skill": 0.5180145372437577,
+        "vs_tested": -0.0190139846988584
+       },
+       "50% on the farm": {
+        "mae": 21.009223132603488,
+        "skill": 0.47673704902896996,
+        "vs_tested": -0.10628287763097477
+       },
+       "75% on the farm": {
+        "mae": 23.1391790529255,
+        "skill": 0.42368763290961264,
+        "vs_tested": -0.21843998833842648
+       },
+       "100% on the farm": {
+        "mae": 25.687080908363278,
+        "skill": 0.36022871130903455,
+        "vs_tested": -0.3526048824310959
+       }
+      }
+     },
+     "15+ seasons": {
+      "n": 180,
+      "mae_model": 18.834604612455163,
+      "mae_baseline": 36.214428636662475,
+      "unit": "crop units",
+      "median_tested_w": 0.41818181818181815,
+      "skill": 0.4799143512266396,
+      "decision": "model",
+      "by_slider": {
+       "0% on the farm": {
+        "mae": 18.734328413901718,
+        "skill": 0.48268330830613715,
+        "vs_tested": 0.0053240405422226855
+       },
+       "25% on the farm": {
+        "mae": 18.946234418789345,
+        "skill": 0.4768318835325015,
+        "vs_tested": -0.0059268462827386514
+       },
+       "50% on the farm": {
+        "mae": 19.504086792429053,
+        "skill": 0.4614277367699884,
+        "vs_tested": -0.03554532700575863
+       },
+       "75% on the farm": {
+        "mae": 20.337720937236252,
+        "skill": 0.4384083443291741,
+        "vs_tested": -0.0798060992364602
+       },
+       "100% on the farm": {
+        "mae": 21.4597175213553,
+        "skill": 0.4074263124054901,
+        "vs_tested": -0.13937711796531027
+       }
+      }
+     }
+    }
+   },
+   "by_region": {},
+   "outputs": [],
+   "notes": [
+    "Moving the slider costs accuracy on average: the worst fixed position is 100% on the farm, 26% worse than the tested weight over all farms; the tested weight is the best or within a few percent of it in every seasons group."
+   ],
+   "deviations": [
+    "Added by the decision of 2026-10-20 (not in the original plan): the slider exposes Theta Alpha's weight to the farmer; the default and the reported score are always the tested weight, so the slider cannot manufacture a better score.",
+    "Scored on the same sample farms as Theta Alpha (made from county records), not on real farm records."
+   ],
+   "data_version": "season.parquet 2026-10-19",
+   "software": {
+    "python": "3.12.7",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.7.0"
+   },
+   "seconds": 0.041522979736328125,
+   "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+   "run_at": "2026-10-20T15:39:38+00:00"
   }
  ],
  "serving": {
@@ -18692,6 +19953,96 @@
    "model": "Delta Beta",
    "skill": 0.3970467711703557,
    "decision": "model"
+  },
+  "D3:soil@1\u201330 days": {
+   "model": "Delta Delta",
+   "skill": 0.6651908547404045,
+   "decision": "model"
+  },
+  "D3:soil@31\u201390 days": {
+   "model": "Delta Delta",
+   "skill": 0.34448524816921144,
+   "decision": "model"
+  },
+  "D3:soil@91\u2013180 days": {
+   "model": "Delta Delta",
+   "skill": 0.1258133452892527,
+   "decision": "model"
+  },
+  "D3:soil@181\u2013365 days": {
+   "model": "baseline",
+   "skill": 0.009262299315946465,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
+  },
+  "D3:wb30@1\u201330 days": {
+   "model": "Delta Delta",
+   "skill": 0.2792599772553638,
+   "decision": "model"
+  },
+  "D3:wb30@31\u201390 days": {
+   "model": "baseline",
+   "skill": -0.002077416257083131,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
+  },
+  "D3:wb30@91\u2013180 days": {
+   "model": "baseline",
+   "skill": 0.0,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
+  },
+  "D3:wb30@181\u2013365 days": {
+   "model": "baseline",
+   "skill": 0.0,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
+  },
+  "D3:rain30@1\u201330 days": {
+   "model": "Delta Delta",
+   "skill": 0.2676717893457542,
+   "decision": "model"
+  },
+  "D3:rain30@31\u201390 days": {
+   "model": "baseline",
+   "skill": 0.0,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
+  },
+  "D3:rain30@91\u2013180 days": {
+   "model": "baseline",
+   "skill": 0.0,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
+  },
+  "D3:rain30@181\u2013365 days": {
+   "model": "baseline",
+   "skill": 0.0,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
+  },
+  "D3:dry@1\u201330 days": {
+   "model": "Delta Delta",
+   "skill": 0.140824171858686,
+   "decision": "model"
+  },
+  "D3:dry@31\u201390 days": {
+   "model": "baseline",
+   "skill": 0.00341475924219381,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
+  },
+  "D3:dry@91\u2013180 days": {
+   "model": "baseline",
+   "skill": 0.0035933963384733314,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
+  },
+  "D3:dry@181\u2013365 days": {
+   "model": "baseline",
+   "skill": 0.0,
+   "decision": "baseline",
+   "tested_by": "Delta Delta"
   },
   "F1:spring@1": {
    "model": "baseline",
@@ -19706,6 +21057,46 @@
    "skill": 0.009562644669721676,
    "decision": "baseline",
    "tested_by": "Gamma Gamma"
+  },
+  "P1:farm yield@all farms": {
+   "model": "Theta Alpha",
+   "skill": 0.5095748006543308,
+   "decision": "model"
+  },
+  "P1:farm yield@3\u20137 seasons": {
+   "model": "Theta Alpha",
+   "skill": 0.6747633595502172,
+   "decision": "model"
+  },
+  "P1:farm yield@8\u201314 seasons": {
+   "model": "Theta Alpha",
+   "skill": 0.5270079998964099,
+   "decision": "model"
+  },
+  "P1:farm yield@15+ seasons": {
+   "model": "Theta Alpha",
+   "skill": 0.4799143512266396,
+   "decision": "model"
+  },
+  "P2:farm yield@all farms": {
+   "model": "Theta Beta",
+   "skill": 0.5095748006543308,
+   "decision": "model"
+  },
+  "P2:farm yield@3\u20137 seasons": {
+   "model": "Theta Beta",
+   "skill": 0.6747633595502172,
+   "decision": "model"
+  },
+  "P2:farm yield@8\u201314 seasons": {
+   "model": "Theta Beta",
+   "skill": 0.5270079998964099,
+   "decision": "model"
+  },
+  "P2:farm yield@15+ seasons": {
+   "model": "Theta Beta",
+   "skill": 0.4799143512266396,
+   "decision": "model"
   }
  }
 }

@@ -296,6 +296,45 @@ Working id D1 · Machine learning: Gradient-boosted tree classifier (LightGBM bi
 - 4w: fade half-life 94 days, zero after 401 days; daily_4w.npy (2000–2025, each year by a model that never saw it) and future_4w.npy (2026–2028).
 - 8w: fade half-life 96 days, zero after 401 days; daily_8w.npy (2000–2025, each year by a model that never saw it) and future_8w.npy (2026–2028).
 
+### Delta Delta · Soil moisture and water balance past the records
+
+Working id D3 · Statistical model: Departure from the calendar-day normal fading from the last recorded day: the measured fade (departure × lag autocorrelation r[L], monotone, 0 under 0.05) or a per-county AR(2) on the departures (Yule–Walker), whichever wins by 5% per lead bucket
+
+- **Target:** Root-zone soil moisture, 30-day water balance, 30-day rain and days since rain on every day after the records, as the normal plus a fading departure
+- **Grain / horizon:** County × day; 1–365 days past the last recorded day (2026–2028 in the app)
+- **Features:** the channel's departure on the last recorded day (and the day before, for AR(2)), the calendar-day normal through the origin, the fade curve / AR(2) coefficients fitted on the years through the origin
+- **Method:** Origins Dec 31 of 2015–2024; normals, fade curves and AR(2) coefficients from the years through each origin only; scored on the 365 days after the origin by lead bucket. Served per channel and lead bucket: AR(2) where it beats the fade by 5%, else the fade; both against the normal alone.
+- **Baseline:** The normal alone (departure 0 from the first day).
+- **Test:** MAE in the channel's unit by lead bucket (1–30, 31–90, 91–180, 181–365 days), pooled over ten origins and every county.
+- **Run:** 2026-10-20T15:28:06+00:00 · 1289 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| soil | 1–30 days | 932,700 | 2.076 | 6.200 | +67% | — |  (+0.0 pts) | — | model |
+| soil | 31–90 days | 1,865,400 | 3.948 | 6.023 | +34% | — |  (+0.0 pts) | — | model |
+| soil | 91–180 days | 2,798,100 | 4.911 | 5.617 | +13% | — |  (+0.0 pts) | — | model |
+| soil | 181–365 days | 5,751,650 | 4.923 | 4.969 | +1% | — |  (+0.0 pts) | — | baseline |
+| wb30 | 1–30 days | 929,400 | 23.344 | 32.389 | +28% | — |  (+0.0 pts) | — | model |
+| wb30 | 31–90 days | 1,858,800 | 33.180 | 33.112 | -0% | — |  (+0.0 pts) | — | baseline |
+| wb30 | 91–180 days | 2,788,200 | 41.908 | 41.908 | +0% | — |  (+0.0 pts) | — | baseline |
+| wb30 | 181–365 days | 5,731,300 | 43.329 | 43.329 | +0% | — |  (+0.0 pts) | — | baseline |
+| rain30 | 1–30 days | 929,400 | 22.849 | 31.201 | +27% | — |  (+0.0 pts) | — | model |
+| rain30 | 31–90 days | 1,858,800 | 30.345 | 30.345 | +0% | — |  (+0.0 pts) | — | baseline |
+| rain30 | 91–180 days | 2,788,200 | 36.119 | 36.119 | +0% | — |  (+0.0 pts) | — | baseline |
+| rain30 | 181–365 days | 5,731,300 | 37.233 | 37.233 | +0% | — |  (+0.0 pts) | — | baseline |
+| dry | 1–30 days | 929,400 | 5.657 | 6.584 | +14% | — |  (+0.0 pts) | — | model |
+| dry | 31–90 days | 1,858,800 | 6.480 | 6.502 | +0% | — |  (+0.0 pts) | — | baseline |
+| dry | 91–180 days | 2,788,200 | 4.354 | 4.370 | +0% | — |  (+0.0 pts) | — | baseline |
+| dry | 181–365 days | 5,731,300 | 6.057 | 6.057 | +0% | — |  (+0.0 pts) | — | baseline |
+
+- soil: fade half-life 75 days, zero after 330 days; served {'1–30 days': 'fade', '31–90 days': 'fade', '91–180 days': 'fade', '181–365 days': 'fade'}; future_soil.npy (2026–2028, [day][county]).
+- wb30: fade half-life 17 days, zero after 73 days; served {'1–30 days': 'fade', '31–90 days': 'fade', '91–180 days': 'fade', '181–365 days': 'fade'}; future_wb30.npy (2026–2028, [day][county]).
+- rain30: fade half-life 16 days, zero after 30 days; served {'1–30 days': 'fade', '31–90 days': 'fade', '91–180 days': 'fade', '181–365 days': 'fade'}; future_rain30.npy (2026–2028, [day][county]).
+- dry: fade half-life 13 days, zero after 132 days; served {'1–30 days': 'fade', '31–90 days': 'fade', '91–180 days': 'fade', '181–365 days': 'fade'}; future_dry.npy (2026–2028, [day][county]).
+
+**Deviations from the plan:**
+- Pulled forward from step 4 to step 4a so the daily layers past 2025 recover the Dec 31 departure (PLAN § 5a #2); the fade is a candidate and the baseline is the normal alone, so the card says what the fade itself is worth.
+
 ## Epsilon · Frost and planting
 
 ### Epsilon Alpha · Freeze dates and safe planting
@@ -557,9 +596,62 @@ Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own se
 **Deviations from the plan:**
 - Thin counties pool their 4 nearest neighbors with equal weights; the plan said inverse-distance weights. Every county has 20 seasons from 2020 on, so the pooling only affects the early backtest folds.
 
+## Theta · Your farm
+
+### Theta Alpha · Farm yield, the county as evidence
+
+Working id P1 · Statistical model: The farm's own model (a ridge line on year, the county yield, drought weeks and rain; the ratio to the county under 5 seasons) blended with the county-ratio prior, w = n/(n+k) on the farm's model, k chosen per farm by the leave-one-season-out test from {1, 2, 4, 8, 16, 32}; fitted in the browser
+
+- **Target:** The farm's yield per acre for a season, from its own records and the county's yield (forecast for 2026–2028)
+- **Grain / horizon:** Farm × crop × season; Each recorded season (leave-one-out) and 2026–2028
+- **Features:** the farm's seasons (year, yield), the county's yield for the season (the forecast for 2026–2028), the county's weeks in D2+ and rain anomaly for the season, the county's 8-in-10 yield range, to widen the farm range
+- **Method:** Per farm: for each k, leave one season out, fit on the rest, predict it; the k with the lowest MAE sets w = n/(n+k). The range is the farm's leave-one-out RMSE × 1.28, widened by the county's range scaled by the farm ratio. Theta Beta exposes w as a slider; its score is reported at the tested w.
+- **Baseline:** The farm's own average (the other seasons' mean); also the hackathon's ratio model (ratio × county yield) and the farm's own trend
+- **Test:** Leave-one-season-out MAE per farm, averaged over the sample farms, by how many seasons the farm has; the same at fixed slider weights.
+- **Run:** 2026-10-20T15:39:36+00:00 · 376 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| farm yield | all farms | 400 | 18.102 | 36.910 | +51% | — |  (+0.0 pts) | — | model |
+| farm yield | 3–7 seasons | 23 | 4.747 | 14.596 | +67% | — |  (+0.0 pts) | — | model |
+| farm yield | 8–14 seasons | 197 | 18.991 | 40.150 | +53% | — |  (+0.0 pts) | — | model |
+| farm yield | 15+ seasons | 180 | 18.835 | 36.214 | +48% | — |  (+0.0 pts) | — | model |
+
+- 400 sample farms from county records (seed 0), 5,734 farm-seasons; k chosen per farm from [1, 2, 4, 8, 16, 32]: k=1 for 28, k=2 for 17, k=4 for 29, k=8 for 48, k=16 for 36, k=32 for 242.
+- The same formulas run in the browser (agrigine/lib/farmmodel.ts, countyEvidence / fitCountyEvidence); this run is the check that the browser model is tested.
+
+**Deviations from the plan:**
+- No real farm records exist in the open data, so the test farms are made from county records (a farm ratio, a drift and 8% noise on the county's reported yields). The numbers say how the formulas behave; a real farm's gain will differ. The hierarchical Bayesian challenger is not built.
+- By the decision of 2026-10-20 the county forecast is evidence, not the answer: an input to the farm's own model and a prior with a tested weight; the farm's own record stays primary.
+
+### Theta Beta · Farm yield with a trust slider
+
+Working id P2 · Statistical model: Theta Alpha's model with the weight on the farm's own model set by a slider (0 = all county forecast, 100% = all the farm's own model); the default is Theta Alpha's tested weight
+
+- **Target:** The farm's yield per acre for a season
+- **Grain / horizon:** Farm × crop × season; Each recorded season (leave-one-out) and 2026–2028
+- **Features:** as Theta Alpha, the slider position
+- **Method:** The leave-one-season-out score at the tested weight is what the app shows; the score at the farmer's setting is shown beside it, labeled as theirs. This card: the score at fixed slider positions over the sample farms.
+- **Baseline:** The farm's own average
+- **Test:** Leave-one-season-out MAE at the tested weight and at 0, 25, 50, 75 and 100% on the farm, averaged over the sample farms.
+- **Run:** 2026-10-20T15:39:38+00:00 · 0 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| farm yield | all farms | 400 | 18.102 | 36.910 | +51% | — |  (+0.0 pts) | — | model |
+| farm yield | 3–7 seasons | 23 | 4.747 | 14.596 | +67% | — |  (+0.0 pts) | — | model |
+| farm yield | 8–14 seasons | 197 | 18.991 | 40.150 | +53% | — |  (+0.0 pts) | — | model |
+| farm yield | 15+ seasons | 180 | 18.835 | 36.214 | +48% | — |  (+0.0 pts) | — | model |
+
+- Moving the slider costs accuracy on average: the worst fixed position is 100% on the farm, 26% worse than the tested weight over all farms; the tested weight is the best or within a few percent of it in every seasons group.
+
+**Deviations from the plan:**
+- Added by the decision of 2026-10-20 (not in the original plan): the slider exposes Theta Alpha's weight to the farmer; the default and the reported score are always the tested weight, so the slider cannot manufacture a better score.
+- Scored on the same sample farms as Theta Alpha (made from county records), not on real farm records.
+
 ## Where the models stand
 
-11 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
+14 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
 
 | Model | Predicts | Serves | Skill, nearest horizon | Run |
 |---|---|---|---|---|
@@ -572,8 +664,11 @@ Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own se
 | **Gamma Beta** (C1) · Season temperature | Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window, and the monthly mean high (trend) and monthly rain (the record's median, p10/p90 kept) county-wide, at T+h, h = 1, 2, 3 | the model for 42 of 144 targets | corn:tavg_c +6%, corn:gdd +8%, corn:extreme_heat_days -6%, corn:hot_nights +9%, soybeans:tavg_c +6%, soybeans:gdd +11%, soybeans:extreme_heat_days -7%, soybeans:hot_nights +7% … | 2026-10-20 |
 | **Gamma Gamma** (C2) · Season rainfall distribution | p10, p50, p90 of season precip_mm for each crop window at T+h, h = 1, 2, 3 | the baseline everywhere | corn +0%, soybeans +0%, wheat -0%, sorghum +0%, cotton +0%, rice +1% | 2026-10-19 |
 | **Delta Beta** (D1) · Severe drought in 4 and 8 weeks | 1 if any Drought Monitor map in the next 28 (56) days shows D2+ on > 1% of the county | the model everywhere | all days +79%, onsets +56% | 2026-10-20 |
+| **Delta Delta** (D3) · Soil moisture and water balance past the records | Root-zone soil moisture, 30-day water balance, 30-day rain and days since rain on every day after the records, as the normal plus a fading departure | the model for 6 of 16 targets | soil +67%, wb30 +28%, rain30 +27%, dry +14% | 2026-10-20 |
 | **Epsilon Alpha** (F1) · Freeze dates and safe planting | q10/q50/q90 of last_spring_freeze_doy and first_fall_freeze_doy at T+h, h = 1, 2, 3; safe planting date = spring q90; frost-free days = fall q10 − spring q90 | the baseline everywhere | spring -6%, fall -3% | 2026-10-19 |
 | **Epsilon Beta** (F2) · Frost risk by date | Spring: P(another freeze on or after day d); fall: P(a freeze has come by day d). Safe planting date = first spring day at ≤ 10%; frost-free end = last fall day at ≤ 10%; the freeze-date quantiles are the curve's crossings | the baseline everywhere | spring +0%, fall +0% | 2026-10-20 |
+| **Theta Alpha** (P1) · Farm yield, the county as evidence | The farm's yield per acre for a season, from its own records and the county's yield (forecast for 2026–2028) | the model everywhere | farm yield +51% | 2026-10-20 |
+| **Theta Beta** (P2) · Farm yield with a trust slider | The farm's yield per acre for a season | the model everywhere | farm yield +51% | 2026-10-20 |
 
 Still to build, in the order of `models/PLAN.md` § 5: Alpha Delta · in-season yield nowcast (step 3); Alpha Epsilon · crop-loss warning (step 3); Delta Gamma · drought intensity path (step 4); Delta Delta · soil moisture and water balance (step 4); Zeta Beta · insurance loss risk (step 4); Theta Alpha · farm yield (rewired to the county forecasts) (step 4); Beta Delta · irrigated share (step 5); Delta Epsilon · season drought summary (step 5); Zeta Gamma · storm frequency (step 5); Eta Alpha · greenness (step 6, waits for the MODIS pull); the Alpha models and the Epsilon survival challenger (step 7); Pantheon, the agent (step 8).
 
@@ -591,8 +686,13 @@ Where a built model departs from `models/PLAN.md`, by choice or by necessity; ea
 - **Beta Gamma**: The production range is Monte Carlo through the three intervals as the plan said (PLAN § 5a #4), with the yield band taken as a normal in anomaly % and the acreage and ratio errors bootstrapped from the backtests.
 - **Gamma Beta**: Monthly targets added on 2026-10-20 (PLAN § 5a #3): the monthly mean high on the shrunk warming trend; monthly rain as the record's distribution rather than a trend, since rain carries no usable trend at the county scale (Gamma Gamma).
 - **Gamma Gamma**: Thin counties pool their 4 nearest neighbors with equal weights; the plan said inverse-distance weights. Every county has 20 seasons from 2020 on, so the pooling only affects the early backtest folds.
+- **Delta Delta**: Pulled forward from step 4 to step 4a so the daily layers past 2025 recover the Dec 31 departure (PLAN § 5a #2); the fade is a candidate and the baseline is the normal alone, so the card says what the fade itself is worth.
 - **Epsilon Alpha**: The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN § 5a #1).
 - **Epsilon Beta**: Built as the parametric and pooled curves against the empirical one rather than a fitted discrete-time hazard (PLAN § 5a #1 named lifelines/logistic hazard): with 26 seasons per county, the normal survival function with neighbor-shrunk mean and sd is the smooth hazard; a learned hazard is the next challenger if this one leaves skill on the table.
+- **Theta Alpha**: No real farm records exist in the open data, so the test farms are made from county records (a farm ratio, a drift and 8% noise on the county's reported yields). The numbers say how the formulas behave; a real farm's gain will differ. The hierarchical Bayesian challenger is not built.
+- **Theta Alpha**: By the decision of 2026-10-20 the county forecast is evidence, not the answer: an input to the farm's own model and a prior with a tested weight; the farm's own record stays primary.
+- **Theta Beta**: Added by the decision of 2026-10-20 (not in the original plan): the slider exposes Theta Alpha's weight to the farmer; the default and the reported score are always the tested weight, so the slider cannot manufacture a better score.
+- **Theta Beta**: Scored on the same sample farms as Theta Alpha (made from county records), not on real farm records.
 
 ## How to read these benchmarks
 

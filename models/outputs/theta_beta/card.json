@@ -1,0 +1,186 @@
+{
+ "code": "Theta Beta",
+ "working_id": "P2",
+ "family": "Theta \u00b7 Your farm",
+ "name": "Farm yield with a trust slider",
+ "kind": "stat",
+ "algorithm": "Theta Alpha's model with the weight on the farm's own model set by a slider (0 = all county forecast, 100% = all the farm's own model); the default is Theta Alpha's tested weight",
+ "target": "The farm's yield per acre for a season",
+ "grain": "Farm \u00d7 crop \u00d7 season",
+ "horizon": "Each recorded season (leave-one-out) and 2026\u20132028",
+ "features": [
+  "as Theta Alpha",
+  "the slider position"
+ ],
+ "method": "The leave-one-season-out score at the tested weight is what the app shows; the score at the farmer's setting is shown beside it, labeled as theirs. This card: the score at fixed slider positions over the sample farms.",
+ "baseline": "The farm's own average",
+ "test": "Leave-one-season-out MAE at the tested weight and at 0, 25, 50, 75 and 100% on the farm, averaged over the sample farms.",
+ "scores": {
+  "farm yield": {
+   "all farms": {
+    "n": 400,
+    "mae_model": 18.101510302095694,
+    "mae_baseline": 36.90982911613622,
+    "unit": "crop units",
+    "median_tested_w": 0.37254901960784315,
+    "skill": 0.5095748006543308,
+    "decision": "model",
+    "by_slider": {
+     "0% on the farm": {
+      "mae": 18.094275065897317,
+      "skill": 0.509770825300655,
+      "vs_tested": 0.0003997034544426237
+     },
+     "25% on the farm": {
+      "mae": 18.363229243802024,
+      "skill": 0.5024840351868767,
+      "vs_tested": -0.01445840359939643
+     },
+     "50% on the farm": {
+      "mae": 19.470136346610474,
+      "skill": 0.47249454107880096,
+      "vs_tested": -0.07560838966880734
+     },
+     "75% on the farm": {
+      "mae": 20.948189758007697,
+      "skill": 0.4324495599236038,
+      "vs_tested": -0.15726198579034767
+     },
+     "100% on the farm": {
+      "mae": 22.775044999870406,
+      "skill": 0.38295447187769227,
+      "vs_tested": -0.25818479341105793
+     }
+    }
+   },
+   "3\u20137 seasons": {
+    "n": 23,
+    "mae_model": 4.747087580973249,
+    "mae_baseline": 14.595795770145426,
+    "unit": "crop units",
+    "median_tested_w": 0.1794871794871795,
+    "skill": 0.6747633595502172,
+    "decision": "model",
+    "by_slider": {
+     "0% on the farm": {
+      "mae": 5.134962913280391,
+      "skill": 0.6481889035619721,
+      "vs_tested": -0.08170806324740698
+     },
+     "25% on the farm": {
+      "mae": 5.332271878650545,
+      "skill": 0.6346706981501279,
+      "vs_tested": -0.12327227751659087
+     },
+     "50% on the farm": {
+      "mae": 6.021824299307451,
+      "skill": 0.5874274760938607,
+      "vs_tested": -0.2685302717909528
+     },
+     "75% on the farm": {
+      "mae": 6.9594722206187285,
+      "skill": 0.5231865168424874,
+      "vs_tested": -0.46605094216355214
+     },
+     "100% on the farm": {
+      "mae": 8.126691615506205,
+      "skill": 0.4432169548351227,
+      "vs_tested": -0.7119321008693229
+     }
+    }
+   },
+   "8\u201314 seasons": {
+    "n": 197,
+    "mae_model": 18.990823737228247,
+    "mae_baseline": 40.15041212762385,
+    "unit": "crop units",
+    "median_tested_w": 0.2727272727272727,
+    "skill": 0.5270079998964099,
+    "decision": "model",
+    "by_slider": {
+     "0% on the farm": {
+      "mae": 19.022470887569384,
+      "skill": 0.5262197850646283,
+      "vs_tested": -0.0016664443195846257
+     },
+     "25% on the farm": {
+      "mae": 19.351914969186623,
+      "skill": 0.5180145372437577,
+      "vs_tested": -0.0190139846988584
+     },
+     "50% on the farm": {
+      "mae": 21.009223132603488,
+      "skill": 0.47673704902896996,
+      "vs_tested": -0.10628287763097477
+     },
+     "75% on the farm": {
+      "mae": 23.1391790529255,
+      "skill": 0.42368763290961264,
+      "vs_tested": -0.21843998833842648
+     },
+     "100% on the farm": {
+      "mae": 25.687080908363278,
+      "skill": 0.36022871130903455,
+      "vs_tested": -0.3526048824310959
+     }
+    }
+   },
+   "15+ seasons": {
+    "n": 180,
+    "mae_model": 18.834604612455163,
+    "mae_baseline": 36.214428636662475,
+    "unit": "crop units",
+    "median_tested_w": 0.41818181818181815,
+    "skill": 0.4799143512266396,
+    "decision": "model",
+    "by_slider": {
+     "0% on the farm": {
+      "mae": 18.734328413901718,
+      "skill": 0.48268330830613715,
+      "vs_tested": 0.0053240405422226855
+     },
+     "25% on the farm": {
+      "mae": 18.946234418789345,
+      "skill": 0.4768318835325015,
+      "vs_tested": -0.0059268462827386514
+     },
+     "50% on the farm": {
+      "mae": 19.504086792429053,
+      "skill": 0.4614277367699884,
+      "vs_tested": -0.03554532700575863
+     },
+     "75% on the farm": {
+      "mae": 20.337720937236252,
+      "skill": 0.4384083443291741,
+      "vs_tested": -0.0798060992364602
+     },
+     "100% on the farm": {
+      "mae": 21.4597175213553,
+      "skill": 0.4074263124054901,
+      "vs_tested": -0.13937711796531027
+     }
+    }
+   }
+  }
+ },
+ "by_region": {},
+ "outputs": [],
+ "notes": [
+  "Moving the slider costs accuracy on average: the worst fixed position is 100% on the farm, 26% worse than the tested weight over all farms; the tested weight is the best or within a few percent of it in every seasons group."
+ ],
+ "deviations": [
+  "Added by the decision of 2026-10-20 (not in the original plan): the slider exposes Theta Alpha's weight to the farmer; the default and the reported score are always the tested weight, so the slider cannot manufacture a better score.",
+  "Scored on the same sample farms as Theta Alpha (made from county records), not on real farm records."
+ ],
+ "data_version": "season.parquet 2026-10-19",
+ "software": {
+  "python": "3.12.7",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "scikit-learn": "1.6.1",
+  "lightgbm": "4.7.0"
+ },
+ "seconds": 0.041522979736328125,
+ "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+ "run_at": "2026-10-20T15:39:38+00:00"
+}

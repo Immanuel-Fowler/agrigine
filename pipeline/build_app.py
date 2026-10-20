@@ -10,6 +10,7 @@ One bundle cannot hold 3,100 counties, so the data is split by what a screen nee
                              derived season weather, irrigation, insurance payouts by cause group, storm counts and
                              damage by season; plus <crop>.status (one letter per county-year)
   drought/<year>.bin         int16 [2][county][week]: worst Drought Monitor level (0-5) and DSCI for the maps in that year
+                             (2026–2028 with --with-predictions: Delta Gamma's predicted maps)
   storms/<year>.json         {fips: [[day since 2000-01-01, type, magnitude, crop damage USD], ...]} for that year
   county/<fips>.json         one county's detail: every storm event, insurance payouts by cause and by month
   daily/<year>/<ch>.bin      int16 [county][day of year], one channel; the dial's year and layer load one file
@@ -197,6 +198,16 @@ def main():
         cat = g.pivot_table(index='fips', columns='w', values='worst', aggfunc='first').reindex(index=order, columns=ws)
         ds = g.pivot_table(index='fips', columns='w', values='dsci', aggfunc='first').reindex(index=order, columns=ws)
         np.stack([pack(cat.to_numpy(), 1), pack(ds.to_numpy(), 1)]).tofile(APP / 'drought' / f'{y}.bin')
+    future_drought = O.drought_future() if WITH_PREDICTIONS else None
+    if future_drought:
+        # 2026–2028 maps from Delta Gamma, appended to the week list so the app reads them like any year.
+        base = len(weeks); fw = pd.to_datetime(future_drought['weeks'])
+        for y in sorted(set(fw.year)):
+            m = (fw.year == y).to_numpy(); idx = np.where(m)[0]
+            week_years[int(y)] = [base + int(idx[0]), int(m.sum())]
+            np.stack([pack(future_drought['level'][m].T, 1), pack(future_drought['dsci'][m].T, 1)]).tofile(APP / 'drought' / f'{y}.bin')
+        weeks = list(weeks) + list(fw)
+        log(f'  drought/<year>.bin for {sorted(set(fw.year))}: {len(fw)} predicted maps')
 
     # ---------- storms per year, county detail ----------
     log('storm and county files')
@@ -302,6 +313,11 @@ def main():
     r1 = lambda v, nd=1: None if pd.isna(v) else round(float(v), nd)
     d2 = (dr.worst >= 3).astype(np.float32)
     share = dr.assign(d2=d2, state=dr.fips.str[:2]).groupby(['state', 'w']).d2.mean().unstack('w').reindex(columns=range(len(weeks))).fillna(0)
+    if future_drought:
+        fs = pd.DataFrame((future_drought['level'] >= 3).astype(np.float32).T, index=order); fs['state'] = fs.index.str[:2]
+        fs = fs.groupby('state').mean()
+        for j in range(fs.shape[1]):
+            share[len(weeks) - fs.shape[1] + j] = fs.iloc[:, j].reindex(share.index).fillna(0).to_numpy()
     fips_state = dict(zip(c.fips.str[:2], c.state))
     drought_share = {fips_state[st]: [int(round(v * 100)) for v in row] for st, row in share.iterrows() if st in fips_state}
     index = {

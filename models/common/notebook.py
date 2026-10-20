@@ -32,6 +32,8 @@ MODELS = {
     'delta_delta': ('delta_drought/delta_delta_soil_moisture', 'models.delta_drought.delta_delta_soil_moisture.run', [], 'none'),
     'delta_gamma': ('delta_drought/delta_gamma_drought_path', 'models.delta_drought.delta_gamma_drought_path.run', [], 'none'),
     'epsilon_beta': ('epsilon_frost/epsilon_beta_frost_risk', 'models.epsilon_frost.epsilon_beta_frost_risk.run', [], 'none'),
+    'theta_alpha': ('theta_farm/theta_alpha_farm_yield', 'models.theta_farm.theta_alpha_farm_yield.run', ['backtest.parquet'], 'none'),
+    'theta_beta': ('theta_farm/theta_beta_trust_slider', 'models.theta_farm.theta_beta_trust_slider.run', [], 'none'),
     'delta_beta': ('delta_drought/delta_beta_drought_chance', 'models.delta_drought.delta_beta_drought_chance.run', ['backtest_4w.parquet', 'backtest_8w.parquet'], 'chance'),
 }
 

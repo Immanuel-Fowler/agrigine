@@ -125,6 +125,9 @@ button { cursor: pointer; }
 .lp-now b { color: var(--ink); }
 .seg.small button { padding: 4px 8px; font-size: 12px; }
 .seg.small small { font-weight: 600; opacity: .7; }
+.farm-slider { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; margin: 10px 0 4px; font-size: 12.5px; }
+.farm-slider input { accent-color: var(--accent); min-width: 0; }
+.farm-slider small { grid-column: 1 / -1; color: var(--muted); }
 .lp-when { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; background: var(--surface-2); border-radius: 10px; padding: 7px 10px; }
 .lp-when b { font-size: 14px; }
 .lp-when span { font-size: 12px; color: var(--muted); }

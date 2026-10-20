@@ -133,7 +133,8 @@ function FarmModel({ farm, bundle, onChanged, onModelsChanged }: { farm: Farm; b
   const [reload, setReload] = useState(0);
   const [crop, setCrop] = useState<FarmCrop | null>(null);
   const cropVersion = useCrop(crop ? CROP_KEY[crop] : 'C');
-  const [kind, setKind] = useState<ModelKind>('county_ratio');
+  const [kind, setKind] = useState<ModelKind>('county_evidence');
+  const [slider, setSlider] = useState<number | null>(null);
   const [result, setResult] = useState<FitResult | string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -157,7 +158,7 @@ function FarmModel({ farm, bundle, onChanged, onModelsChanged }: { farm: Farm; b
   const k = crop && crops.includes(crop) ? crop : crops[0] ?? null;
   const seasons = k ? seasonsBy[k] : [];
 
-  const build = () => { if (k) { setResult(fitModel(kind, seasons, county, CROP_KEY[k], bundle.years, futureYears)); setNote(null); } };
+  const build = (s: number | null = slider) => { if (k) { setResult(fitModel(kind, seasons, county, CROP_KEY[k], bundle.years, futureYears, { slider: s ?? undefined })); setNote(null); } };
   void cropVersion;
   const keep = async (r: FitResult) => {
     try {
@@ -231,7 +232,7 @@ function FarmModel({ farm, bundle, onChanged, onModelsChanged }: { farm: Farm; b
                     const info = MODEL_INFO[m], short = seasons.length < info.minSeasons;
                     return (
                       <label key={m} className={`farm-kind${kind === m ? ' on' : ''}${short ? ' short' : ''}`}>
-                        <input type="radio" name="kind" checked={kind === m} onChange={() => { setKind(m); setResult(null); }} />
+                        <input type="radio" name="kind" checked={kind === m} onChange={() => { setKind(m); setSlider(null); setResult(null); }} />
                         <b>{info.name}</b><span>{info.blurb}</span>
                         <small>{short ? `Needs ${info.minSeasons} seasons; you have ${seasons.length}` : `Needs ${info.minSeasons}+ seasons`}</small>
                       </label>
@@ -239,8 +240,17 @@ function FarmModel({ farm, bundle, onChanged, onModelsChanged }: { farm: Farm; b
                   })}
                 </div>
               </div>
-              <button type="button" className="btn primary" onClick={build}>Build model and predict {futureYears[0]}–{futureYears[futureYears.length - 1]}</button>
+              <button type="button" className="btn primary" onClick={() => build()}>Build model and predict {futureYears[0]}–{futureYears[futureYears.length - 1]}</button>
               {typeof result === 'string' && <p className="acct-error" role="alert">{result}</p>}
+              {result && typeof result !== 'string' && result.kind === 'county_evidence_slider' && (
+                <label className="farm-slider">
+                  <span>Trust the county forecast</span>
+                  <input type="range" min={0} max={100} step={5} value={Math.round((slider ?? result.weight ?? 0.5) * 100)}
+                    onChange={e => { const v = Number(e.target.value) / 100; setSlider(v); build(v); }} aria-label="Weight on your own records, 0 to 100 percent" />
+                  <span>Trust my records</span>
+                  <small>{Math.round((result.weight ?? 0) * 100)}% on your records{slider != null && Math.abs(slider - (result.params.w_tested ?? 0)) > 0.001 ? ` (your setting; the test chose ${Math.round((result.params.w_tested ?? 0) * 100)}%)` : ' (the tested setting)'}</small>
+                </label>
+              )}
               {result && typeof result !== 'string' && <ModelResult r={result} unit="bu/ac" onSave={() => keep(result)} />}
             </>
           )}
@@ -277,15 +287,19 @@ function ModelResult({ r, unit, onSave }: { r: FitResult; unit: string; onSave: 
         {good ? ` (${Math.round(r.scores.skill * 100)}% better).` : '. It isn’t better than your average, so don’t lean on it yet; more seasons will help.'}
       </p>
       <FarmChart r={r} />
+      {r.sliderScores && Math.abs((r.slider ?? 0) - (r.params.w_tested ?? 0)) > 0.001 && (
+        <p className="cap">At your setting the same test gives {num(r.sliderScores.mae, 1)} {unit} ({r.sliderScores.skill > 0 ? `${Math.round(r.sliderScores.skill * 100)}% better than your average` : 'not better than your average'}); the score above is at the tested setting.</p>
+      )}
       <table className="ctable">
-        <thead><tr><th>Season</th><th>Predicted yield</th><th>Likely range (8 in 10)</th></tr></thead>
+        <thead><tr><th>Season</th><th>Your farm</th><th>Likely range (8 in 10)</th>{r.county && <th>County forecast</th>}</tr></thead>
         <tbody>
-          {r.predictions.map(p => (
-            <tr key={p.year} className="static"><td>{p.year}</td><td><b>{num(p.value, 1)} {unit}</b></td><td>{num(Math.max(0, p.low))}–{num(p.high)} {unit}</td></tr>
-          ))}
+          {r.predictions.map(p => {
+            const c = r.county?.find(x => x.year === p.year);
+            return <tr key={p.year} className="static"><td>{p.year}</td><td><b>{num(p.value, 1)} {unit}</b></td><td>{num(Math.max(0, p.low))}–{num(p.high)} {unit}</td>{r.county && <td>{c ? `${num(c.value, 1)} ${unit}` : '—'}{c && Number.isFinite(p.value) ? <span className="r-unit">{p.value >= c.value ? '+' : '−'}{num(Math.abs(p.value - c.value), 1)}</span> : null}</td>}</tr>;
+          })}
         </tbody>
       </table>
-      <p className="cap">Predicted seasons use Agrigine&apos;s county forecasts as inputs: the county&apos;s expected yield, and a typical season&apos;s rain and drought.</p>
+      <p className="cap">Predicted seasons use Agrigine&apos;s county forecasts as inputs: the county&apos;s expected yield, and a typical season&apos;s rain and drought.{r.county ? ' Your farm and the county forecast are two numbers; the gap is your farm\'s own history, not a substitution.' : ''}</p>
       <button type="button" className="btn" onClick={onSave}>Save model</button>
     </div>
   );

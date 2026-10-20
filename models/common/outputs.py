@@ -220,3 +220,14 @@ def static_channels() -> dict | None:
         v = np.asarray(a, np.float32) * DAILY_SCALE
         return np.where(np.isfinite(v), np.clip(np.round(v), 0, 32767), MISSING).astype('<i2')
     return {'array': np.stack([pack(chans[c]) for c in chans]), 'layout': {'channels': list(chans), 'scale': DAILY_SCALE, 'missing': MISSING, 'days': 366, 'unit': '%'}}
+
+
+def drought_future() -> dict | None:
+    """Delta Gamma's weekly maps past the records: {'weeks': [dates], 'level': int16 [week][county], 'dsci': float32
+    [week][county]} in county order, or None until it has run."""
+    import json as _json
+    import numpy as np
+    p = D.OUT / 'delta_gamma'
+    if not (p / 'future_dsci.npy').exists():
+        return None
+    return {'weeks': _json.loads((p / 'future_weeks.json').read_text()), 'level': np.load(p / 'future_level.npy'), 'dsci': np.load(p / 'future_dsci.npy')}

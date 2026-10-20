@@ -34,6 +34,7 @@ MODELS = {
     'epsilon_beta': ('epsilon_frost/epsilon_beta_frost_risk', 'models.epsilon_frost.epsilon_beta_frost_risk.run', [], 'none'),
     'theta_alpha': ('theta_farm/theta_alpha_farm_yield', 'models.theta_farm.theta_alpha_farm_yield.run', ['backtest.parquet'], 'none'),
     'theta_beta': ('theta_farm/theta_beta_trust_slider', 'models.theta_farm.theta_beta_trust_slider.run', [], 'none'),
+    'zeta_beta': ('zeta_risk/zeta_beta_insurance_risk', 'models.zeta_risk.zeta_beta_insurance_risk.run', [], 'none'),
     'delta_beta': ('delta_drought/delta_beta_drought_chance', 'models.delta_drought.delta_beta_drought_chance.run', ['backtest_4w.parquet', 'backtest_8w.parquet'], 'chance'),
 }
 

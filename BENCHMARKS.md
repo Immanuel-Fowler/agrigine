@@ -672,9 +672,40 @@ Working id P2 · Statistical model: Theta Alpha's model with the weight on the f
 - Added by the decision of 2026-10-20 (not in the original plan): the slider exposes Theta Alpha's weight to the farmer; the default and the reported score are always the tested weight, so the slider cannot manufacture a better score.
 - Scored on the same sample farms as Theta Alpha (made from county records), not on real farm records.
 
+## Zeta · Risk and loss
+
+### Zeta Beta · Insurance loss risk by cause
+
+Working id R1 · Machine learning: Two-stage gradient-boosted trees per cause group (LightGBM): a binary classifier for any payout next season and a Gamma regressor for the dollars per planted acre where there was one; expected loss = p × amount
+
+- **Target:** Next season's crop-insurance indemnity per planted acre, by cause group (drought, heat, wet, hail, wind, freeze, price, other), and the chance of any
+- **Grain / horizon:** County × crop × cause × season; 1 season (2026; carried to 2027–2028)
+- **Features:** hist_mean, hist_share, last_amt, last_policies, log_acres, irrigated_share, aws_100cm_mm, droughty_pct, nccpi, typ_dsci, typ_d2_weeks, typ_heat, volatility, crop_code, region_code
+- **Method:** Features at the origin: the cause's 10-year mean $/acre and share of years paid, last year's $/acre and policies indemnified, log planted acres, irrigated share, soil, the typical season through the origin (mean DSCI, D2+ weeks, heat days), yield volatility, crop, region. Rolling origin 2016–2025, train on answers ≤ Y−1.
+- **Baseline:** The 10-year mean payout per planted acre for the cause (what the app showed for 2026–2028).
+- **Test:** Per-acre MAE of the expected payout against the actual (zeros included), AUC of the any-payout chance against the history's own ranking, and the share of all dollars in the top decile of predicted risk; pooled over 2016–2025.
+- **Run:** 2026-10-20T19:59:59+00:00 · 148 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| drought | next season | 31,983 | 11.725 | 12.782 | +8% | — |  (+0.0 pts) | — | model |
+| heat | next season | 31,983 | 2.635 | 2.741 | +4% | — |  (+0.0 pts) | — | baseline |
+| wet | next season | 31,983 | 13.466 | 12.388 | -9% | — |  (+0.0 pts) | — | baseline |
+| hail | next season | 31,983 | 1.133 | 1.196 | +5% | — |  (+0.0 pts) | — | model |
+| wind | next season | 31,983 | 1.890 | 1.884 | -0% | — |  (+0.0 pts) | — | baseline |
+| freeze | next season | 31,983 | 0.576 | 0.644 | +10% | — |  (+0.0 pts) | — | model |
+| price | next season | 31,983 | 1.174 | 1.524 | +23% | — |  (+0.0 pts) | — | model |
+| other | next season | 31,983 | 5.648 | 5.526 | -2% | — |  (+0.0 pts) | — | baseline |
+
+- 80,688 forecasts (county × crop × cause × year); the model serves for drought, hail, freeze, price; the 10-year mean elsewhere. Price decline is a market effect, kept in the total only.
+
+**Deviations from the plan:**
+- The plan's forward-looking inputs (Gamma Beta's temperature trend, Delta's drought outlook, Alpha Gamma's q10) are represented by the county's typical season through the origin and its yield volatility: a season ahead those forecasts are the county's climatology, which is what these columns are.
+- Price decline is modeled like the other groups rather than separately; its card row is labeled a market effect and the app shows its expected value only as part of the total.
+
 ## Where the models stand
 
-15 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
+16 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
 
 | Model | Predicts | Serves | Skill, nearest horizon | Run |
 |---|---|---|---|---|
@@ -691,6 +722,7 @@ Working id P2 · Statistical model: Theta Alpha's model with the weight on the f
 | **Delta Gamma** (D2) · Drought intensity path | DSCI[w+k] − DSCI[w] for the county, k = 1..26 weeks; the map level from the DSCI | the baseline everywhere | 1–4 weeks -16%, 5–12 weeks -2%, 13–26 weeks +7% | 2026-10-20 |
 | **Epsilon Alpha** (F1) · Freeze dates and safe planting | q10/q50/q90 of last_spring_freeze_doy and first_fall_freeze_doy at T+h, h = 1, 2, 3; safe planting date = spring q90; frost-free days = fall q10 − spring q90 | the baseline everywhere | spring -6%, fall -3% | 2026-10-19 |
 | **Epsilon Beta** (F2) · Frost risk by date | Spring: P(another freeze on or after day d); fall: P(a freeze has come by day d). Safe planting date = first spring day at ≤ 10%; frost-free end = last fall day at ≤ 10%; the freeze-date quantiles are the curve's crossings | the baseline everywhere | spring +0%, fall +0% | 2026-10-20 |
+| **Zeta Beta** (R1) · Insurance loss risk by cause | Next season's crop-insurance indemnity per planted acre, by cause group (drought, heat, wet, hail, wind, freeze, price, other), and the chance of any | the model for 4 of 8 targets | drought +8%, heat +4%, wet -9%, hail +5%, wind -0%, freeze +10%, price +23%, other -2% | 2026-10-20 |
 | **Theta Alpha** (P1) · Farm yield, the county as evidence | The farm's yield per acre for a season, from its own records and the county's yield (forecast for 2026–2028) | the model everywhere | farm yield +51% | 2026-10-20 |
 | **Theta Beta** (P2) · Farm yield with a trust slider | The farm's yield per acre for a season | the model everywhere | farm yield +51% | 2026-10-20 |
 
@@ -714,6 +746,8 @@ Where a built model departs from `models/PLAN.md`, by choice or by necessity; ea
 - **Delta Gamma**: Pulled forward from step 4 to step 4a so the weekly drought map exists past 2025 (PLAN § 5a #2). Training origins every 2nd week and horizons sampled inside each bucket (every k for 1–4, every 2nd for 5–12, every 3rd for 13–26) to keep a fold to minutes.
 - **Epsilon Alpha**: The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN § 5a #1).
 - **Epsilon Beta**: Built as the parametric and pooled curves against the empirical one rather than a fitted discrete-time hazard (PLAN § 5a #1 named lifelines/logistic hazard): with 26 seasons per county, the normal survival function with neighbor-shrunk mean and sd is the smooth hazard; a learned hazard is the next challenger if this one leaves skill on the table.
+- **Zeta Beta**: The plan's forward-looking inputs (Gamma Beta's temperature trend, Delta's drought outlook, Alpha Gamma's q10) are represented by the county's typical season through the origin and its yield volatility: a season ahead those forecasts are the county's climatology, which is what these columns are.
+- **Zeta Beta**: Price decline is modeled like the other groups rather than separately; its card row is labeled a market effect and the app shows its expected value only as part of the total.
 - **Theta Alpha**: No real farm records exist in the open data, so the test farms are made from county records (a farm ratio, a drift and 8% noise on the county's reported yields). The numbers say how the formulas behave; a real farm's gain will differ. The hierarchical Bayesian challenger is not built.
 - **Theta Alpha**: By the decision of 2026-10-20 the county forecast is evidence, not the answer: an input to the farm's own model and a prior with a tested weight; the farm's own record stays primary.
 - **Theta Beta**: Added by the decision of 2026-10-20 (not in the original plan): the slider exposes Theta Alpha's weight to the farmer; the default and the reported score are always the tested weight, so the slider cannot manufacture a better score.

@@ -1,5 +1,5 @@
 {
- "built_at": "2026-10-20T19:44:18+00:00",
+ "built_at": "2026-10-20T20:01:08+00:00",
  "cards": [
   {
    "code": "Alpha Beta",
@@ -19404,6 +19404,606 @@
    "seconds": 0.041522979736328125,
    "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
    "run_at": "2026-10-20T15:39:38+00:00"
+  },
+  {
+   "code": "Zeta Beta",
+   "working_id": "R1",
+   "family": "Zeta \u00b7 Risk and loss",
+   "name": "Insurance loss risk by cause",
+   "kind": "ml",
+   "algorithm": "Two-stage gradient-boosted trees per cause group (LightGBM): a binary classifier for any payout next season and a Gamma regressor for the dollars per planted acre where there was one; expected loss = p \u00d7 amount",
+   "target": "Next season's crop-insurance indemnity per planted acre, by cause group (drought, heat, wet, hail, wind, freeze, price, other), and the chance of any",
+   "grain": "County \u00d7 crop \u00d7 cause \u00d7 season",
+   "horizon": "1 season (2026; carried to 2027\u20132028)",
+   "features": [
+    "hist_mean",
+    "hist_share",
+    "last_amt",
+    "last_policies",
+    "log_acres",
+    "irrigated_share",
+    "aws_100cm_mm",
+    "droughty_pct",
+    "nccpi",
+    "typ_dsci",
+    "typ_d2_weeks",
+    "typ_heat",
+    "volatility",
+    "crop_code",
+    "region_code"
+   ],
+   "method": "Features at the origin: the cause's 10-year mean $/acre and share of years paid, last year's $/acre and policies indemnified, log planted acres, irrigated share, soil, the typical season through the origin (mean DSCI, D2+ weeks, heat days), yield volatility, crop, region. Rolling origin 2016\u20132025, train on answers \u2264 Y\u22121.",
+   "baseline": "The 10-year mean payout per planted acre for the cause (what the app showed for 2026\u20132028).",
+   "test": "Per-acre MAE of the expected payout against the actual (zeros included), AUC of the any-payout chance against the history's own ranking, and the share of all dollars in the top decile of predicted risk; pooled over 2016\u20132025.",
+   "scores": {
+    "drought": {
+     "next season": {
+      "n": 31983,
+      "paid_share": 0.6792358440421474,
+      "auc": 0.8214546504599193,
+      "auc_baseline": 0.7330380823111176,
+      "brier_any": 0.14793991270829351,
+      "brier_any_baseline": 0.21787451221049903,
+      "mae_model": 11.725342703119408,
+      "mae_baseline": 12.781505342462612,
+      "unit": "USD per planted acre",
+      "decile_lift_model": 0.29859690926449545,
+      "decile_lift_baseline": 0.3246898049900676,
+      "dollars_total": 18323943384.0,
+      "skill": 0.08263210091806872,
+      "skill_auc": 0.33119543384402284,
+      "decision": "model"
+     }
+    },
+    "heat": {
+     "next season": {
+      "n": 31983,
+      "paid_share": 0.3959290873276428,
+      "auc": 0.8012415002773767,
+      "auc_baseline": 0.7361297827468527,
+      "brier_any": 0.17729360351629808,
+      "brier_any_baseline": 0.23916924513554255,
+      "mae_model": 2.634711260031475,
+      "mae_baseline": 2.7412217935657965,
+      "unit": "USD per planted acre",
+      "decile_lift_model": 0.6353117246618426,
+      "decile_lift_baseline": 0.6542908003126623,
+      "dollars_total": 4465788933.0,
+      "skill": 0.03885513160019505,
+      "skill_auc": 0.24675659954476126,
+      "decision": "baseline"
+     }
+    },
+    "wet": {
+     "next season": {
+      "n": 31983,
+      "paid_share": 0.8245630491198449,
+      "auc": 0.8491701326750236,
+      "auc_baseline": 0.7295481640024606,
+      "brier_any": 0.09964585673590161,
+      "brier_any_baseline": 0.14465882714602912,
+      "mae_model": 13.46561302330516,
+      "mae_baseline": 12.388247142698205,
+      "unit": "USD per planted acre",
+      "decile_lift_model": 0.28816090284903767,
+      "decile_lift_baseline": 0.29790336636778714,
+      "dollars_total": 15346313970.0,
+      "skill": -0.08696677328091318,
+      "skill_auc": 0.4423041471741066,
+      "decision": "baseline"
+     }
+    },
+    "hail": {
+     "next season": {
+      "n": 31983,
+      "paid_share": 0.2436606947440828,
+      "auc": 0.8999069558560706,
+      "auc_baseline": 0.8575570039934186,
+      "brier_any": 0.09787007591904066,
+      "brier_any_baseline": 0.18429016058091366,
+      "mae_model": 1.1334271734474555,
+      "mae_baseline": 1.196241148698578,
+      "unit": "USD per planted acre",
+      "decile_lift_model": 0.791373112933037,
+      "decile_lift_baseline": 0.7698106387045531,
+      "dollars_total": 2837919960.0,
+      "skill": 0.05250945874873092,
+      "skill_auc": 0.29731157761309146,
+      "decision": "model"
+     }
+    },
+    "wind": {
+     "next season": {
+      "n": 31983,
+      "paid_share": 0.2466622893412125,
+      "auc": 0.8218125646663637,
+      "auc_baseline": 0.7665999916055323,
+      "brier_any": 0.1370063767854114,
+      "brier_any_baseline": 0.18582000435816445,
+      "mae_model": 1.8903565653342498,
+      "mae_baseline": 1.8842942562500131,
+      "unit": "USD per planted acre",
+      "decile_lift_model": 0.5835099953416315,
+      "decile_lift_baseline": 0.5855672307375737,
+      "dollars_total": 2245095048.0,
+      "skill": -0.0032172836403490113,
+      "skill_auc": 0.23655771668832593,
+      "decision": "baseline"
+     }
+    },
+    "freeze": {
+     "next season": {
+      "n": 31983,
+      "paid_share": 0.15577025294687802,
+      "auc": 0.8069281404463796,
+      "auc_baseline": 0.7670207316912344,
+      "brier_any": 0.1030871660263574,
+      "brier_any_baseline": 0.13150588124374366,
+      "mae_model": 0.5764157471723024,
+      "mae_baseline": 0.6437803639234745,
+      "unit": "USD per planted acre",
+      "decile_lift_model": 0.4892136292766232,
+      "decile_lift_baseline": 0.5185103933446447,
+      "dollars_total": 447944830.0,
+      "skill": 0.10463912931519559,
+      "skill_auc": 0.1712916734816775,
+      "decision": "model"
+     }
+    },
+    "price": {
+     "next season": {
+      "n": 31983,
+      "paid_share": 0.5117406122002314,
+      "auc": 0.7529505169964152,
+      "auc_baseline": 0.675096487274599,
+      "brier_any": 0.2040972420459868,
+      "brier_any_baseline": 0.24986215802516373,
+      "mae_model": 1.1740126012618077,
+      "mae_baseline": 1.523820018912533,
+      "unit": "USD per planted acre",
+      "decile_lift_model": 0.2968408286650845,
+      "decile_lift_baseline": 0.33293753798642517,
+      "dollars_total": 1534977621.0,
+      "skill": 0.22955953676232954,
+      "skill_auc": 0.23962200060180994,
+      "decision": "model"
+     }
+    },
+    "other": {
+     "next season": {
+      "n": 31983,
+      "paid_share": 0.5704905731169684,
+      "auc": 0.7789046371194301,
+      "auc_baseline": 0.6338648709242514,
+      "brier_any": 0.188306569264844,
+      "brier_any_baseline": 0.24503107910164132,
+      "mae_model": 5.647853255814023,
+      "mae_baseline": 5.525547462942458,
+      "unit": "USD per planted acre",
+      "decile_lift_model": 0.524266489064404,
+      "decile_lift_baseline": 0.4538403428156683,
+      "dollars_total": 5938900313.0,
+      "skill": -0.022134601809471022,
+      "skill_auc": 0.3961372582885154,
+      "decision": "baseline"
+     }
+    }
+   },
+   "by_region": {
+    "drought": {
+     "next season": {
+      "Northeast": {
+       "n": 1900,
+       "skill": -0.013234745923870639,
+       "auc": 0.729398556877569
+      },
+      "Northern Plains": {
+       "n": 2896,
+       "skill": 0.047929322530429586,
+       "auc": 0.6607030258829607
+      },
+      "Northwest": {
+       "n": 399,
+       "skill": -0.008825037061301888,
+       "auc": 0.9653517587939698
+      },
+      "Ohio Valley": {
+       "n": 9215,
+       "skill": 0.23334928605191407,
+       "auc": 0.8299457737856946
+      },
+      "South": {
+       "n": 6947,
+       "skill": 0.035179427646459205,
+       "auc": 0.8720212062926282
+      },
+      "Southeast": {
+       "n": 4921,
+       "skill": -0.033053457765056526,
+       "auc": 0.8180691559134865
+      },
+      "Southwest": {
+       "n": 307,
+       "skill": -0.019700622025835335,
+       "auc": 0.9758904888215233
+      },
+      "Upper Midwest": {
+       "n": 5253,
+       "skill": 0.17716382211122028,
+       "auc": 0.6984462757293239
+      },
+      "West": {
+       "n": 145,
+       "skill": -0.12563987435156254,
+       "auc": 0.873134328358209
+      }
+     }
+    },
+    "heat": {
+     "next season": {
+      "Northeast": {
+       "n": 1900,
+       "skill": -0.0523386832142938,
+       "auc": 0.8180045217532996
+      },
+      "Northern Plains": {
+       "n": 2896,
+       "skill": 0.07992265062700321,
+       "auc": 0.6933914017764184
+      },
+      "Northwest": {
+       "n": 399,
+       "skill": -0.10649963415844033,
+       "auc": 0.8550815231546596
+      },
+      "Ohio Valley": {
+       "n": 9215,
+       "skill": 0.2519014057665958,
+       "auc": 0.7417274403322304
+      },
+      "South": {
+       "n": 6947,
+       "skill": 0.034615741520149124,
+       "auc": 0.8303331023740359
+      },
+      "Southeast": {
+       "n": 4921,
+       "skill": -0.041756688447980084,
+       "auc": 0.7966181514545575
+      },
+      "Southwest": {
+       "n": 307,
+       "skill": -0.02440201486147675,
+       "auc": 0.7644685886402754
+      },
+      "Upper Midwest": {
+       "n": 5253,
+       "skill": 0.06611481511137529,
+       "auc": 0.6688083389592709
+      },
+      "West": {
+       "n": 145,
+       "skill": -0.08404626287081651,
+       "auc": 0.7823639774859288
+      }
+     }
+    },
+    "wet": {
+     "next season": {
+      "Northeast": {
+       "n": 1900,
+       "skill": -0.09368328077207755,
+       "auc": 0.7931953012427952
+      },
+      "Northern Plains": {
+       "n": 2896,
+       "skill": -0.1960404497607824,
+       "auc": 0.8384749720385378
+      },
+      "Northwest": {
+       "n": 399,
+       "skill": -0.2281090150377756,
+       "auc": 0.8594920056668691
+      },
+      "Ohio Valley": {
+       "n": 9215,
+       "skill": -0.09824479333778169,
+       "auc": 0.9054902450248224
+      },
+      "South": {
+       "n": 6947,
+       "skill": -0.07583933447550706,
+       "auc": 0.8143958298218712
+      },
+      "Southeast": {
+       "n": 4921,
+       "skill": -0.059015301754862026,
+       "auc": 0.8236143684969817
+      },
+      "Southwest": {
+       "n": 307,
+       "skill": -0.33443444037172876,
+       "auc": 0.6634725274725275
+      },
+      "Upper Midwest": {
+       "n": 5253,
+       "skill": -0.021297058824125248,
+       "auc": 0.7294205737567105
+      },
+      "West": {
+       "n": 145,
+       "skill": -0.17471137033631345,
+       "auc": 0.6813271604938271
+      }
+     }
+    },
+    "hail": {
+     "next season": {
+      "Northeast": {
+       "n": 1900,
+       "skill": -0.03493534366323647,
+       "auc": 0.6306355241716459
+      },
+      "Northern Plains": {
+       "n": 2896,
+       "skill": 0.09954524707022006,
+       "auc": 0.7826260112641364
+      },
+      "Northwest": {
+       "n": 399,
+       "skill": -0.07198292491789227,
+       "auc": 0.7681605351170568
+      },
+      "Ohio Valley": {
+       "n": 9215,
+       "skill": 0.11593772989249529,
+       "auc": 0.766636546439889
+      },
+      "South": {
+       "n": 6947,
+       "skill": -0.016209031868705592,
+       "auc": 0.8902053407885857
+      },
+      "Southeast": {
+       "n": 4921,
+       "skill": -0.029373250052634914,
+       "auc": 0.6880205969539858
+      },
+      "Southwest": {
+       "n": 307,
+       "skill": -0.012687782017736904,
+       "auc": 0.9346320346320347
+      },
+      "Upper Midwest": {
+       "n": 5253,
+       "skill": 0.18045015890984983,
+       "auc": 0.8366571852833653
+      },
+      "West": {
+       "n": 145,
+       "skill": 0.1245407493239643,
+       "auc": 0.4726277372262774
+      }
+     }
+    },
+    "wind": {
+     "next season": {
+      "Northeast": {
+       "n": 1900,
+       "skill": -0.09355755199362026,
+       "auc": 0.7345401261063912
+      },
+      "Northern Plains": {
+       "n": 2896,
+       "skill": 0.029391259810450987,
+       "auc": 0.7310053394573737
+      },
+      "Northwest": {
+       "n": 399,
+       "skill": -0.16180670866849045,
+       "auc": 0.7902301346070344
+      },
+      "Ohio Valley": {
+       "n": 9215,
+       "skill": 0.08709301841630779,
+       "auc": 0.786656900411324
+      },
+      "South": {
+       "n": 6947,
+       "skill": 0.017745477654235287,
+       "auc": 0.8372091007035161
+      },
+      "Southeast": {
+       "n": 4921,
+       "skill": -0.030962093837965332,
+       "auc": 0.710394052623563
+      },
+      "Southwest": {
+       "n": 307,
+       "skill": -0.018889199964507997,
+       "auc": 0.8780928551570752
+      },
+      "Upper Midwest": {
+       "n": 5253,
+       "skill": 0.12902443972356803,
+       "auc": 0.8129371706863338
+      },
+      "West": {
+       "n": 145,
+       "skill": -1.3138202524726719,
+       "auc": 0.8263229308005426
+      }
+     }
+    },
+    "freeze": {
+     "next season": {
+      "Northeast": {
+       "n": 1900,
+       "skill": 0.09703001091707875,
+       "auc": 0.6747926789425757
+      },
+      "Northern Plains": {
+       "n": 2896,
+       "skill": 0.19116171066373944,
+       "auc": 0.7633712256046169
+      },
+      "Northwest": {
+       "n": 399,
+       "skill": 0.01293773622438299,
+       "auc": 0.8948097060008056
+      },
+      "Ohio Valley": {
+       "n": 9215,
+       "skill": 0.10832479317338561,
+       "auc": 0.7277465222169884
+      },
+      "South": {
+       "n": 6947,
+       "skill": 0.0986004254717624,
+       "auc": 0.8625741889519198
+      },
+      "Southeast": {
+       "n": 4921,
+       "skill": 0.01263360626733323,
+       "auc": 0.7838486654462161
+      },
+      "Southwest": {
+       "n": 307,
+       "skill": 0.06775063043167406,
+       "auc": 0.8494753833736884
+      },
+      "Upper Midwest": {
+       "n": 5253,
+       "skill": 0.14096427018058966,
+       "auc": 0.6862307016962629
+      },
+      "West": {
+       "n": 145,
+       "skill": -0.43330339870410817,
+       "auc": 0.6697722567287785
+      }
+     }
+    },
+    "price": {
+     "next season": {
+      "Northeast": {
+       "n": 1900,
+       "skill": 0.030404910499862714,
+       "auc": 0.7130677755790193
+      },
+      "Northern Plains": {
+       "n": 2896,
+       "skill": 0.25199796863257784,
+       "auc": 0.7007413664411488
+      },
+      "Northwest": {
+       "n": 399,
+       "skill": 0.45583836359592667,
+       "auc": 0.895049254862339
+      },
+      "Ohio Valley": {
+       "n": 9215,
+       "skill": 0.14418977565764834,
+       "auc": 0.7384858869064476
+      },
+      "South": {
+       "n": 6947,
+       "skill": 0.023456251856155297,
+       "auc": 0.7473098567573639
+      },
+      "Southeast": {
+       "n": 4921,
+       "skill": 0.005683832234139374,
+       "auc": 0.6938044983372446
+      },
+      "Southwest": {
+       "n": 307,
+       "skill": 0.07383197775083827,
+       "auc": 0.7720909886264218
+      },
+      "Upper Midwest": {
+       "n": 5253,
+       "skill": 0.45912911945045665,
+       "auc": 0.7331960402682812
+      },
+      "West": {
+       "n": 145,
+       "skill": -0.29133877213650883,
+       "auc": 0.7482517482517482
+      }
+     }
+    },
+    "other": {
+     "next season": {
+      "Northeast": {
+       "n": 1900,
+       "skill": -0.03731020383616657,
+       "auc": 0.84758148373086
+      },
+      "Northern Plains": {
+       "n": 2896,
+       "skill": -0.04155257031579307,
+       "auc": 0.7232807363116479
+      },
+      "Northwest": {
+       "n": 399,
+       "skill": -0.1800011798234702,
+       "auc": 0.8569273321599196
+      },
+      "Ohio Valley": {
+       "n": 9215,
+       "skill": 0.20935693946657696,
+       "auc": 0.7658024863406862
+      },
+      "South": {
+       "n": 6947,
+       "skill": 0.05511411840963554,
+       "auc": 0.742234105496743
+      },
+      "Southeast": {
+       "n": 4921,
+       "skill": -0.2807708575374954,
+       "auc": 0.843861906496431
+      },
+      "Southwest": {
+       "n": 307,
+       "skill": 0.09990563177162493,
+       "auc": 0.7944710410213085
+      },
+      "Upper Midwest": {
+       "n": 5253,
+       "skill": 0.10823402080268396,
+       "auc": 0.7152956628612059
+      },
+      "West": {
+       "n": 145,
+       "skill": -0.014907438702894016,
+       "auc": 0.7611538461538462
+      }
+     }
+    }
+   },
+   "outputs": [
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/zeta_beta/forecast.parquet"
+   ],
+   "notes": [
+    "80,688 forecasts (county \u00d7 crop \u00d7 cause \u00d7 year); the model serves for drought, hail, freeze, price; the 10-year mean elsewhere. Price decline is a market effect, kept in the total only."
+   ],
+   "deviations": [
+    "The plan's forward-looking inputs (Gamma Beta's temperature trend, Delta's drought outlook, Alpha Gamma's q10) are represented by the county's typical season through the origin and its yield volatility: a season ahead those forecasts are the county's climatology, which is what these columns are.",
+    "Price decline is modeled like the other groups rather than separately; its card row is labeled a market effect and the app shows its expected value only as part of the total."
+   ],
+   "data_version": "season.parquet 2026-10-19",
+   "software": {
+    "python": "3.12.7",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.7.0"
+   },
+   "seconds": 148.24143624305725,
+   "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+   "run_at": "2026-10-20T19:59:59+00:00"
   }
  ],
  "serving": {
@@ -21344,6 +21944,50 @@
    "model": "Theta Beta",
    "skill": 0.4799143512266396,
    "decision": "model"
+  },
+  "R1:drought@next season": {
+   "model": "Zeta Beta",
+   "skill": 0.08263210091806872,
+   "decision": "model"
+  },
+  "R1:heat@next season": {
+   "model": "baseline",
+   "skill": 0.03885513160019505,
+   "decision": "baseline",
+   "tested_by": "Zeta Beta"
+  },
+  "R1:wet@next season": {
+   "model": "baseline",
+   "skill": -0.08696677328091318,
+   "decision": "baseline",
+   "tested_by": "Zeta Beta"
+  },
+  "R1:hail@next season": {
+   "model": "Zeta Beta",
+   "skill": 0.05250945874873092,
+   "decision": "model"
+  },
+  "R1:wind@next season": {
+   "model": "baseline",
+   "skill": -0.0032172836403490113,
+   "decision": "baseline",
+   "tested_by": "Zeta Beta"
+  },
+  "R1:freeze@next season": {
+   "model": "Zeta Beta",
+   "skill": 0.10463912931519559,
+   "decision": "model"
+  },
+  "R1:price@next season": {
+   "model": "Zeta Beta",
+   "skill": 0.22955953676232954,
+   "decision": "model"
+  },
+  "R1:other@next season": {
+   "model": "baseline",
+   "skill": -0.022134601809471022,
+   "decision": "baseline",
+   "tested_by": "Zeta Beta"
   }
  }
 }

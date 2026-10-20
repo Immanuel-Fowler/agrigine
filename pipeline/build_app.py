@@ -149,7 +149,12 @@ def main():
             # The model rows, plus what no model claims: typical payouts and storms (2000–2025 means), the last irrigation values.
             f = future[future.crop.eq(crop)].copy()
             typical = [f'storm_{t}' for t in range(5)] + ['storm_damage'] + [f'ins_{g}' for g in range(8)]
-            f = f.merge(s.groupby('fips')[typical].mean().reset_index(), on='fips', how='left')
+            # The means fill only what no model provided (Zeta Beta's expected payouts come with the future rows).
+            means = s.groupby('fips')[typical].mean().reset_index()
+            f = f.merge(means, on='fips', how='left', suffixes=('', '_mean'))
+            for col in typical:
+                if f'{col}_mean' in f:
+                    f[col] = f[col].fillna(f[f'{col}_mean']); f = f.drop(columns=[f'{col}_mean'])
             last = s.sort_values('year').groupby('fips')[['irrigated_share', 'yield_irrigated', 'yield_non_irrigated']].last().reset_index()
             f = f.merge(last, on='fips', how='left')
             s = pd.concat([s, f], ignore_index=True)

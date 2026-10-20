@@ -24,7 +24,7 @@ N_COUNTIES = 3109
 WATCH = ['pipeline/modis.py', 'models.', 'build_app.py', 'next build', 'wrangler', 'pipeline/']
 STEP1 = {'alpha_beta': 'Alpha Beta · yield trend', 'alpha_gamma': 'Alpha Gamma · yield range', 'beta_beta': 'Beta Beta · planted acres', 'beta_gamma': 'Beta Gamma · harvest ratio',
          'gamma_beta': 'Gamma Beta · season temperature', 'gamma_gamma': 'Gamma Gamma · rain distribution', 'epsilon_alpha': 'Epsilon Alpha · freeze dates',
-         'delta_beta': 'Delta Beta · drought chance', 'alpha_delta': 'Alpha Delta · yield nowcast', 'alpha_epsilon': 'Alpha Epsilon · loss warning', 'delta_delta': 'Delta Delta · soil moisture fade', 'delta_gamma': 'Delta Gamma · drought path', 'epsilon_beta': 'Epsilon Beta · frost risk by date', 'theta_alpha': 'Theta Alpha · farm yield', 'theta_beta': 'Theta Beta · trust slider'}
+         'delta_beta': 'Delta Beta · drought chance', 'alpha_delta': 'Alpha Delta · yield nowcast', 'alpha_epsilon': 'Alpha Epsilon · loss warning', 'delta_delta': 'Delta Delta · soil moisture fade', 'delta_gamma': 'Delta Gamma · drought path', 'epsilon_beta': 'Epsilon Beta · frost risk by date', 'theta_alpha': 'Theta Alpha · farm yield', 'theta_beta': 'Theta Beta · trust slider', 'zeta_beta': 'Zeta Beta · insurance risk'}
 BOLD, DIM, GREEN, YELLOW, RED, END = '\033[1m', '\033[2m', '\033[32m', '\033[33m', '\033[31m', '\033[0m'
 
 

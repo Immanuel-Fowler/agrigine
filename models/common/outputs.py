@@ -79,6 +79,14 @@ def future_crop_rows(season: pd.DataFrame | None = None) -> pd.DataFrame:
     typ = obs.groupby(['fips', 'crop'])[TYPICAL_CROP].mean().reset_index()
     typ['max_drought_severity'] = obs.groupby(['fips', 'crop']).max_drought_severity.median().round().to_numpy()
     rows = rows.merge(typ, on=['fips', 'crop'], how='left')
+    # Zeta Beta: next season's expected insurance payout per cause group (USD), where the card serves it; the 10-year mean otherwise.
+    zb = D.OUT / 'zeta_beta' / 'forecast.parquet'
+    if zb.exists():
+        z = pd.read_parquet(zb); groups = ['drought', 'heat', 'wet', 'hail', 'wind', 'freeze', 'price', 'other']
+        z['usd'] = np.where(z.served.eq('model'), z.expected_usd, z.mean_usd); z['g'] = z.cause.map({g: j for j, g in enumerate(groups)})
+        piv = z.pivot_table(index=['fips', 'crop', 'year'], columns='g', values='usd').reindex(columns=range(8)).reset_index()
+        piv.columns = ['fips', 'crop', 'year'] + [f'ins_{g}' for g in range(8)]
+        rows = rows.merge(piv, on=['fips', 'crop', 'year'], how='left')
     rows = rows[rows.year.isin(FUTURE_YEARS)].copy()
     rows['status'] = 'predicted'
     return rows

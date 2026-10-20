@@ -24,7 +24,7 @@ export interface PredictIndex {
   /** The day-by-day prediction channels in predict/<year>.bin ([channel][county][day of year] int16), when a daily model has run. */
   daily?: { channels: string[]; scale: number; missing: number; unit: string };
 }
-export interface PredictData { index: PredictIndex | null; missing: boolean; year: Int16Array | null }
+export interface PredictData { index: PredictIndex | null; missing: boolean; year: number | null }
 
 /** The crop's name in the model cards' target column. */
 export const TARGET_CROP: Record<CropKey, string> = { C: 'corn', S: 'soybeans', W: 'wheat', G: 'sorghum', T: 'cotton', R: 'rice' };
@@ -32,19 +32,11 @@ export const TARGET_CROP: Record<CropKey, string> = { C: 'corn', S: 'soybeans', 
 let index: PredictIndex | null = null;
 let missing = false;
 let shared: Promise<void> | null = null;
-const years = new Map<number, Int16Array>();
-const pending = new Map<number, Promise<void>>();
-
-function loadYear(year: number) {
-  if (!index?.daily || year < FIRST_YEAR || year > LAST_YEAR || years.has(year)) return Promise.resolve();
-  if (!pending.has(year)) {
-    pending.set(year, fetch(`/data/predict/${year}.bin`)
-      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
-      .then(b => { years.set(year, new Int16Array(b)); })
-      .catch(() => { pending.delete(year); }));
-  }
-  return pending.get(year)!;
-}
+/** Loaded channel files, keyed "year/channel": int16 [county][day of year]. */
+const files = new Map<string, Int16Array>();
+const pending = new Map<string, Promise<void>>();
+const listeners = new Set<() => void>();
+const bump = () => listeners.forEach(l => l());
 
 function loadShared() {
   shared ??= fetch('/data/predict/index.json')
@@ -54,16 +46,45 @@ function loadShared() {
   return shared;
 }
 
-/** The model cards (null while they load; `missing` when this build has no predictions), and the year's daily prediction file. */
-export function usePredict(year?: number): PredictData {
+function loadChannel(year: number, channel: string) {
+  const key = `${year}/${channel}`;
+  if (!index?.daily?.channels.includes(channel) || year < FIRST_YEAR || year > LAST_YEAR || files.has(key)) return Promise.resolve();
+  if (!pending.has(key)) {
+    pending.set(key, fetch(`/data/predict/${year}/${channel}.bin`)
+      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+      .then(b => { files.set(key, new Int16Array(b)); bump(); })
+      .catch(() => { pending.delete(key); }));
+  }
+  return pending.get(key)!;
+}
+
+/** The prediction channels a layer reads for a crop, so the map loads only those files for the year on the dial. */
+export function channelsFor(metricId: string, k: CropKey): string[] {
+  switch (metricId) {
+    case 'pDrought4': return ['drought_4w'];
+    case 'pDrought8': return ['drought_8w'];
+    case 'pYield': return [`yield_${k}`];
+    case 'pLoss': return [`loss_${k}`];
+    default: return [];
+  }
+}
+
+/** The channels a county profile reads on a date. */
+export const profileChannels = (k: CropKey) => ['drought_4w', 'drought_8w', `yield_${k}`, `loss_${k}`];
+
+/** The model cards (null while they load; `missing` when this build has no predictions), with the given channels of the
+ * year loaded; re-renders as files arrive. */
+export function usePredict(year?: number, channels: readonly string[] = []): PredictData {
   const [, rerender] = useState(0);
+  const key = channels.join(',');
   useEffect(() => {
     let live = true;
-    const bump = () => live && rerender(n => n + 1);
-    loadShared().then(bump).then(() => { if (year != null) { loadYear(year).then(bump); loadYear(year + 1); } });
-    return () => { live = false; };
-  }, [year]);
-  return { index, missing, year: year == null ? null : years.get(year) ?? null };
+    const l = () => live && rerender(n => n + 1);
+    listeners.add(l);
+    loadShared().then(() => { l(); if (year != null) for (const ch of channels) { loadChannel(year, ch); loadChannel(year + 1, ch); } });
+    return () => { live = false; listeners.delete(l); };
+  }, [year, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { index, missing, year: year ?? null };
 }
 
 export const modelCard = (ix: PredictIndex | null | undefined, code: string) => ix?.models.find(m => m.code === code) ?? null;
@@ -73,13 +94,13 @@ export function scoreOf(ix: PredictIndex | null | undefined, code: string, targe
   return modelCard(ix, code)?.targets.find(x => x.t === target && x.h === String(h)) ?? null;
 }
 
-/** A county's value for a day-by-day prediction channel (drought_4w, drought_8w) on the context's day, in the channel's unit (%). */
+/** A county's value for a day-by-day prediction channel (drought_4w, yield_C, loss_C…) on the context's day, in percent. */
 export function predicted(t: DayContext | undefined, channel: string, c: County): number | null {
   const p = t?.p, d = p?.index?.daily, ci = t?.order.get(c.f);
-  if (!t || !p?.year || !d || ci == null) return null;
-  const ch = d.channels.indexOf(channel);
-  if (ch < 0) return null;
-  const v = p.year[(ch * t.counties + ci) * t.days + t.index];
+  if (!t || p?.year == null || !d || ci == null) return null;
+  const arr = files.get(`${p.year}/${channel}`);
+  if (!arr) { loadChannel(p.year, channel); return null; }
+  const v = arr[ci * t.days + t.index];
   return v === undefined || v === d.missing ? null : v / d.scale;
 }
 

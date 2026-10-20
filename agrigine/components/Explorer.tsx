@@ -5,7 +5,7 @@ import { STATE_VIEW } from '@/lib/constants';
 import { dayContext, loadDroughtYear, useDaily, yearOf } from '@/lib/daily';
 import { DAILY_CHANNELS } from '@/lib/metrics';
 import { loadStormYear, onStormYears } from '@/lib/storms';
-import { usePredict } from '@/lib/predict';
+import { channelsFor, profileChannels, usePredict } from '@/lib/predict';
 import { useMyFarms } from '@/lib/farms';
 import { dataIndex, useAgData, useCrop, type Outlines } from '@/lib/data';
 import { initialState, reducer, toSearch, type MapMode } from '@/lib/state';
@@ -58,7 +58,8 @@ function ExplorerReady({ bundle, outlines }: { bundle: Bundle; outlines: Outline
   useEffect(() => { const ix = dataIndex(); if (ix) loadDroughtYear(yearOf(s.day), order, ix.weekYears); if (s.metric === 'dStorms7') loadStormYear(yearOf(s.day)); }, [s.day, s.metric, order]);
   const [stormTick, setStormTick] = useState(0);
   useEffect(() => onStormYears(() => setStormTick(n => n + 1)), []);
-  const predict = usePredict(yearOf(s.day));
+  const predictChannels = useMemo(() => [...channelsFor(s.metric, s.crop), ...(s.county ? profileChannels(s.crop) : [])], [s.metric, s.crop, s.county]);
+  const predict = usePredict(yearOf(s.day), predictChannels);
   const t = useMemo(() => dayContext(s.day, order, daily.data, daily.normals, predict),
     [s.day, order, daily.data, daily.normals, daily.version, predict.index, predict.year, dataVersion, stormTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const myFarms = useMyFarms();

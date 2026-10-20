@@ -203,7 +203,7 @@ def main():
         # 2026–2028 maps from Delta Gamma, appended to the week list so the app reads them like any year.
         base = len(weeks); fw = pd.to_datetime(future_drought['weeks'])
         for y in sorted(set(fw.year)):
-            m = (fw.year == y).to_numpy(); idx = np.where(m)[0]
+            m = np.asarray(fw.year == y); idx = np.where(m)[0]
             week_years[int(y)] = [base + int(idx[0]), int(m.sum())]
             np.stack([pack(future_drought['level'][m].T, 1), pack(future_drought['dsci'][m].T, 1)]).tofile(APP / 'drought' / f'{y}.bin')
         weeks = list(weeks) + list(fw)

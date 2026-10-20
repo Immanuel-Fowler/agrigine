@@ -1,5 +1,5 @@
 {
- "built_at": "2026-10-20T15:41:14+00:00",
+ "built_at": "2026-10-20T19:44:18+00:00",
  "cards": [
   {
    "code": "Alpha Beta",
@@ -9806,6 +9806,235 @@
    "seconds": 1288.960744857788,
    "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
    "run_at": "2026-10-20T15:28:06+00:00"
+  },
+  {
+   "code": "Delta Gamma",
+   "working_id": "D2",
+   "family": "Delta \u00b7 Drought and water",
+   "name": "Drought intensity path",
+   "kind": "ml",
+   "algorithm": "Gradient-boosted trees (LightGBM, L2) on the change in DSCI k weeks ahead, one model per horizon bucket (1\u20134, 5\u201312, 13\u201326 weeks) with k as a feature; beyond 26 weeks the measured fade to the week-of-year normal",
+   "target": "DSCI[w+k] \u2212 DSCI[w] for the county, k = 1..26 weeks; the map level from the DSCI",
+   "grain": "County \u00d7 map week",
+   "horizon": "1\u201326 weeks modeled, then the fade; 2026\u20132028 maps in the app",
+   "features": [
+    "dsci",
+    "dsci_l4",
+    "dsci_l8",
+    "dsci_l12",
+    "d0",
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "wb30_anom",
+    "rain30_anom",
+    "soil_anom",
+    "woy_sin",
+    "woy_cos",
+    "normal_gap",
+    "normal_now",
+    "k"
+   ],
+   "method": "LightGBM {'objective': 'l2', 'num_leaves': 31, 'min_data_in_leaf': 200, 'learning_rate': 0.05, 'n_estimators': 300, 'reg_lambda': 1.0, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.9, 'random_state': 0}; training origins every 2nd week whose target lands before the test year; normals, departures and the fade from the years before the test year. Served per bucket: the model where it beats both the fade and the baseline by 5%, else the fade where it beats the baseline, else the baseline.",
+   "baseline": "The better of persistence (no change) and the county's week-of-year normal for the bucket; the measured fade is the third candidate.",
+   "test": "MAE in DSCI points by horizon bucket, rolling origin 2016\u20132025, pooled over every map week of the test year and every county.",
+   "scores": {
+    "1\u20134 weeks": {
+     "all counties": {
+      "n": 6460502,
+      "mae_model": 26.150470702199243,
+      "mae_fade": 25.737104120543474,
+      "mae_persistence": 22.487935302552675,
+      "mae_normal": 82.21785566991936,
+      "unit": "DSCI points",
+      "baseline_name": "persistence",
+      "mae_baseline": 22.487935302552675,
+      "skill": -0.16286668163932427,
+      "skill_fade": -0.14448497713447161,
+      "skill_vs_fade": -0.016061114712817126,
+      "variant": "baseline",
+      "decision": "baseline"
+     }
+    },
+    "5\u201312 weeks": {
+     "all counties": {
+      "n": 12771772,
+      "mae_model": 53.77437798969059,
+      "mae_fade": 56.00621569882876,
+      "mae_persistence": 52.85433971428323,
+      "mae_normal": 82.33658363047574,
+      "unit": "DSCI points",
+      "baseline_name": "persistence",
+      "mae_baseline": 52.85433971428323,
+      "skill": -0.017407052673079404,
+      "skill_fade": -0.05963324869033948,
+      "skill_vs_fade": 0.039849821690145726,
+      "variant": "baseline",
+      "decision": "baseline"
+     }
+    },
+    "13\u201326 weeks": {
+     "all counties": {
+      "n": 21871815,
+      "mae_model": 71.42844094324218,
+      "mae_fade": 74.948225260831,
+      "mae_persistence": 76.52996078439588,
+      "mae_normal": 82.76390015225557,
+      "unit": "DSCI points",
+      "baseline_name": "persistence",
+      "mae_baseline": 76.52996078439588,
+      "skill": 0.06666042669910632,
+      "skill_fade": 0.02066818677747706,
+      "skill_vs_fade": 0.04696287744425487,
+      "variant": "baseline",
+      "decision": "baseline"
+     }
+    }
+   },
+   "by_region": {
+    "1\u20134 weeks": {
+     "all counties": {
+      "Northeast": {
+       "n": 511188,
+       "skill": -0.264697656720315
+      },
+      "Northern Plains": {
+       "n": 604698,
+       "skill": -0.265392999707156
+      },
+      "Northwest": {
+       "n": 247282,
+       "skill": -0.265276926611431
+      },
+      "Ohio Valley": {
+       "n": 1386026,
+       "skill": -0.14195820114583935
+      },
+      "South": {
+       "n": 1365246,
+       "skill": -0.09037634446204312
+      },
+      "Southeast": {
+       "n": 1188616,
+       "skill": -0.12664651875787647
+      },
+      "Southwest": {
+       "n": 292998,
+       "skill": -0.2217324346684475
+      },
+      "Upper Midwest": {
+       "n": 708598,
+       "skill": -0.2663225242472309
+      },
+      "West": {
+       "n": 155850,
+       "skill": -0.43756372873363714
+      }
+     }
+    },
+    "5\u201312 weeks": {
+     "all counties": {
+      "Northeast": {
+       "n": 1010568,
+       "skill": -0.027751021449390567
+      },
+      "Northern Plains": {
+       "n": 1195428,
+       "skill": -0.07137799770620501
+      },
+      "Northwest": {
+       "n": 488852,
+       "skill": 0.042297345433673805
+      },
+      "Ohio Valley": {
+       "n": 2740036,
+       "skill": 0.0026657101498386293
+      },
+      "South": {
+       "n": 2698956,
+       "skill": 0.015748116353964337
+      },
+      "Southeast": {
+       "n": 2349776,
+       "skill": -0.039413978007684536
+      },
+      "Southwest": {
+       "n": 579228,
+       "skill": -0.0216863637913276
+      },
+      "Upper Midwest": {
+       "n": 1400828,
+       "skill": -0.05224158126752987
+      },
+      "West": {
+       "n": 308100,
+       "skill": -0.13390325125219738
+      }
+     }
+    },
+    "13\u201326 weeks": {
+     "all counties": {
+      "Northeast": {
+       "n": 1730610,
+       "skill": 0.025976696223941276
+      },
+      "Northern Plains": {
+       "n": 2047185,
+       "skill": 0.01208827589192063
+      },
+      "Northwest": {
+       "n": 837165,
+       "skill": 0.15910121297041846
+      },
+      "Ohio Valley": {
+       "n": 4692345,
+       "skill": 0.04817828408142033
+      },
+      "South": {
+       "n": 4621995,
+       "skill": 0.08707204265531032
+      },
+      "Southeast": {
+       "n": 4024020,
+       "skill": 0.005764508445777361
+      },
+      "Southwest": {
+       "n": 991935,
+       "skill": 0.09006944415311924
+      },
+      "Upper Midwest": {
+       "n": 2398935,
+       "skill": 0.04748264000194491
+      },
+      "West": {
+       "n": 527625,
+       "skill": -0.025531001884163462
+      }
+     }
+    }
+   },
+   "outputs": [
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/delta_gamma/future_dsci.npy",
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/delta_gamma/future_level.npy"
+   ],
+   "notes": [
+    "Weekly DSCI fade half-life 18 weeks, zero after 78 weeks. 157 predicted maps from 2026-01-06 to 2029-01-02 in future_dsci.npy and future_level.npy ([week][county])."
+   ],
+   "deviations": [
+    "Pulled forward from step 4 to step 4a so the weekly drought map exists past 2025 (PLAN \u00a7 5a #2). Training origins every 2nd week and horizons sampled inside each bucket (every k for 1\u20134, every 2nd for 5\u201312, every 3rd for 13\u201326) to keep a fold to minutes."
+   ],
+   "data_version": "season.parquet 2026-10-19",
+   "software": {
+    "python": "3.12.7",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.7.0"
+   },
+   "seconds": 13921.424070835114,
+   "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+   "run_at": "2026-10-20T19:20:33+00:00"
   },
   {
    "code": "Epsilon Alpha",
@@ -20043,6 +20272,24 @@
    "skill": 0.0,
    "decision": "baseline",
    "tested_by": "Delta Delta"
+  },
+  "D2:1\u20134 weeks@all counties": {
+   "model": "baseline",
+   "skill": -0.16286668163932427,
+   "decision": "baseline",
+   "tested_by": "Delta Gamma"
+  },
+  "D2:5\u201312 weeks@all counties": {
+   "model": "baseline",
+   "skill": -0.017407052673079404,
+   "decision": "baseline",
+   "tested_by": "Delta Gamma"
+  },
+  "D2:13\u201326 weeks@all counties": {
+   "model": "baseline",
+   "skill": 0.06666042669910632,
+   "decision": "baseline",
+   "tested_by": "Delta Gamma"
   },
   "F1:spring@1": {
    "model": "baseline",

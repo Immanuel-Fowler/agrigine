@@ -335,6 +335,29 @@ Working id D3 · Statistical model: Departure from the calendar-day normal fadin
 **Deviations from the plan:**
 - Pulled forward from step 4 to step 4a so the daily layers past 2025 recover the Dec 31 departure (PLAN § 5a #2); the fade is a candidate and the baseline is the normal alone, so the card says what the fade itself is worth.
 
+### Delta Gamma · Drought intensity path
+
+Working id D2 · Machine learning: Gradient-boosted trees (LightGBM, L2) on the change in DSCI k weeks ahead, one model per horizon bucket (1–4, 5–12, 13–26 weeks) with k as a feature; beyond 26 weeks the measured fade to the week-of-year normal
+
+- **Target:** DSCI[w+k] − DSCI[w] for the county, k = 1..26 weeks; the map level from the DSCI
+- **Grain / horizon:** County × map week; 1–26 weeks modeled, then the fade; 2026–2028 maps in the app
+- **Features:** dsci, dsci_l4, dsci_l8, dsci_l12, d0, d1, d2, d3, d4, wb30_anom, rain30_anom, soil_anom, woy_sin, woy_cos, normal_gap, normal_now, k
+- **Method:** LightGBM {'objective': 'l2', 'num_leaves': 31, 'min_data_in_leaf': 200, 'learning_rate': 0.05, 'n_estimators': 300, 'reg_lambda': 1.0, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.9, 'random_state': 0}; training origins every 2nd week whose target lands before the test year; normals, departures and the fade from the years before the test year. Served per bucket: the model where it beats both the fade and the baseline by 5%, else the fade where it beats the baseline, else the baseline.
+- **Baseline:** The better of persistence (no change) and the county's week-of-year normal for the bucket; the measured fade is the third candidate.
+- **Test:** MAE in DSCI points by horizon bucket, rolling origin 2016–2025, pooled over every map week of the test year and every county.
+- **Run:** 2026-10-20T19:20:33+00:00 · 13921 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| 1–4 weeks | all counties | 6,460,502 | 26.150 | 22.488 | -16% | — |  (+0.0 pts) | — | baseline |
+| 5–12 weeks | all counties | 12,771,772 | 53.774 | 52.854 | -2% | — |  (+0.0 pts) | — | baseline |
+| 13–26 weeks | all counties | 21,871,815 | 71.428 | 76.530 | +7% | — |  (+0.0 pts) | — | baseline |
+
+- Weekly DSCI fade half-life 18 weeks, zero after 78 weeks. 157 predicted maps from 2026-01-06 to 2029-01-02 in future_dsci.npy and future_level.npy ([week][county]).
+
+**Deviations from the plan:**
+- Pulled forward from step 4 to step 4a so the weekly drought map exists past 2025 (PLAN § 5a #2). Training origins every 2nd week and horizons sampled inside each bucket (every k for 1–4, every 2nd for 5–12, every 3rd for 13–26) to keep a fold to minutes.
+
 ## Epsilon · Frost and planting
 
 ### Epsilon Alpha · Freeze dates and safe planting
@@ -651,7 +674,7 @@ Working id P2 · Statistical model: Theta Alpha's model with the weight on the f
 
 ## Where the models stand
 
-14 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
+15 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
 
 | Model | Predicts | Serves | Skill, nearest horizon | Run |
 |---|---|---|---|---|
@@ -665,6 +688,7 @@ Working id P2 · Statistical model: Theta Alpha's model with the weight on the f
 | **Gamma Gamma** (C2) · Season rainfall distribution | p10, p50, p90 of season precip_mm for each crop window at T+h, h = 1, 2, 3 | the baseline everywhere | corn +0%, soybeans +0%, wheat -0%, sorghum +0%, cotton +0%, rice +1% | 2026-10-19 |
 | **Delta Beta** (D1) · Severe drought in 4 and 8 weeks | 1 if any Drought Monitor map in the next 28 (56) days shows D2+ on > 1% of the county | the model everywhere | all days +79%, onsets +56% | 2026-10-20 |
 | **Delta Delta** (D3) · Soil moisture and water balance past the records | Root-zone soil moisture, 30-day water balance, 30-day rain and days since rain on every day after the records, as the normal plus a fading departure | the model for 6 of 16 targets | soil +67%, wb30 +28%, rain30 +27%, dry +14% | 2026-10-20 |
+| **Delta Gamma** (D2) · Drought intensity path | DSCI[w+k] − DSCI[w] for the county, k = 1..26 weeks; the map level from the DSCI | the baseline everywhere | 1–4 weeks -16%, 5–12 weeks -2%, 13–26 weeks +7% | 2026-10-20 |
 | **Epsilon Alpha** (F1) · Freeze dates and safe planting | q10/q50/q90 of last_spring_freeze_doy and first_fall_freeze_doy at T+h, h = 1, 2, 3; safe planting date = spring q90; frost-free days = fall q10 − spring q90 | the baseline everywhere | spring -6%, fall -3% | 2026-10-19 |
 | **Epsilon Beta** (F2) · Frost risk by date | Spring: P(another freeze on or after day d); fall: P(a freeze has come by day d). Safe planting date = first spring day at ≤ 10%; frost-free end = last fall day at ≤ 10%; the freeze-date quantiles are the curve's crossings | the baseline everywhere | spring +0%, fall +0% | 2026-10-20 |
 | **Theta Alpha** (P1) · Farm yield, the county as evidence | The farm's yield per acre for a season, from its own records and the county's yield (forecast for 2026–2028) | the model everywhere | farm yield +51% | 2026-10-20 |
@@ -687,6 +711,7 @@ Where a built model departs from `models/PLAN.md`, by choice or by necessity; ea
 - **Gamma Beta**: Monthly targets added on 2026-10-20 (PLAN § 5a #3): the monthly mean high on the shrunk warming trend; monthly rain as the record's distribution rather than a trend, since rain carries no usable trend at the county scale (Gamma Gamma).
 - **Gamma Gamma**: Thin counties pool their 4 nearest neighbors with equal weights; the plan said inverse-distance weights. Every county has 20 seasons from 2020 on, so the pooling only affects the early backtest folds.
 - **Delta Delta**: Pulled forward from step 4 to step 4a so the daily layers past 2025 recover the Dec 31 departure (PLAN § 5a #2); the fade is a candidate and the baseline is the normal alone, so the card says what the fade itself is worth.
+- **Delta Gamma**: Pulled forward from step 4 to step 4a so the weekly drought map exists past 2025 (PLAN § 5a #2). Training origins every 2nd week and horizons sampled inside each bucket (every k for 1–4, every 2nd for 5–12, every 3rd for 13–26) to keep a fold to minutes.
 - **Epsilon Alpha**: The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN § 5a #1).
 - **Epsilon Beta**: Built as the parametric and pooled curves against the empirical one rather than a fitted discrete-time hazard (PLAN § 5a #1 named lifelines/logistic hazard): with 26 seasons per county, the normal survival function with neighbor-shrunk mean and sd is the smooth hazard; a learned hazard is the next challenger if this one leaves skill on the table.
 - **Theta Alpha**: No real farm records exist in the open data, so the test farms are made from county records (a farm ratio, a drift and 8% noise on the county's reported yields). The numbers say how the formulas behave; a real farm's gain will differ. The hierarchical Bayesian challenger is not built.

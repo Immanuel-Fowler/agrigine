@@ -1226,5 +1226,9 @@
  },
  "seconds": 775.1011610031128,
  "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
- "run_at": "2026-10-20T13:30:03+00:00"
+ "run_at": "2026-10-20T13:30:03+00:00",
+ "deviations": [
+  "Loss: the plan's L1 objective cannot take monotone constraints in LightGBM; Huber with \u03b4 = 10 points is used instead (robust like L1).",
+  "Centering: the plan fits on the anomaly minus the training mean so an ordinary season predicts the trend; tested, it shifted every prediction 6\u201316 points low nationally (training seasons run above their trailing trends), so the model fits the raw anomaly. Corn \u22123% \u2192 +1%, wheat 0% \u2192 +6%, sorghum +2% \u2192 +6%."
+ ]
 }

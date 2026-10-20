@@ -1046,7 +1046,8 @@
   "wheat: horizon-1 MAE by candidate {'ols': 9.513, 'huber_k6': 9.448, 'huber_k12': 9.421, 'huber_k24': 9.396, 'huber_k48': 9.376}",
   "sorghum: horizon-1 MAE by candidate {'ols': 16.387, 'huber_k6': 16.485, 'huber_k12': 16.421, 'huber_k24': 16.362, 'huber_k48': 16.317}",
   "cotton: horizon-1 MAE by candidate {'ols': 144.963, 'huber_k6': 144.577, 'huber_k12': 144.155, 'huber_k24': 143.739, 'huber_k48': 143.415}",
-  "rice: horizon-1 MAE by candidate {'ols': 444.483, 'huber_k6': 453.365, 'huber_k12': 451.862, 'huber_k24': 450.426, 'huber_k48': 449.413}"
+  "rice: horizon-1 MAE by candidate {'ols': 444.483, 'huber_k6': 453.365, 'huber_k12': 451.862, 'huber_k24': 450.426, 'huber_k48': 449.413}",
+  "Modulated shrinkage (PLAN \u00a7 5a #5): k_eff = k\u00b7exp(b\u00b7z), z = standardized drought-prone share or dryland share, k \u2208 {6, 24}, b \u2208 {\u22121, +1}; best variant vs the plain OLS trend on horizon 1: corn +2.7%, soybeans +0.7%, wheat +1.2%, sorghum +0.2%, cotton +0.9%, rice -1.2%. None reaches the 5% that would replace the plain line."
  ],
  "data_version": "season.parquet 2026-10-19",
  "software": {
@@ -1058,5 +1059,8 @@
  },
  "seconds": 2.0348408222198486,
  "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
- "run_at": "2026-10-19T19:47:03+00:00"
+ "run_at": "2026-10-19T19:47:03+00:00",
+ "deviations": [
+  "The shrinkage weight was n/(n+k) alone; the plan had soil and irrigation modulating it. Tested (test_modulated_shrinkage.py): the best modulated variant beats the plain OLS line by +2.7% corn, +0.7% soybeans, +1.2% wheat, +0.2% sorghum, +0.9% cotton, \u22121.2% rice; none reaches the 5% that would replace it, so the plain line serves."
+ ]
 }

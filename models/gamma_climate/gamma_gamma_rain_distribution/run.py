@@ -17,6 +17,10 @@ from .model import ALPHAS, K_NEIGHBORS, THIN, RainQuantiles, challenger_rows, ne
 
 CODE, WID = 'Gamma Gamma', 'C2'
 OUT = D.OUT / 'gamma_gamma'
+# Where this build departs from models/PLAN.md (rendered in BENCHMARKS.md).
+DEVIATIONS = [
+    "Thin counties pool their 4 nearest neighbors with equal weights; the plan said inverse-distance weights. Every county has 20 seasons from 2020 on, so the pooling only affects the early backtest folds."
+]
 YEARS = np.array(D.YEARS)
 
 
@@ -80,7 +84,7 @@ def main():
         target='p10, p50, p90 of season precip_mm for each crop window at T+h, h = 1, 2, 3', grain='County × crop window × season', horizon='1, 2, 3 seasons (the distribution is the same at every horizon)',
         features=['county rainfall record through the origin', f'{K_NEIGHBORS} nearest counties when thin'], method='Quantiles are of every season ≤ origin; the pooled version concatenates the neighbors\' seasons before taking quantiles. The challenger is one LightGBM per quantile with min_data_in_leaf 200, 300 trees, learning rate 0.05.',
         baseline='The county\'s own empirical quantiles (no pooling).', test='Mean pinball loss over the three quantiles, rolling origin 2016–2025; coverage of the p10–p90 band (target 0.80); MAE of the median.',
-        scores=scores, by_region=by_region, outputs=[str(OUT / 'forecast.parquet')], notes=[f'{len(fc):,} distributions for 2026–2028. Rain has no year-to-year memory at the county scale: the challenger\'s skill is the evidence, see skill_challenger in scores.json.'], seconds=time.time() - t0))
+        scores=scores, by_region=by_region, outputs=[str(OUT / 'forecast.parquet')], notes=[f'{len(fc):,} distributions for 2026–2028. Rain has no year-to-year memory at the county scale: the challenger\'s skill is the evidence, see skill_challenger in scores.json.'], deviations=DEVIATIONS, seconds=time.time() - t0))
     print(f'card → {OUT / "card.json"}; {time.time() - t0:.0f} s')
 
 

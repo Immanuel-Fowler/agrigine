@@ -556,5 +556,8 @@
  },
  "seconds": 196.63786602020264,
  "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
- "run_at": "2026-10-19T20:18:37+00:00"
+ "run_at": "2026-10-19T20:18:37+00:00",
+ "deviations": [
+  "The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN \u00a7 5a #1)."
+ ]
 }

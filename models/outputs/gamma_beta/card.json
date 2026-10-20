@@ -3623,5 +3623,8 @@
  },
  "seconds": 6.871336936950684,
  "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
- "run_at": "2026-10-19T20:07:53+00:00"
+ "run_at": "2026-10-19T20:07:53+00:00",
+ "deviations": [
+  "Monthly highs are not modeled yet; the plan listed them with the four season fields. Step 4a adds the monthly targets (PLAN \u00a7 5a #3)."
+ ]
 }

@@ -112,7 +112,7 @@ def predict_index() -> dict:
                                 'err': None if err is None else round(err, 3), 'base': None if base is None else round(base, 3), 'unit': s.get('unit'), 'coverage': s.get('coverage'),
                                 'auc': s.get('auc'), 'auc_drought': s.get('auc_drought'), 'catch_model': s.get('catch_model'), 'catch_drought': s.get('catch_drought')})
         models.append({'code': c['code'], 'id': c['working_id'], 'name': c['name'], 'family': c['family'], 'kind': c['kind'], 'algorithm': c['algorithm'],
-                       'target': c['target'], 'horizon': c['horizon'], 'baseline': c['baseline'], 'test': c['test'], 'run': c.get('run_at'), 'targets': targets})
+                       'target': c['target'], 'horizon': c['horizon'], 'baseline': c['baseline'], 'test': c['test'], 'run': c.get('run_at'), 'targets': targets, 'deviations': c.get('deviations', [])})
     return {'years': FUTURE_YEARS, 'observedThrough': D.LAST_YEAR, 'builtAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'models': models}
 
 

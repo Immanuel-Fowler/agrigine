@@ -18,6 +18,10 @@ from .model import ALPHAS, FEATURES, TARGETS, FreezeQuantiles, baseline_quantile
 
 CODE, WID = 'Epsilon Alpha', 'F1'
 OUT = D.OUT / 'epsilon_alpha'
+# Where this build departs from models/PLAN.md (rendered in BENCHMARKS.md).
+DEVIATIONS = [
+    "The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN § 5a #1)."
+]
 YEARS = np.array(D.YEARS)
 KS = (6, 12, 24, 48, 1e9)
 
@@ -104,7 +108,7 @@ def main():
         target='q10/q50/q90 of last_spring_freeze_doy and first_fall_freeze_doy at T+h, h = 1, 2, 3; safe planting date = spring q90; frost-free days = fall q10 − spring q90', grain='County × year', horizon='1, 2, 3 years',
         features=FEATURES, method=f'LightGBM {dict((k, v) for k, v in __import__("models.epsilon_frost.epsilon_alpha_freeze_dates.model", fromlist=["PARAMS"]).PARAMS.items() if k not in ("verbose", "n_jobs"))}; history quantiles are of the county\'s record through the origin, counties with under 8 seasons pool their 4 nearest neighbors; its band is widened by the 80% quantile of max(q10 − y, y − q90) on the latest answer year in training. The shift variant\'s k is chosen on horizon 1 from {KS}. Chosen per target and horizon: see variant in scores. The survival-model challenger (discrete-time hazard by day of year) is not built yet.',
         baseline='The county\'s flat empirical q10/q50/q90 through the origin.', test='Mean pinball loss over the three quantiles, rolling origin 2016–2025; median MAE and bias in days; coverage of q10–q90 (target 0.80); the safe-date miss share (spring: actual later than q90; fall: earlier than q10; target ≤ 10%).',
-        scores=scores, by_region=by_region, outputs=[str(OUT / 'forecast.parquet'), str(OUT / 'planting.parquet')], notes=[f'{len(fc):,} freeze-date distributions and {len(both):,} planting rows for 2026–2028.'], seconds=time.time() - t0))
+        scores=scores, by_region=by_region, outputs=[str(OUT / 'forecast.parquet'), str(OUT / 'planting.parquet')], notes=[f'{len(fc):,} freeze-date distributions and {len(both):,} planting rows for 2026–2028.'], deviations=DEVIATIONS, seconds=time.time() - t0))
     print(f'card → {OUT / "card.json"}; {time.time() - t0:.0f} s')
 
 

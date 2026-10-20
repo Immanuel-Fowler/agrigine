@@ -15,10 +15,15 @@ import pandas as pd
 from models.alpha_yield.alpha_delta_yield_nowcast.model import FEATURES, INSPECTION, SeasonRows
 from models.alpha_yield.alpha_delta_yield_nowcast.run import BANDS
 from models.common import data as D, metrics as M, registry as R
-from .model import LossWarning
+from .model import LossWarning, attach_signals
 
 CODE, WID = 'Alpha Epsilon', 'Y4'
 OUT = D.OUT / 'alpha_epsilon'
+# Where this build departs from models/PLAN.md (rendered in BENCHMARKS.md).
+DEVIATIONS = [
+    "Serving rule tightened beyond the plan: the model serves only where it beats both the D2+ list and the training loss rate by 5% on Brier and its watch list holds more losses than the drought list (the D2+ list is a 0/1 guess, so beating it alone is cheap).",
+    "Inputs added beyond the plan (PLAN § 5a): the drought map in effect (D2+ flag), Delta Beta's 4- and 8-week drought chance and Alpha Delta's nowcast for the same day, from the leave-one-year-out files."
+]
 
 
 def score(q: pd.DataFrame) -> dict:
@@ -49,13 +54,13 @@ def main():
         for Y in years:
             si = Y - D.YEARS[0]; C = Y + 1 if Y == D.YEARS[0] else Y - 1; ci_ = C - D.YEARS[0]
             train_seasons = [s for s in range(len(D.YEARS)) if (D.YEARS[s] < C if Y in D.TEST_YEARS else s not in (si, ci_))]
-            tr = sr.rows(train_seasons, sr.train_days())
+            tr = attach_signals(sr.rows(train_seasons, sr.train_days()), sr)
             if len(tr) < 1000 or not sr.has_target[si].any() or tr.loss.nunique() < 2:
                 continue
-            cal = sr.rows([ci_], sr.train_days())
+            cal = attach_signals(sr.rows([ci_], sr.train_days()), sr)
             m = LossWarning().fit(tr, cal)
             n_days = sr.season_length(si)
-            te = sr.rows([si], np.arange(n_days), with_target_only=False)
+            te = attach_signals(sr.rows([si], np.arange(n_days), with_target_only=False), sr)
             te['raw'] = m.predict_raw(te); te['pred'] = m.predict(te); te['rate'] = float(tr.loss.mean())
             a_day, b_day = D.season_days(crop, Y)
             grid = np.full((n_days, n_c), np.nan, np.float32); grid[te.dos.to_numpy(), te.county.to_numpy()] = te.pred.to_numpy()
@@ -98,10 +103,10 @@ def main():
         code=CODE, working_id=WID, family='Alpha · Crop yield', name='Crop-loss warning', kind='ml',
         algorithm='Gradient-boosted tree classifier (LightGBM binary, scale_pos_weight for the loss rate, monotone constraints) with isotonic calibration on the year before the test year, one model per crop',
         target='1 if the final yield ends ≤ 90% of the trailing trend, on day d of the season', grain='County × crop × day of season', horizon='Every day of the season',
-        features=FEATURES, method=f'LightGBM {dict((k, v) for k, v in __import__("models.alpha_yield.alpha_epsilon_loss_warning.model", fromlist=["PARAMS"]).PARAMS.items() if k not in ("verbose", "n_jobs"))}; the same rows as Alpha Delta (every 7th day of every training season); calibration on the season before the test season, never trained on; 2000–2015 by leave-one-year-out.',
+        features=FEATURES, method=f'LightGBM {dict((k, v) for k, v in __import__("models.alpha_yield.alpha_epsilon_loss_warning.model", fromlist=["PARAMS"]).PARAMS.items() if k not in ("verbose", "n_jobs"))}; the season cube plus the D2+ flag, Delta Beta\'s 4- and 8-week drought chance and Alpha Delta\'s nowcast for the day (leave-one-year-out files); the same rows as Alpha Delta (every 7th day of every training season); calibration on the season before the test season, never trained on; 2000–2015 by leave-one-year-out.',
         baseline='The D2+ list on the same day (1 if the county is in severe drought, else 0); also the training seasons\' loss rate.',
         test='Brier (skill vs the D2+ list), AUC and a 10-bin reliability table by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list (highest predicted chance, same length as the D2+ list) judged by the losses it holds.',
-        scores=scores, by_region=by_region, outputs=[str(OUT / f'daily_loss_{c}.npy') for c in scores], notes=notes, seconds=time.time() - t0))
+        scores=scores, by_region=by_region, outputs=[str(OUT / f'daily_loss_{c}.npy') for c in scores], notes=notes, deviations=DEVIATIONS, seconds=time.time() - t0))
     print(f'card → {OUT / "card.json"}; {time.time() - t0:.0f} s')
 
 

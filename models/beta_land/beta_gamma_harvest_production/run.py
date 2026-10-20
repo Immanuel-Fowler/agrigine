@@ -16,6 +16,10 @@ from .model import FEATURES, HarvestRatio, baseline_mean_ratio, expit, rows_for
 
 CODE, WID = 'Beta Gamma', 'L2'
 OUT = D.OUT / 'beta_gamma'
+# Where this build departs from models/PLAN.md (rendered in BENCHMARKS.md).
+DEVIATIONS = [
+    "Production is a point value; the plan propagated a range through the yield, acreage and ratio intervals. Step 4a adds production_q10/q90 (PLAN § 5a #4)."
+]
 
 
 def main():
@@ -64,7 +68,7 @@ def main():
         target='logit(acres_harvested / acres_planted) at season end; production = yield × harvested acres', grain='County × crop × season', horizon='Season end (with the season\'s weather); 1–3 seasons use the county mean ratio',
         features=FEATURES, method='Season drought (mean DSCI, weeks in D2+), heat days, heavy-rain days, rain anomaly, irrigated share, the county\'s mean ratio through the prior season, drought-prone share, climate region.',
         baseline="The county's mean harvest ratio through the previous season.", test='MAE on the ratio, rolling origin 2016–2025; separately on seasons that ended under 0.8 (abandonment).',
-        scores=scores, by_region=by_region, outputs=[str(OUT / 'forecast.parquet'), str(OUT / 'production.parquet')], notes=[note], seconds=time.time() - t0))
+        scores=scores, by_region=by_region, outputs=[str(OUT / 'forecast.parquet'), str(OUT / 'production.parquet')], notes=[note], deviations=DEVIATIONS, seconds=time.time() - t0))
     print(f'card → {OUT / "card.json"}; {note}; {time.time() - t0:.0f} s')
 
 

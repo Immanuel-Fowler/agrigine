@@ -40,6 +40,8 @@ class Card:
     by_region: dict = field(default_factory=dict)
     outputs: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    # Where this build departs from models/PLAN.md: what the plan said, what was done, why. Rendered in BENCHMARKS.md.
+    deviations: list[str] = field(default_factory=list)
     data_version: str = ''
     software: dict = field(default_factory=dict)
     seconds: float = 0.0
@@ -158,6 +160,8 @@ def benchmarks_markdown() -> str:
                     out.append(f"| {tgt} | {h} | {s.get('n', '—'):,} | {_fmt(err_m)} | {_fmt(err_b)} | {_pct(s.get('skill'))} | {_delta_pct(s.get('skill'), p.get('skill')) or '—'} | {_delta_pct(s.get('skill'), f0.get('skill')) or '—'} | {_fmt(s.get('coverage'), 2)} | {s.get('decision', '—')} |")
             if c.notes:
                 out += ['', *[f'- {n}' for n in c.notes]]
+            if c.deviations:
+                out += ['', '**Deviations from the plan:**', *[f'- {d}' for d in c.deviations]]
             out.append('')
     out += summary_markdown(cards)
     out += ['## The hackathon run (four states, October 2026)', '',
@@ -205,6 +209,10 @@ def summary_markdown(cards: list[Card]) -> list[str]:
             'their models where those won, season temperature and GDD sit on the warming trend, rain and freeze dates are the county\'s own distributions, and the chance of severe '
             'drought in the next 4 and 8 weeks is modeled for every day 2000–2025 and faded for 2026–2028. The in-season yield nowcast, the weekly drought map and soil '
             'moisture past 2025, insurance risk and the farm model rewiring are the next steps; greenness waits for the satellite pull.', '',
+            '## Deviations from the plan', '',
+            'Where a built model departs from `models/PLAN.md`, by choice or by necessity; each line says what the plan said, what was done, and why. A run that departs from the plan must add itself here (the card\'s `deviations` list).', '',
+            *[f'- **{c.code}**: {d}' for c in cards for d in c.deviations],
+            *(['- none recorded'] if not any(c.deviations for c in cards) else []), '',
             '## How to read these benchmarks', '',
             '- **Every number is out of sample.** A model for test year Y and horizon h was fitted only on rows whose answer year is ≤ Y − h (the seasons it could have known at the time), '
             'then scored on Y; the ten test years 2016–2025 are pooled. The daily model (Delta Beta) is scored on every day of each test year, and its 2000–2015 layers come from '

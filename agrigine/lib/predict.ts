@@ -18,6 +18,8 @@ export interface ModelTarget {
 export interface ModelCard {
   code: string; id: string; name: string; family: string; kind: string; algorithm: string;
   target: string; horizon: string; baseline: string; test: string; run: string | null; targets: ModelTarget[];
+  /** Where the build departs from models/PLAN.md. */
+  deviations?: string[];
 }
 export interface PredictIndex {
   years: number[]; observedThrough: number; builtAt: string; models: ModelCard[];

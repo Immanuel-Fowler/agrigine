@@ -289,5 +289,8 @@
  },
  "seconds": 12.39910101890564,
  "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
- "run_at": "2026-10-19T20:02:07+00:00"
+ "run_at": "2026-10-19T20:02:07+00:00",
+ "deviations": [
+  "Production is a point value; the plan propagated a range through the yield, acreage and ratio intervals. Step 4a adds production_q10/q90 (PLAN \u00a7 5a #4)."
+ ]
 }

@@ -17,6 +17,11 @@ from .model import FEATURES, INSPECTION, LOSS_PCT, SeasonRows, YieldNowcast
 
 CODE, WID = 'Alpha Delta', 'Y3'
 OUT = D.OUT / 'alpha_delta'
+# Where this build departs from models/PLAN.md (rendered in BENCHMARKS.md).
+DEVIATIONS = [
+    "Loss: the plan's L1 objective cannot take monotone constraints in LightGBM; Huber with δ = 10 points is used instead (robust like L1).",
+    "Centering: the plan fits on the anomaly minus the training mean so an ordinary season predicts the trend; tested, it shifted every prediction 6–16 points low nationally (training seasons run above their trailing trends), so the model fits the raw anomaly. Corn −3% → +1%, wheat 0% → +6%, sorghum +2% → +6%."
+]
 BANDS = [('first quarter', 0.0, 0.25), ('second quarter', 0.25, 0.5), ('third quarter', 0.5, 0.75), ('last quarter', 0.75, 1.01)]
 
 
@@ -113,7 +118,7 @@ def main():
         target='(final yield ÷ trailing trend − 1) × 100 on day d of the season; the trend is the OLS line known the year before (Alpha Beta, h = 1)', grain='County × crop × day of season', horizon='Every day of the season, to its end',
         features=FEATURES, method=f'LightGBM {dict((k, v) for k, v in __import__("models.alpha_yield.alpha_delta_yield_nowcast.model", fromlist=["PARAMS"]).PARAMS.items() if k not in ("verbose", "n_jobs"))}; monotone −1 on heat days, hot nights, flowering heat, 30-day high departure, VPD, DSCI now, DSCI to date, D2+ weeks. Seasons 2000–2015 by leave-one-year-out for the app channels.',
         baseline='The trend alone (a 0% anomaly).', test='MAE in percentage points by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list (lowest predicted anomaly, same length as the D2+ list) judged by losses ≤ −10% caught.',
-        scores=scores, by_region=by_region, outputs=[str(OUT / f'daily_yield_{c}.npy') for c in scores], notes=notes, seconds=time.time() - t0))
+        scores=scores, by_region=by_region, outputs=[str(OUT / f'daily_yield_{c}.npy') for c in scores], notes=notes, deviations=DEVIATIONS, seconds=time.time() - t0))
     print(f'card → {OUT / "card.json"}; {time.time() - t0:.0f} s')
 
 

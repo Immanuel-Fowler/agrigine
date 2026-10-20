@@ -44,6 +44,10 @@ Working id Y1 · Statistical model: Robust linear regression (Huber loss) on yea
 - sorghum: horizon-1 MAE by candidate {'ols': 16.387, 'huber_k6': 16.485, 'huber_k12': 16.421, 'huber_k24': 16.362, 'huber_k48': 16.317}
 - cotton: horizon-1 MAE by candidate {'ols': 144.963, 'huber_k6': 144.577, 'huber_k12': 144.155, 'huber_k24': 143.739, 'huber_k48': 143.415}
 - rice: horizon-1 MAE by candidate {'ols': 444.483, 'huber_k6': 453.365, 'huber_k12': 451.862, 'huber_k24': 450.426, 'huber_k48': 449.413}
+- Modulated shrinkage (PLAN § 5a #5): k_eff = k·exp(b·z), z = standardized drought-prone share or dryland share, k ∈ {6, 24}, b ∈ {−1, +1}; best variant vs the plain OLS trend on horizon 1: corn +2.7%, soybeans +0.7%, wheat +1.2%, sorghum +0.2%, cotton +0.9%, rice -1.2%. None reaches the 5% that would replace the plain line.
+
+**Deviations from the plan:**
+- The shrinkage weight was n/(n+k) alone; the plan had soil and irrigation modulating it. Tested (test_modulated_shrinkage.py): the best modulated variant beats the plain OLS line by +2.7% corn, +0.7% soybeans, +1.2% wheat, +0.2% sorghum, +0.9% cotton, −1.2% rice; none reaches the 5% that would replace it, so the plain line serves.
 
 ### Alpha Delta · In-season yield nowcast
 
@@ -103,6 +107,10 @@ Working id Y3 · Machine learning: Gradient-boosted trees (LightGBM, Huber loss 
 - cotton: on 8/1 the model's watch list (same length as the D2+ list, 372 counties over the ten years) catches 37% losses vs the drought list's 40%.
 - rice: on 8/1 the model's watch list (same length as the D2+ list, 54 counties over the ten years) catches 17% losses vs the drought list's 6%.
 
+**Deviations from the plan:**
+- Loss: the plan's L1 objective cannot take monotone constraints in LightGBM; Huber with δ = 10 points is used instead (robust like L1).
+- Centering: the plan fits on the anomaly minus the training mean so an ordinary season predicts the trend; tested, it shifted every prediction 6–16 points low nationally (training seasons run above their trailing trends), so the model fits the raw anomaly. Corn −3% → +1%, wheat 0% → +6%, sorghum +2% → +6%.
+
 ### Alpha Epsilon · Crop-loss warning
 
 Working id Y4 · Machine learning: Gradient-boosted tree classifier (LightGBM binary, scale_pos_weight for the loss rate, monotone constraints) with isotonic calibration on the year before the test year, one model per crop
@@ -117,42 +125,42 @@ Working id Y4 · Machine learning: Gradient-boosted tree classifier (LightGBM bi
 
 | Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
 |---|---|---|---|---|---|---|---|---|---|
-| corn | first quarter | 536,142 | 0.173 | 0.214 | +19% | — |  (+0.0 pts) | — | baseline |
-| corn | second quarter | 536,142 | 0.168 | 0.216 | +22% | — |  (+0.0 pts) | — | baseline |
-| corn | third quarter | 536,142 | 0.152 | 0.206 | +26% | — |  (+0.0 pts) | — | model |
-| corn | last quarter | 550,251 | 0.156 | 0.214 | +27% | — |  (+0.0 pts) | — | model |
-| corn | end of season | 14,109 | 0.159 | 0.225 | +29% | — |  (+0.0 pts) | — | model |
-| corn | 8/1 watch list | 14,109 | 0.155 | 0.206 | +25% | — |  (+0.0 pts) | — | baseline |
-| soybeans | first quarter | 578,358 | 0.183 | 0.233 | +21% | — |  (+0.0 pts) | — | baseline |
-| soybeans | second quarter | 578,358 | 0.179 | 0.239 | +25% | — |  (+0.0 pts) | — | baseline |
-| soybeans | third quarter | 578,358 | 0.165 | 0.226 | +27% | — |  (+0.0 pts) | — | model |
-| soybeans | last quarter | 578,358 | 0.165 | 0.226 | +27% | — |  (+0.0 pts) | — | model |
-| soybeans | end of season | 12,573 | 0.171 | 0.248 | +31% | — |  (+0.0 pts) | — | model |
-| soybeans | 8/1 watch list | 12,573 | 0.176 | 0.232 | +24% | — |  (+0.0 pts) | — | baseline |
-| wheat | first quarter | 573,316 | 0.185 | 0.298 | +38% | — |  (+0.0 pts) | — | baseline |
-| wheat | second quarter | 578,968 | 0.185 | 0.287 | +35% | — |  (+0.0 pts) | — | baseline |
-| wheat | third quarter | 578,968 | 0.185 | 0.260 | +29% | — |  (+0.0 pts) | — | baseline |
-| wheat | last quarter | 578,968 | 0.181 | 0.242 | +25% | — |  (+0.0 pts) | — | baseline |
-| wheat | end of season | 7,618 | 0.179 | 0.251 | +29% | — |  (+0.0 pts) | — | model |
-| wheat | 5/1 watch list | 7,618 | 0.181 | 0.243 | +26% | — |  (+0.0 pts) | — | baseline |
-| sorghum | first quarter | 45,980 | 0.242 | 0.333 | +27% | — |  (+0.0 pts) | — | baseline |
-| sorghum | second quarter | 45,980 | 0.240 | 0.328 | +27% | — |  (+0.0 pts) | — | baseline |
-| sorghum | third quarter | 45,980 | 0.239 | 0.324 | +26% | — |  (+0.0 pts) | — | baseline |
-| sorghum | last quarter | 47,190 | 0.242 | 0.347 | +30% | — |  (+0.0 pts) | — | baseline |
-| sorghum | end of season | 1,210 | 0.242 | 0.364 | +34% | — |  (+0.0 pts) | — | baseline |
-| sorghum | 8/1 watch list | 1,210 | 0.237 | 0.326 | +27% | — |  (+0.0 pts) | — | baseline |
-| cotton | first quarter | 150,350 | 0.225 | 0.331 | +32% | — |  (+0.0 pts) | — | baseline |
-| cotton | second quarter | 150,350 | 0.227 | 0.333 | +32% | — |  (+0.0 pts) | — | baseline |
-| cotton | third quarter | 150,350 | 0.224 | 0.318 | +30% | — |  (+0.0 pts) | — | baseline |
-| cotton | last quarter | 150,350 | 0.225 | 0.351 | +36% | — |  (+0.0 pts) | — | baseline |
-| cotton | end of season | 3,007 | 0.227 | 0.385 | +41% | — |  (+0.0 pts) | — | baseline |
-| cotton | 8/1 watch list | 3,007 | 0.225 | 0.330 | +32% | — |  (+0.0 pts) | — | baseline |
-| rice | first quarter | 23,940 | 0.100 | 0.160 | +38% | — |  (+0.0 pts) | — | baseline |
-| rice | second quarter | 24,472 | 0.102 | 0.146 | +30% | — |  (+0.0 pts) | — | baseline |
-| rice | third quarter | 24,472 | 0.103 | 0.167 | +38% | — |  (+0.0 pts) | — | baseline |
-| rice | last quarter | 24,472 | 0.100 | 0.202 | +51% | — |  (+0.0 pts) | — | baseline |
-| rice | end of season | 532 | 0.098 | 0.246 | +60% | — |  (+0.0 pts) | — | baseline |
-| rice | 8/1 watch list | 532 | 0.103 | 0.194 | +47% | — |  (+0.0 pts) | — | baseline |
+| corn | first quarter | 536,142 | 0.173 | 0.214 | +19% | — | — | — | baseline |
+| corn | second quarter | 536,142 | 0.168 | 0.216 | +22% | — | — | — | baseline |
+| corn | third quarter | 536,142 | 0.152 | 0.206 | +26% | — | — | — | model |
+| corn | last quarter | 550,251 | 0.156 | 0.214 | +27% | — | — | — | model |
+| corn | end of season | 14,109 | 0.159 | 0.225 | +29% | — | — | — | model |
+| corn | 8/1 watch list | 14,109 | 0.155 | 0.206 | +25% | — | — | — | baseline |
+| soybeans | first quarter | 578,358 | 0.183 | 0.233 | +21% | — | — | — | baseline |
+| soybeans | second quarter | 578,358 | 0.179 | 0.239 | +25% | — | — | — | baseline |
+| soybeans | third quarter | 578,358 | 0.165 | 0.226 | +27% | — | — | — | model |
+| soybeans | last quarter | 578,358 | 0.165 | 0.226 | +27% | — | — | — | model |
+| soybeans | end of season | 12,573 | 0.171 | 0.248 | +31% | — | — | — | model |
+| soybeans | 8/1 watch list | 12,573 | 0.176 | 0.232 | +24% | — | — | — | baseline |
+| wheat | first quarter | 573,316 | 0.185 | 0.298 | +38% | — | — | — | baseline |
+| wheat | second quarter | 578,968 | 0.185 | 0.287 | +35% | — | — | — | baseline |
+| wheat | third quarter | 578,968 | 0.185 | 0.260 | +29% | — | — | — | baseline |
+| wheat | last quarter | 578,968 | 0.181 | 0.242 | +25% | — | — | — | baseline |
+| wheat | end of season | 7,618 | 0.179 | 0.251 | +29% | — | — | — | model |
+| wheat | 5/1 watch list | 7,618 | 0.181 | 0.243 | +26% | — | — | — | baseline |
+| sorghum | first quarter | 45,980 | 0.242 | 0.333 | +27% | — | — | — | baseline |
+| sorghum | second quarter | 45,980 | 0.240 | 0.328 | +27% | — | — | — | baseline |
+| sorghum | third quarter | 45,980 | 0.239 | 0.324 | +26% | — | — | — | baseline |
+| sorghum | last quarter | 47,190 | 0.242 | 0.347 | +30% | — | — | — | baseline |
+| sorghum | end of season | 1,210 | 0.242 | 0.364 | +34% | — | — | — | baseline |
+| sorghum | 8/1 watch list | 1,210 | 0.237 | 0.326 | +27% | — | — | — | baseline |
+| cotton | first quarter | 150,350 | 0.225 | 0.331 | +32% | — | — | — | baseline |
+| cotton | second quarter | 150,350 | 0.227 | 0.333 | +32% | — | — | — | baseline |
+| cotton | third quarter | 150,350 | 0.224 | 0.318 | +30% | — | — | — | baseline |
+| cotton | last quarter | 150,350 | 0.225 | 0.351 | +36% | — | — | — | baseline |
+| cotton | end of season | 3,007 | 0.227 | 0.385 | +41% | — | — | — | baseline |
+| cotton | 8/1 watch list | 3,007 | 0.225 | 0.330 | +32% | — | — | — | baseline |
+| rice | first quarter | 23,940 | 0.100 | 0.160 | +38% | — | — | — | baseline |
+| rice | second quarter | 24,472 | 0.102 | 0.146 | +30% | — | — | — | baseline |
+| rice | third quarter | 24,472 | 0.103 | 0.167 | +38% | — | — | — | baseline |
+| rice | last quarter | 24,472 | 0.100 | 0.202 | +51% | — | — | — | baseline |
+| rice | end of season | 532 | 0.098 | 0.246 | +60% | — | — | — | baseline |
+| rice | 8/1 watch list | 532 | 0.103 | 0.194 | +47% | — | — | — | baseline |
 
 - corn: on 8/1 the warning's watch list (1,313 counties over the ten years, the D2+ list's length) is 47% losses vs the drought list's 52%; AUC 0.69 vs 0.59.
 - soybeans: on 8/1 the warning's watch list (1,109 counties over the ten years, the D2+ list's length) is 43% losses vs the drought list's 51%; AUC 0.64 vs 0.57.
@@ -160,6 +168,10 @@ Working id Y4 · Machine learning: Gradient-boosted tree classifier (LightGBM bi
 - sorghum: on 8/1 the warning's watch list (220 counties over the ten years, the D2+ list's length) is 50% losses vs the drought list's 64%; AUC 0.61 vs 0.60.
 - cotton: on 8/1 the warning's watch list (372 counties over the ten years, the D2+ list's length) is 35% losses vs the drought list's 40%; AUC 0.53 vs 0.53.
 - rice: on 8/1 the warning's watch list (54 counties over the ten years, the D2+ list's length) is 9% losses vs the drought list's 6%; AUC 0.53 vs 0.47.
+
+**Deviations from the plan:**
+- Serving rule tightened beyond the plan: the model serves only where it beats both the D2+ list and the training loss rate by 5% on Brier and its watch list holds more losses than the drought list (the D2+ list is a 0/1 guess, so beating it alone is cheap).
+- Inputs added beyond the plan (PLAN § 5a): the drought map in effect (D2+ flag), Delta Beta's 4- and 8-week drought chance and Alpha Delta's nowcast for the same day, from the leave-one-year-out files.
 
 ### Alpha Gamma · Yield range
 
@@ -257,6 +269,9 @@ Working id L2 · Machine learning: Gradient-boosted trees (LightGBM) on the logi
 
 - 10,008 production forecasts derived from Alpha Beta × Beta Beta × the served ratio.
 
+**Deviations from the plan:**
+- Production is a point value; the plan propagated a range through the yield, acreage and ratio intervals. Step 4a adds production_q10/q90 (PLAN § 5a #4).
+
 ## Delta · Drought and water
 
 ### Delta Beta · Severe drought in 4 and 8 weeks
@@ -305,6 +320,9 @@ Working id F1 · Machine learning: The county's flat freeze-date quantiles shift
 | fall | 3 | 29,793 | 3.142 | 3.077 | -2% |  (+37.1 pts) |  (+37.1 pts) | 0.70 | baseline |
 
 - 18,564 freeze-date distributions and 9,273 planting rows for 2026–2028.
+
+**Deviations from the plan:**
+- The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN § 5a #1).
 
 ## Gamma · Season weather
 
@@ -397,6 +415,9 @@ Working id C1 · Statistical model: Per-county linear warming trend (OLS on year
 
 - 94,104 forecasts (county × crop × target × year) for 2026–2028; both the trend and the flat mean are written, `served` says which the app shows.
 
+**Deviations from the plan:**
+- Monthly highs are not modeled yet; the plan listed them with the four season fields. Step 4a adds the monthly targets (PLAN § 5a #3).
+
 ### Gamma Gamma · Season rainfall distribution
 
 Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own season rainfall; a county with under 20 seasons pools its 4 nearest counties. LightGBM quantile challenger (lat, lon, region, trailing mean and sd, last 1 and 3 seasons, year) backtested for the record
@@ -432,6 +453,9 @@ Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own se
 
 - 23,526 distributions for 2026–2028. Rain has no year-to-year memory at the county scale: the challenger's skill is the evidence, see skill_challenger in scores.json.
 
+**Deviations from the plan:**
+- Thin counties pool their 4 nearest neighbors with equal weights; the plan said inverse-distance weights. Every county has 20 seasons from 2020 on, so the pooling only affects the early backtest folds.
+
 ## Where the models stand
 
 10 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
@@ -452,6 +476,20 @@ Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own se
 Still to build, in the order of `models/PLAN.md` § 5: Alpha Delta · in-season yield nowcast (step 3); Alpha Epsilon · crop-loss warning (step 3); Delta Gamma · drought intensity path (step 4); Delta Delta · soil moisture and water balance (step 4); Zeta Beta · insurance loss risk (step 4); Theta Alpha · farm yield (rewired to the county forecasts) (step 4); Beta Delta · irrigated share (step 5); Delta Epsilon · season drought summary (step 5); Zeta Gamma · storm frequency (step 5); Eta Alpha · greenness (step 6, waits for the MODIS pull); the Alpha models and the Epsilon survival challenger (step 7); Pantheon, the agent (step 8).
 
 What that means for the app today: 2026–2028 yields are on each county's trend with an 8-in-10 range (the county mean for sorghum), planted acres and production follow their models where those won, season temperature and GDD sit on the warming trend, rain and freeze dates are the county's own distributions, and the chance of severe drought in the next 4 and 8 weeks is modeled for every day 2000–2025 and faded for 2026–2028. The in-season yield nowcast, the weekly drought map and soil moisture past 2025, insurance risk and the farm model rewiring are the next steps; greenness waits for the satellite pull.
+
+## Deviations from the plan
+
+Where a built model departs from `models/PLAN.md`, by choice or by necessity; each line says what the plan said, what was done, and why. A run that departs from the plan must add itself here (the card's `deviations` list).
+
+- **Alpha Beta**: The shrinkage weight was n/(n+k) alone; the plan had soil and irrigation modulating it. Tested (test_modulated_shrinkage.py): the best modulated variant beats the plain OLS line by +2.7% corn, +0.7% soybeans, +1.2% wheat, +0.2% sorghum, +0.9% cotton, −1.2% rice; none reaches the 5% that would replace it, so the plain line serves.
+- **Alpha Delta**: Loss: the plan's L1 objective cannot take monotone constraints in LightGBM; Huber with δ = 10 points is used instead (robust like L1).
+- **Alpha Delta**: Centering: the plan fits on the anomaly minus the training mean so an ordinary season predicts the trend; tested, it shifted every prediction 6–16 points low nationally (training seasons run above their trailing trends), so the model fits the raw anomaly. Corn −3% → +1%, wheat 0% → +6%, sorghum +2% → +6%.
+- **Alpha Epsilon**: Serving rule tightened beyond the plan: the model serves only where it beats both the D2+ list and the training loss rate by 5% on Brier and its watch list holds more losses than the drought list (the D2+ list is a 0/1 guess, so beating it alone is cheap).
+- **Alpha Epsilon**: Inputs added beyond the plan (PLAN § 5a): the drought map in effect (D2+ flag), Delta Beta's 4- and 8-week drought chance and Alpha Delta's nowcast for the same day, from the leave-one-year-out files.
+- **Beta Gamma**: Production is a point value; the plan propagated a range through the yield, acreage and ratio intervals. Step 4a adds production_q10/q90 (PLAN § 5a #4).
+- **Gamma Beta**: Monthly highs are not modeled yet; the plan listed them with the four season fields. Step 4a adds the monthly targets (PLAN § 5a #3).
+- **Gamma Gamma**: Thin counties pool their 4 nearest neighbors with equal weights; the plan said inverse-distance weights. Every county has 20 seasons from 2020 on, so the pooling only affects the early backtest folds.
+- **Epsilon Alpha**: The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN § 5a #1).
 
 ## How to read these benchmarks
 

@@ -3806,5 +3806,9 @@
  },
  "seconds": 1500,
  "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
- "run_at": "2026-10-20T13:13:27+00:00"
+ "run_at": "2026-10-20T13:13:27+00:00",
+ "deviations": [
+  "Serving rule tightened beyond the plan: the model serves only where it beats both the D2+ list and the training loss rate by 5% on Brier and its watch list holds more losses than the drought list (the D2+ list is a 0/1 guess, so beating it alone is cheap).",
+  "Inputs added beyond the plan (PLAN \u00a7 5a): the drought map in effect (D2+ flag), Delta Beta's 4- and 8-week drought chance and Alpha Delta's nowcast for the same day, from the leave-one-year-out files."
+ ]
 }

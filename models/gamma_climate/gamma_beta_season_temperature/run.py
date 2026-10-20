@@ -16,6 +16,10 @@ from .model import CONTINUOUS, COUNTS, TARGETS, backtest, predict_trend, table
 
 CODE, WID = 'Gamma Beta', 'C1'
 OUT = D.OUT / 'gamma_beta'
+# Where this build departs from models/PLAN.md (rendered in BENCHMARKS.md).
+DEVIATIONS = [
+    "Monthly highs are not modeled yet; the plan listed them with the four season fields. Step 4a adds the monthly targets (PLAN § 5a #3)."
+]
 KS = (0, 6, 12, 24, 48)
 UNIT = {'tavg_c': '°C', 'gdd': 'GDD', 'extreme_heat_days': 'days', 'hot_nights': 'nights'}
 
@@ -57,7 +61,7 @@ def main():
         target='Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window at T+h, h = 1, 2, 3', grain='County × crop window × season', horizon='1, 2, 3 seasons',
         features=['year (trend)', 'climate region (slope prior)'], method=f'k chosen per crop and target on horizon 1 from {KS} (k = 0 is the county\'s own slope, large k is the region\'s). Chosen: {chosen}. Rows with under 6 seasons get the region slope through their mean.',
         baseline='The flat mean of every season through the origin (what the app showed).', test='MAE and bias in the target\'s unit, rolling origin 2016–2025, pooled over the ten years.',
-        scores=scores, by_region=by_region, outputs=[str(OUT / 'forecast.parquet')], notes=[f'{len(fc):,} forecasts (county × crop × target × year) for 2026–2028; both the trend and the flat mean are written, `served` says which the app shows.'], seconds=time.time() - t0))
+        scores=scores, by_region=by_region, outputs=[str(OUT / 'forecast.parquet')], notes=[f'{len(fc):,} forecasts (county × crop × target × year) for 2026–2028; both the trend and the flat mean are written, `served` says which the app shows.'], deviations=DEVIATIONS, seconds=time.time() - t0))
     print(f'card → {OUT / "card.json"}; {time.time() - t0:.0f} s')
 
 

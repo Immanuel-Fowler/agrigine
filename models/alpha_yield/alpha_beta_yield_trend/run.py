@@ -16,6 +16,10 @@ from .model import YieldTrend, baseline_expanding_mean, baseline_ols_trend, hube
 
 CODE, WID = 'Alpha Beta', 'Y1'
 OUT = D.OUT / 'alpha_beta'
+# Where this build departs from models/PLAN.md (rendered in BENCHMARKS.md).
+DEVIATIONS = [
+    "The shrinkage weight was n/(n+k) alone; the plan had soil and irrigation modulating it. Tested (test_modulated_shrinkage.py): the best modulated variant beats the plain OLS line by +2.7% corn, +0.7% soybeans, +1.2% wheat, +0.2% sorghum, +0.9% cotton, −1.2% rice; none reaches the 5% that would replace it, so the plain line serves."
+]
 
 
 def main():
@@ -84,7 +88,7 @@ def main():
         baseline="County expanding mean (what the app showed); also the plain OLS trailing trend (the hackathon's county_trend), reported as skill_vs_ols.",
         test='MAE in crop units, rolling origin 2016–2025, pooled; separately for counties with fewer than 10 seasons (mae_model_thin vs mae_ols_thin).',
         scores=scores, by_region=by_region, outputs=[str(OUT / 'forecast.parquet'), str(OUT / 'backtest.parquet')],
-        notes=[f'{len(fc):,} forecasts for 2026–2028 across {fc.fips.nunique():,} counties.'] + [f'{c}: horizon-1 MAE by candidate {v["mae_h1"]}' for c, v in chosen.items()], seconds=time.time() - t0)
+        notes=[f'{len(fc):,} forecasts for 2026–2028 across {fc.fips.nunique():,} counties.'] + [f'{c}: horizon-1 MAE by candidate {v["mae_h1"]}' for c, v in chosen.items()], deviations=DEVIATIONS, seconds=time.time() - t0)
     R.save(card)
     print(f'card → {OUT / "card.json"}; {len(fc):,} forecasts; {time.time() - t0:.0f} s')
 

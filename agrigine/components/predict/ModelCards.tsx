@@ -42,6 +42,7 @@ export default function ModelCards() {
               <div><dt>How</dt><dd>{m.algorithm}</dd></div>
               <div><dt>Against</dt><dd>{m.baseline}</dd></div>
               <Targets targets={m.targets} />
+              {m.deviations?.length ? <div><dt>Departs from the plan</dt><dd><ul className="predict-targets">{m.deviations.map(d => <li key={d}>{d}</li>)}</ul></dd></div> : null}
               <div><dt>Card</dt><dd>{m.code} · {m.id}</dd></div>
             </dl>
           </article>

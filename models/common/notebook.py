@@ -27,6 +27,8 @@ MODELS = {
     'gamma_beta': ('gamma_climate/gamma_beta_season_temperature', 'models.gamma_climate.gamma_beta_season_temperature.run', [], 'none'),
     'gamma_gamma': ('gamma_climate/gamma_gamma_rain_distribution', 'models.gamma_climate.gamma_gamma_rain_distribution.run', [f'backtest_{c}.parquet' for c in D.CROPS], 'rain'),
     'epsilon_alpha': ('epsilon_frost/epsilon_alpha_freeze_dates', 'models.epsilon_frost.epsilon_alpha_freeze_dates.run', ['backtest.parquet'], 'freeze'),
+    'alpha_delta': ('alpha_yield/alpha_delta_yield_nowcast', 'models.alpha_yield.alpha_delta_yield_nowcast.run', [f'backtest_{c}.parquet' for c in D.CROPS], 'nowcast'),
+    'alpha_epsilon': ('alpha_yield/alpha_epsilon_loss_warning', 'models.alpha_yield.alpha_epsilon_loss_warning.run', [f'backtest_{c}.parquet' for c in D.CROPS], 'warning'),
     'delta_beta': ('delta_drought/delta_beta_drought_chance', 'models.delta_drought.delta_beta_drought_chance.run', ['backtest_4w.parquet', 'backtest_8w.parquet'], 'chance'),
 }
 
@@ -123,6 +125,25 @@ display((miss.unstack(0) * 100).round(1).rename(columns=lambda c: f'{c}: safe-da
     axes[0].set_xlabel('predicted chance'); axes[0].set_ylabel('observed share'); axes[0].set_title(f'reliability, {name} (every held-out day 2016–2025)')
     by_year = bt.groupby('year').apply(lambda g: pd.Series({'model': ((g.pred - g.y) ** 2).mean(), 'usual rate': ((g.usual - g.y) ** 2).mean(), 'same as now': ((g.same - g.y) ** 2).mean()}))
     by_year.plot(ax=axes[1], marker='o'); axes[1].set_title(f'Brier by test year, {name}'); axes[1].set_ylabel('Brier (lower is better)')
+    plt.tight_layout(); plt.show()''',
+    'nowcast': '''fig, ax = plt.subplots(figsize=(10, 4.5))
+for p in sorted(OUT.glob('backtest_*.parquet')):
+    bt = pd.read_parquet(p); crop = p.stem.split('_')[1]
+    q = bt.assign(b=(bt.frac * 20).astype(int) / 20).groupby('b').apply(lambda g: 1 - (g.pred - g.y).abs().mean() / g.y.abs().mean())
+    ax.plot(q.index * 100, q.values * 100, marker='.', label=crop)
+ax.axhline(0, color='k', lw=.8); ax.axhline(5, color='#c0392b', ls='--', lw=1); ax.set_xlabel('% of the season elapsed'); ax.set_ylabel('skill vs the trend, %')
+ax.set_title('the skill curve: how much the nowcast beats the trend as the season unfolds (held-out 2016–2025)'); ax.legend(ncol=3)
+plt.tight_layout(); plt.show()''',
+    'warning': '''for p in sorted(OUT.glob('backtest_*.parquet')):
+    bt = pd.read_parquet(p); crop = p.stem.split('_')[1]
+    end = bt[bt.dos.eq(bt.groupby('year').dos.transform('max'))]
+    bins = np.clip((end.pred * 10).astype(int), 0, 9)
+    rel = end.groupby(bins).apply(lambda g: pd.Series({'mean_pred': g.pred.mean(), 'observed': g.loss.mean(), 'n': len(g)}))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    axes[0].plot([0, 1], [0, 1], color='#888', ls='--'); axes[0].plot(rel.mean_pred, rel.observed, marker='o', color='#2a7f3f')
+    axes[0].set_title(f'{crop}: reliability at season end'); axes[0].set_xlabel('predicted chance of a loss'); axes[0].set_ylabel('observed share')
+    q = bt.assign(b=(bt.frac * 10).astype(int) / 10).groupby('b').apply(lambda g: pd.Series({'model': ((g.pred - g.loss) ** 2).mean(), 'D2+ list': ((g.d2_now.fillna(0) - g.loss) ** 2).mean(), 'loss rate': ((g.rate - g.loss) ** 2).mean()}))
+    q.plot(ax=axes[1], marker='.'); axes[1].set_title(f'{crop}: Brier through the season'); axes[1].set_xlabel('share of the season elapsed')
     plt.tight_layout(); plt.show()''',
     'none': "print('This model keeps no row-level backtest file; its scores are the tables above.')",
 }

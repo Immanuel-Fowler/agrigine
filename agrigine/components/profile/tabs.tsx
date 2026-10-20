@@ -12,7 +12,7 @@ import { METRICS } from '@/lib/metrics';
 import { STORM_TYPES, eventDate, magnitude, money, seasonDays, seasonEvents, stormSeason } from '@/lib/storms';
 import { LAST_OBSERVED_YEAR, dayValue, droughtOn, formatDay, isPredictedDay, isPredictedYear, normalValue, seasonProgress, seasonToDate, seasonYearOf } from '@/lib/daily';
 import { savedModelValue } from '@/lib/farmmodel';
-import { TARGET_CROP, expectedYield, planting, predicted, scoreOf } from '@/lib/predict';
+import { TARGET_CROP, expectedYield, lossChance, planting, predicted, scoreOf } from '@/lib/predict';
 import { LOSS_COLOR, LOSS_LABEL, insuranceSeason, mainCause } from '@/lib/insurance';
 import type { County, CropKey, CropSeries } from '@/lib/types';
 import { CropSpark, DailyYear, DroughtSeasonKey, MonthlyHigh, MonthlyRain, PeerStrip, WeeklyDrought, YearBars, severeColor } from '../charts';
@@ -79,6 +79,7 @@ function ThisDay({ c, k }: { c: County; k: CropKey }) {
   const future = isPredictedDay(s.day);
   const ey = expectedYield(t, k, c, seasonDays), season = seasonYearOf(s.day, k), plant = planting(c, season);
   const p4 = predicted(t, 'drought_4w', c), p8 = predicted(t, 'drought_8w', c), drought4 = scoreOf(t.p?.index, 'Delta Beta', 'all days', '4w');
+  const loss = lossChance(t, k, c), nowcastScore = scoreOf(t.p?.index, 'Alpha Delta', TARGET_CROP[k], 'end of season'), lossScore = scoreOf(t.p?.index, 'Alpha Epsilon', TARGET_CROP[k], 'end of season');
   // How the yield trend tested for this crop at this horizon (Alpha Beta), from the model cards.
   const trendScore = ey ? scoreOf(t.p?.index, 'Alpha Beta', TARGET_CROP[k], ey.season - LAST_OBSERVED_YEAR) : null;
   // The farmer's saved models switched on in My farms, for farms in this county
@@ -89,10 +90,14 @@ function ThisDay({ c, k }: { c: County; k: CropKey }) {
         value: `${num(v.value, 1)} bu/ac${v.low != null ? ` (${num(Math.max(0, v.low))}–${num(v.high!)})` : ''}`,
         sub: `${season} season, ${v.predicted ? 'predicted' : 'estimated'} by your ${modelName(m.kind).toLowerCase()} model` }] : [];
     }));
+  const reported = ey && !ey.predicted && c.d[k]?.st[ey.season - 2000] === 'r' ? c.d[k]!.y[ey.season - 2000] : null;
   const yieldNote = !ey
-    ? (season > LAST_OBSERVED_YEAR ? `No ${CROP_NAME[k]} forecast for ${c.n} County: it needs six reported seasons for a trend.` : `The in-season nowcast for recorded seasons is a later step of the model plan; the ${season} record is in the Crops tab.`)
-    : `The ${ey.season} season on the county's yield trend from the records through 2025, with its 8-in-10 range.`
-      + (!trendScore ? '' : trendScore.serves === 'model' ? ` In testing, the trend came ${Math.round((trendScore.skill ?? 0) * 100)}% closer than the county's average ${ey.season - LAST_OBSERVED_YEAR} season${ey.season - LAST_OBSERVED_YEAR > 1 ? 's' : ''} out.` : ` For ${CROP_NAME[k]} the trend did not beat the county's average in testing, so this is the average.`);
+    ? (season > LAST_OBSERVED_YEAR ? `No ${CROP_NAME[k]} forecast for ${c.n} County: it needs six reported seasons for a trend.` : `No ${CROP_NAME[k]} nowcast for ${c.n} County in ${season}: it needs a reported yield and a trend.`)
+    : ey.predicted ? `The ${ey.season} season on the county's yield trend from the records through 2025, with its 8-in-10 range.`
+      + (!trendScore ? '' : trendScore.serves === 'model' ? ` In testing, the trend came ${Math.round((trendScore.skill ?? 0) * 100)}% closer than the county's average ${ey.season - LAST_OBSERVED_YEAR} season${ey.season - LAST_OBSERVED_YEAR > 1 ? 's' : ''} out.` : ` For ${CROP_NAME[k]} the trend did not beat the county's average in testing, so this is the average.`)
+    : ey.phase === 'before' ? `The ${ey.season} season hasn't started, so the expectation is the county's trend.`
+    : `The ${ey.season} season as predicted ${ey.phase === 'after' ? 'at harvest' : 'on this date'} from the weather, water and drought so far, by a model that never saw ${ey.season}${reported != null ? `; NASS later reported ${num(reported, 1)} ${YIELD_UNIT[k]}` : ''}.`
+      + (!nowcastScore?.skill ? '' : nowcastScore.serves === 'model' ? ` In testing it beat the trend alone by ${Math.round(nowcastScore.skill * 100)}% at harvest.` : ` In testing it did not beat the trend alone by 5% at harvest for ${CROP_NAME[k]}; treat it as experimental.`);
   return (
     <div className="blk">
       <h4>{formatDay(s.day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{future && <span className="pred-chip">Predicted</span>}</h4>
@@ -131,6 +136,7 @@ function ThisDay({ c, k }: { c: County; k: CropKey }) {
         <dl className="facts">
           <Fact term={`${season} expected ${CROP_NAME[k]} yield`}
             value={!ey ? '—' : `${num(ey.bu!, 1)} ${YIELD_UNIT[k]}${ey.lo != null && ey.hi != null ? ` (${num(ey.lo)}–${num(ey.hi)})` : ''}`} sub={yieldNote} />
+          {loss != null && <Fact term="Chance of a crop loss this season" value={`${num(loss)}%`} sub={`Final yield at least 10% under the trend, as predicted on this date.${lossScore?.auc != null ? ` Tested 2016–2025: it ranks the seasons that lost at ${lossScore.auc.toFixed(2)} AUC (the drought list: ${lossScore.auc_drought != null ? Number(lossScore.auc_drought).toFixed(2) : '—'}).` : ''}`} />}
           <Fact term="Safe planting date" value={!plant ? '—' : dayOfYear(plant.safe)}
             sub={plant ? `After the county's 9-in-10 last spring freeze${plant.frostFree != null ? `; ${num(plant.frostFree)} frost-free days to the 1-in-10 first fall freeze` : ''}` : season > LAST_OBSERVED_YEAR ? 'No freeze record for this county' : 'Shown for predicted seasons; the freeze dates of recorded years are in the Weather tab'} />
           <Fact term="Chance of severe drought" value={p4 == null ? '—' : `${num(p4)}% within 4 weeks · ${p8 == null ? '—' : num(p8)}% within 8`}

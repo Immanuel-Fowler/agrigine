@@ -167,6 +167,8 @@ def season_cube(crop: str) -> tuple[np.ndarray, np.ndarray]:
     F = {f: j for j, f in enumerate(CUBE_FEATURES)}
     for si, y in enumerate(D.YEARS):
         a, b = D.season_days(crop, y); m = b - a + 1; s = slice(a, b + 1)
+        if a < 0:
+            continue        # winter wheat 2000 starts in fall 1999, before the record: no cube for that season
         dd = np.arange(1, m + 1, dtype=np.float32)[:, None]
         tx, tn, pr = np.asarray(tmax[s]), np.asarray(tmin[s]), np.asarray(rain[s])
         gdd = np.clip((np.minimum(tx, cap) + np.maximum(tn, base)) / 2 - base, 0, None)

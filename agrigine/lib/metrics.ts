@@ -5,7 +5,7 @@ import { CROP_NAME } from './constants';
 import { dayOfYear, num, pct, plural, signed, thousands } from './format';
 import { money, recentStorms, seasonDays, stormSeason, typicalWeek } from './storms';
 import { dateOf, dayValue, droughtOn, isPredictedDay, normalValue, seasonToDate, type Channel, type DayContext } from './daily';
-import { expectedYield, frostRisk, predicted } from './predict';
+import { expectedYield, frostRisk, lossChance, predicted } from './predict';
 import { LOSS_COLOR, LOSS_LABEL, insuranceMonth, insuranceSeason, mainCause } from './insurance';
 import type { County, CropKey, SeriesField } from './types';
 
@@ -221,10 +221,16 @@ export const METRICS = {
     format: v => `${signed(v)} points vs normal`, short: v => signed(v),
   },
   pYield: {
-    cat: 'crops', name: 'Expected yield this season', unit: '% above or below the county trend for the predicted season this date belongs to (2026–2028); the in-season nowcast for recorded seasons is a later step', kind: 'daily', worse: 'low', predicted: true,
+    cat: 'crops', name: 'Expected yield this season', unit: '% above or below the county trend for the season this date belongs to, as predicted on this date from the weather so far (the trend before planting; 2026–2028: the trend forecast)', kind: 'daily', worse: 'low', predicted: true,
     get: (c, k, _i, t) => expectedYield(t, k, c, seasonDays)?.pct ?? null,
     bins: () => divBins([3, 8, 15], RAMP.divRed, RAMP.divBlue, v => pct(v)),
     format: v => `${pct(v, 1)} vs trend, expected for the season`, short: v => pct(v),
+  },
+  pLoss: {
+    cat: 'crops', name: 'Chance of a crop loss this season', unit: '% chance the season this date belongs to ends at least 10% under the county trend, as predicted on this date (2000–2025)', kind: 'daily', worse: 'high', predicted: true,
+    get: (c, k, _i, t) => lossChance(t, k, c),
+    bins: () => chanceBins(RAMP.red),
+    format: v => `${num(v)}% chance of a loss this season`, short: v => `${num(v)}%`,
   },
   insMonth: {
     cat: 'crops', name: 'Insurance payouts this month', unit: 'USD paid for crop losses that happened in this calendar month', kind: 'daily', worse: 'high',

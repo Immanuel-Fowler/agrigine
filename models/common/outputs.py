@@ -1,3 +1,32 @@
+def daily_predictions() -> dict | None:
+    """The day-by-day prediction channels as {year: int16 [channel][county][day of year]} for 2000–2028, plus the layout
+    for predict/index.json, or None when no daily model has run. 2000–2025 are each year's leave-one-year-out prediction;
+    2026–2028 the fade where a model has one (drought chance), missing otherwise (the in-season channels need the season's
+    weather). Probabilities and anomalies are both stored as percent × 10."""
+    import numpy as np
+    chans = [c for c, (slug, suffix, kind) in DAILY_CHANNELS.items() if (D.OUT / slug / f'daily_{suffix}.npy').exists()]
+    if not chans:
+        return None
+    MISSING = -32768
+    years = {}
+    rec = {c: np.load(D.OUT / DAILY_CHANNELS[c][0] / f'daily_{DAILY_CHANNELS[c][1]}.npy', mmap_mode='r') for c in chans}
+    fut = {c: (np.load(p, mmap_mode='r') if (p := D.OUT / DAILY_CHANNELS[c][0] / f'future_{DAILY_CHANNELS[c][1]}.npy').exists() else None) for c in chans}
+    rec_years = D.DATES.year.to_numpy()
+    fut_dates = pd.date_range(f'{D.LAST_YEAR + 1}-01-01', f'{D.LAST_YEAR + 3}-12-31'); fut_years = fut_dates.year.to_numpy()
+    n_c = next(iter(rec.values())).shape[1]
+    def pack(a, kind):
+        v = np.asarray(a, np.float32) * (100 if kind == 'prob' else 1) * DAILY_SCALE
+        return np.where(np.isfinite(v), np.clip(np.round(v), -32767, 32767), MISSING).astype('<i2')
+    for y in D.YEARS + FUTURE_YEARS:
+        if y <= D.LAST_YEAR:
+            mask = rec_years == y
+            years[y] = np.stack([pack(rec[c][mask].T, DAILY_CHANNELS[c][2]) for c in chans])     # [channel][county][day]
+        else:
+            mask = fut_years == y
+            years[y] = np.stack([pack(fut[c][mask].T, DAILY_CHANNELS[c][2]) if fut[c] is not None else np.full((n_c, int(mask.sum())), MISSING, '<i2') for c in chans])
+    return {'years': years, 'layout': {'channels': chans, 'scale': DAILY_SCALE, 'missing': MISSING, 'unit': '%'}}
+
+
 """The step-1 forecasts in the shapes `pipeline/build_app.py` writes for the app: season rows for 2026–2028 per crop,
 county-wide rows (freeze dates, planting, typical monthly weather), and `predict/index.json` (the model cards and the
 serving table for the Predict page). Models never write app files themselves; this module reads their `forecast.parquet`
@@ -19,7 +48,9 @@ from . import data as D
 FUTURE_YEARS = [D.LAST_YEAR + 1, D.LAST_YEAR + 2, D.LAST_YEAR + 3]
 # NASS production units per yield unit: corn, soybeans, wheat, sorghum in bushels; cotton 480-lb bales; rice cwt (100 lb).
 PRODUCTION_PER_YIELD = {'corn': 1, 'soybeans': 1, 'wheat': 1, 'sorghum': 1, 'cotton': 1 / 480, 'rice': 1 / 100}
-DAILY_CHANNELS = {'drought_4w': ('delta_beta', '4w'), 'drought_8w': ('delta_beta', '8w')}   # channel → (model folder, horizon)
+DAILY_CHANNELS = {'drought_4w': ('delta_beta', '4w', 'prob'), 'drought_8w': ('delta_beta', '8w', 'prob'),   # channel → (model folder, file suffix, kind)
+                  **{f'yield_{k}': ('alpha_delta', f'yield_{c}', 'pct') for c, k in D.CROP_KEY.items()},
+                  **{f'loss_{k}': ('alpha_epsilon', f'loss_{c}', 'prob') for c, k in D.CROP_KEY.items()}}
 DAILY_SCALE = 10   # a probability p is stored as round(p × 100 × 10): percent with one decimal
 TYPICAL_CROP = ['max_drought_severity', 'weeks_in_d2_plus', 'mean_dsci', 'flowering_heat_days', 'longest_dry_spell_days', 'heavy_rain_days']
 
@@ -107,7 +138,8 @@ def predict_index() -> dict:
                 err = s.get('mae_model', s.get('pinball_model', s.get('brier_model')))
                 base = s.get('mae_baseline', s.get('pinball_baseline', s.get('brier_baseline')))
                 targets.append({'t': tgt, 'h': h, 'n': s.get('n'), 'skill': None if s.get('skill') is None else round(s['skill'], 3), 'serves': s.get('decision'),
-                                'err': None if err is None else round(err, 3), 'base': None if base is None else round(base, 3), 'unit': s.get('unit'), 'coverage': s.get('coverage')})
+                                'err': None if err is None else round(err, 3), 'base': None if base is None else round(base, 3), 'unit': s.get('unit'), 'coverage': s.get('coverage'),
+                                'auc': s.get('auc'), 'auc_drought': s.get('auc_drought'), 'catch_model': s.get('catch_model'), 'catch_drought': s.get('catch_drought')})
         models.append({'code': c['code'], 'id': c['working_id'], 'name': c['name'], 'family': c['family'], 'kind': c['kind'], 'algorithm': c['algorithm'],
                        'target': c['target'], 'horizon': c['horizon'], 'baseline': c['baseline'], 'test': c['test'], 'run': c.get('run_at'), 'targets': targets})
     return {'years': FUTURE_YEARS, 'observedThrough': D.LAST_YEAR, 'builtAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'models': models}

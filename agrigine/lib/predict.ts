@@ -12,6 +12,8 @@ export interface ModelTarget {
   t: string; h: string; n: number | null;
   skill: number | null; serves: 'model' | 'baseline' | null;
   err: number | null; base: number | null; unit: string | null; coverage: number | null;
+  /** Probability models: ranking quality, and the drought list's for comparison. */
+  auc?: number | null; auc_drought?: number | null; catch_model?: number | null; catch_drought?: number | null;
 }
 export interface ModelCard {
   code: string; id: string; name: string; family: string; kind: string; algorithm: string;
@@ -91,15 +93,31 @@ export interface ExpectedYield {
   predicted: boolean;
 }
 
-/** The expected yield of the predicted season this day belongs to (2026–2028): Alpha Beta's trend with Alpha Gamma's range. */
+/** The expected yield of the season this day belongs to, as known on this day. Recorded seasons (through 2025): Alpha
+ * Delta's nowcast for the day (the trend before planting, the final nowcast after harvest), each year from a model that
+ * never saw it. Predicted seasons (2026–2028): Alpha Beta's trend with Alpha Gamma's range. */
 export function expectedYield(t: DayContext | undefined, k: CropKey, c: County, seasonDays: (k: CropKey, y: number) => [number, number]): ExpectedYield | null {
   if (!t) return null;
   const season = seasonYearOf(t.day, k), i = season - FIRST_YEAR, d = c.d[k];
-  if (season <= LAST_OBSERVED_YEAR || !d || d.st[i] !== 'p' || d.y[i] == null) return null;
-  const y = d.y[i]!, rg = c.rg?.[k], lo = rg?.yl[i], hi = rg?.yh[i];
+  if (!d) return null;
   const [from, to] = seasonDays(k, season);
-  return { pct: d.a[i] ?? 0, bu: y, lo: lo == null ? null : y * (1 + lo / 100), hi: hi == null ? null : y * (1 + hi / 100),
-    season, phase: t.day < from ? 'before' : t.day > to ? 'after' : 'during', predicted: true };
+  const phase = t.day < from ? 'before' : t.day > to ? 'after' : 'during';
+  if (season > LAST_OBSERVED_YEAR) {
+    if (d.st[i] !== 'p' || d.y[i] == null) return null;
+    const y = d.y[i]!, rg = c.rg?.[k], lo = rg?.yl[i], hi = rg?.yh[i];
+    return { pct: d.a[i] ?? 0, bu: y, lo: lo == null ? null : y * (1 + lo / 100), hi: hi == null ? null : y * (1 + hi / 100), season, phase, predicted: true };
+  }
+  const pct = predicted(t, `yield_${k}`, c);
+  if (pct == null) return null;
+  // The trend the nowcast is measured against: the reported yield divided by its anomaly, when the season was reported.
+  const trend = d.st[i] === 'r' && d.y[i] != null && d.a[i] != null && d.a[i]! > -100 ? d.y[i]! / (1 + d.a[i]! / 100) : null;
+  return { pct, bu: trend == null ? null : trend * (1 + pct / 100), lo: null, hi: null, season, phase, predicted: false };
+}
+
+/** The chance (%) that the season this day belongs to ends at least 10% under the county trend, as known on this day (Alpha Epsilon). */
+export function lossChance(t: DayContext | undefined, k: CropKey, c: County): number | null {
+  if (!t || seasonYearOf(t.day, k) > LAST_OBSERVED_YEAR) return null;
+  return predicted(t, `loss_${k}`, c);
 }
 
 /** Frost risk by date: the static channel is not published yet, so null. */

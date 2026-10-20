@@ -159,11 +159,72 @@ def benchmarks_markdown() -> str:
             if c.notes:
                 out += ['', *[f'- {n}' for n in c.notes]]
             out.append('')
+    out += summary_markdown(cards)
     out += ['## The hackathon run (four states, October 2026)', '',
             'The first models were built on the hackathon\'s four-state data (253 counties, ACIS weather). Every score from that run is kept verbatim in '
             '[notebooks/BENCHMARKS_hackathon.md](notebooks/BENCHMARKS_hackathon.md); each national model card above says how it compares. '
             'Older national runs are in `models/outputs/history/<model>/` and show up in the *vs previous* and *vs first* columns.', '']
     return '\n'.join(out)
+
+
+PLANNED = [
+    ('Alpha Delta · in-season yield nowcast', 'step 3'), ('Alpha Epsilon · crop-loss warning', 'step 3'),
+    ('Delta Gamma · drought intensity path', 'step 4'), ('Delta Delta · soil moisture and water balance', 'step 4'),
+    ('Zeta Beta · insurance loss risk', 'step 4'), ('Theta Alpha · farm yield (rewired to the county forecasts)', 'step 4'),
+    ('Beta Delta · irrigated share', 'step 5'), ('Delta Epsilon · season drought summary', 'step 5'), ('Zeta Gamma · storm frequency', 'step 5'),
+    ('Eta Alpha · greenness', 'step 6, waits for the MODIS pull'), ('the Alpha models and the Epsilon survival challenger', 'step 7'), ('Pantheon, the agent', 'step 8'),
+]
+FAMILY_ORDER = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta']
+
+
+def _headline(c: Card) -> str:
+    """The nearest-horizon skills in one line: 'corn +35%, soybeans +34%, …'."""
+    parts = []
+    for tgt, byh in c.scores.items():
+        h = '1' if '1' in byh else next(iter(byh))
+        s = byh[h]
+        if s.get('skill') is not None:
+            parts.append(f"{tgt} {_pct(s['skill'])}")
+    return ', '.join(parts[:8]) + (' …' if len(parts) > 8 else '')
+
+
+def summary_markdown(cards: list[Card]) -> list[str]:
+    """The closing section: where every built model stands, what is still to come, and how to read the numbers above."""
+    cards = sorted(cards, key=lambda c: (FAMILY_ORDER.index(c.family.split(' ')[0]) if c.family.split(' ')[0] in FAMILY_ORDER else 99, c.code))
+    out = ['## Where the models stand', '',
+           f'{len(cards)} models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead '
+           '(the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore '
+           'replaces it; everywhere else the baseline is shown and labeled.', '',
+           '| Model | Predicts | Serves | Skill, nearest horizon | Run |', '|---|---|---|---|---|']
+    for c in cards:
+        total = sum(len(byh) for byh in c.scores.values()); served = sum(1 for byh in c.scores.values() for s in byh.values() if s.get('decision') == 'model')
+        state = 'the model everywhere' if served == total else 'the baseline everywhere' if served == 0 else f'the model for {served} of {total} targets'
+        out.append(f"| **{c.code}** ({c.working_id}) · {c.name} | {c.target} | {state} | {_headline(c)} | {c.run_at[:10]} |")
+    out += ['', 'Still to build, in the order of `models/PLAN.md` § 5: ' + '; '.join(f'{n} ({s})' for n, s in PLANNED) + '.', '',
+            'What that means for the app today: 2026–2028 yields are on each county\'s trend with an 8-in-10 range (the county mean for sorghum), planted acres and production follow '
+            'their models where those won, season temperature and GDD sit on the warming trend, rain and freeze dates are the county\'s own distributions, and the chance of severe '
+            'drought in the next 4 and 8 weeks is modeled for every day 2000–2025 and faded for 2026–2028. The in-season yield nowcast, the weekly drought map and soil '
+            'moisture past 2025, insurance risk and the farm model rewiring are the next steps; greenness waits for the satellite pull.', '',
+            '## How to read these benchmarks', '',
+            '- **Every number is out of sample.** A model for test year Y and horizon h was fitted only on rows whose answer year is ≤ Y − h (the seasons it could have known at the time), '
+            'then scored on Y; the ten test years 2016–2025 are pooled. The daily model (Delta Beta) is scored on every day of each test year, and its 2000–2015 layers come from '
+            'leave-one-year-out fits so the past shows what the model would have said then.',
+            '- **Skill = 1 − error(model) ÷ error(baseline).** +35% means the model\'s error is 35% smaller than the baseline\'s on those years; 0 means it adds nothing; negative means '
+            'it is worse. The baseline is always what a user would otherwise rely on: the county\'s own average, last year\'s value, the flat 26-year mean, the county\'s own quantiles, '
+            'the usual rate for the month.',
+            '- **The error depends on the kind of prediction.** MAE in the target\'s unit for a point forecast (bu/ac, acres, °C, days); mean pinball loss for a range (q10/q90, or '
+            'q10/q50/q90), where lower is better and the matching *coverage* column says how often the truth fell inside an 80% band (0.80 is the target; under it the band is too '
+            'narrow); Brier score for a probability (the mean squared gap between the predicted chance and what happened; 0 is perfect), with AUC in the card for ranking.',
+            '- **Serves means the 5% rule passed.** A model replaces its baseline in the app only where skill ≥ 5% (`MIN_GAIN` in `models/common/metrics.py`); a challenger replaces '
+            'a simpler candidate by the same rule. An honest negative (the baseline serves) is a result, not a failure: it is recorded, and the app says "typical" where it applies.',
+            '- **vs previous / vs first** are the change in skill, in percentage points, against the model\'s previous run and its first run ever (`models/outputs/history/`), so a '
+            'retrain after new data, or a change to the method, shows what it gained or lost. A first run shows — in both columns.',
+            '- **n** is the number of held-out predictions the score is pooled over. Thin crops (rice: a few hundred county-seasons) have noisier skills than corn (14,000); the cards '
+            'break the same scores out by climate region, where a pooled gain can hide a region that loses.',
+            '- **Horizons** are seasons ahead of the records\' end (2025) for the annual models: h = 1 is 2026. The drought model\'s horizons are 4 and 8 weeks ahead of any day.',
+            '- **The weather years ahead are unknowable.** Rain and freeze dates are served as the county\'s distribution because no tested model beat it; that is the honest '
+            'forecast, and the app labels it typical.', '']
+    return out
 
 
 def build() -> dict:

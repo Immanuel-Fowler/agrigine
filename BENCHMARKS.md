@@ -141,6 +141,30 @@ Working id L2 · Machine learning: Gradient-boosted trees (LightGBM) on the logi
 
 - 10,008 production forecasts derived from Alpha Beta × Beta Beta × the served ratio.
 
+## Delta · Drought and water
+
+### Delta Beta · Severe drought in 4 and 8 weeks
+
+Working id D1 · Machine learning: Gradient-boosted tree classifier (LightGBM binary) with isotonic calibration on the year before the test year
+
+- **Target:** 1 if any Drought Monitor map in the next 28 (56) days shows D2+ on > 1% of the county
+- **Grain / horizon:** County × day; 4 and 8 weeks, every day
+- **Features:** dsci_now, d2_now, dsci_chg28, rain30_anom, wb30, wb30_anom, soil_now, soil_anom, tmax30_anom, vpd30, doy_sin, doy_cos, aws_100cm_mm, droughty_pct, region_code, lat
+- **Method:** LightGBM {'num_leaves': 31, 'min_data_in_leaf': 200, 'learning_rate': 0.08, 'n_estimators': 250, 'reg_lambda': 1.0, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.9, 'random_state': 0}; training rows every 7th day from 2000-01-18 whose label window closes before the calibration year; calibration: isotonic regression on every 3rd day of the year before the test year; 2000–2015 by leave-one-year-out (the year and its calibration year held out).
+- **Baseline:** The county's usual rate for the calendar month over the training years; also 'same as now' (1 if in D2+ today).
+- **Test:** Brier score pooled over 2016–2025 (skill vs the usual rate), AUC, a 10-bin reliability table; on all days and on onsets (days not in D2+).
+- **Run:** 2026-10-20T12:08:09+00:00 · 53417 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| all days | 4w | 11,270,125 | 0.027 | 0.133 | +79% | — |  (+0.0 pts) | — | model |
+| all days | 8w | 11,183,073 | 0.052 | 0.152 | +66% | — |  (+0.0 pts) | — | model |
+| onsets | 4w | 9,768,608 | 0.030 | 0.069 | +56% | — |  (+0.0 pts) | — | model |
+| onsets | 8w | 9,701,455 | 0.058 | 0.097 | +40% | — |  (+0.0 pts) | — | model |
+
+- 4w: fade half-life 94 days, zero after 401 days; daily_4w.npy (2000–2025, each year by a model that never saw it) and future_4w.npy (2026–2028).
+- 8w: fade half-life 96 days, zero after 401 days; daily_8w.npy (2000–2025, each year by a model that never saw it) and future_8w.npy (2026–2028).
+
 ## Epsilon · Frost and planting
 
 ### Epsilon Alpha · Freeze dates and safe planting
@@ -291,6 +315,36 @@ Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own se
 | rice | 3 | 1,120 | 48.470 | 48.938 | +1% |  (+0.0 pts) |  (+0.0 pts) | 0.74 | baseline |
 
 - 23,526 distributions for 2026–2028. Rain has no year-to-year memory at the county scale: the challenger's skill is the evidence, see skill_challenger in scores.json.
+
+## Where the models stand
+
+8 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
+
+| Model | Predicts | Serves | Skill, nearest horizon | Run |
+|---|---|---|---|---|
+| **Alpha Beta** (Y1) · Yield trend, 1–3 seasons ahead | yield_per_acre[county, crop, T+h], h = 1, 2, 3, all six crops | the model for 14 of 18 targets | corn +35%, soybeans +34%, wheat +13%, sorghum -4%, cotton +11%, rice +33% | 2026-10-19 |
+| **Alpha Gamma** (Y2) · Yield range | q10 and q90 of the yield anomaly (% of the served trailing trend) at T+h, h = 1, 2, 3 | the model for 2 of 18 targets | corn +5%, soybeans +4%, wheat +0%, sorghum -3%, cotton +5%, rice +3% | 2026-10-19 |
+| **Beta Beta** (L1) · Planted acres | log(acres_planted[T+h] / acres_planted[T]), h = 1, 2, 3 | the model for 5 of 18 targets | corn +8%, soybeans +7%, wheat +0%, sorghum +6%, cotton +0%, rice +3% | 2026-10-19 |
+| **Beta Gamma** (L2) · Harvest ratio and production | logit(acres_harvested / acres_planted) at season end; production = yield × harvested acres | the model everywhere | corn +33%, soybeans +47%, wheat +9%, sorghum +32%, cotton +33%, rice +50% | 2026-10-19 |
+| **Gamma Beta** (C1) · Season temperature | Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window at T+h, h = 1, 2, 3 | the model for 42 of 72 targets | corn:tavg_c +6%, corn:gdd +8%, corn:extreme_heat_days -6%, corn:hot_nights +9%, soybeans:tavg_c +6%, soybeans:gdd +11%, soybeans:extreme_heat_days -7%, soybeans:hot_nights +7% … | 2026-10-19 |
+| **Gamma Gamma** (C2) · Season rainfall distribution | p10, p50, p90 of season precip_mm for each crop window at T+h, h = 1, 2, 3 | the baseline everywhere | corn +0%, soybeans +0%, wheat -0%, sorghum +0%, cotton +0%, rice +1% | 2026-10-19 |
+| **Delta Beta** (D1) · Severe drought in 4 and 8 weeks | 1 if any Drought Monitor map in the next 28 (56) days shows D2+ on > 1% of the county | the model everywhere | all days +79%, onsets +56% | 2026-10-20 |
+| **Epsilon Alpha** (F1) · Freeze dates and safe planting | q10/q50/q90 of last_spring_freeze_doy and first_fall_freeze_doy at T+h, h = 1, 2, 3; safe planting date = spring q90; frost-free days = fall q10 − spring q90 | the baseline everywhere | spring -6%, fall -3% | 2026-10-19 |
+
+Still to build, in the order of `models/PLAN.md` § 5: Alpha Delta · in-season yield nowcast (step 3); Alpha Epsilon · crop-loss warning (step 3); Delta Gamma · drought intensity path (step 4); Delta Delta · soil moisture and water balance (step 4); Zeta Beta · insurance loss risk (step 4); Theta Alpha · farm yield (rewired to the county forecasts) (step 4); Beta Delta · irrigated share (step 5); Delta Epsilon · season drought summary (step 5); Zeta Gamma · storm frequency (step 5); Eta Alpha · greenness (step 6, waits for the MODIS pull); the Alpha models and the Epsilon survival challenger (step 7); Pantheon, the agent (step 8).
+
+What that means for the app today: 2026–2028 yields are on each county's trend with an 8-in-10 range (the county mean for sorghum), planted acres and production follow their models where those won, season temperature and GDD sit on the warming trend, rain and freeze dates are the county's own distributions, and the chance of severe drought in the next 4 and 8 weeks is modeled for every day 2000–2025 and faded for 2026–2028. The in-season yield nowcast, the weekly drought map and soil moisture past 2025, insurance risk and the farm model rewiring are the next steps; greenness waits for the satellite pull.
+
+## How to read these benchmarks
+
+- **Every number is out of sample.** A model for test year Y and horizon h was fitted only on rows whose answer year is ≤ Y − h (the seasons it could have known at the time), then scored on Y; the ten test years 2016–2025 are pooled. The daily model (Delta Beta) is scored on every day of each test year, and its 2000–2015 layers come from leave-one-year-out fits so the past shows what the model would have said then.
+- **Skill = 1 − error(model) ÷ error(baseline).** +35% means the model's error is 35% smaller than the baseline's on those years; 0 means it adds nothing; negative means it is worse. The baseline is always what a user would otherwise rely on: the county's own average, last year's value, the flat 26-year mean, the county's own quantiles, the usual rate for the month.
+- **The error depends on the kind of prediction.** MAE in the target's unit for a point forecast (bu/ac, acres, °C, days); mean pinball loss for a range (q10/q90, or q10/q50/q90), where lower is better and the matching *coverage* column says how often the truth fell inside an 80% band (0.80 is the target; under it the band is too narrow); Brier score for a probability (the mean squared gap between the predicted chance and what happened; 0 is perfect), with AUC in the card for ranking.
+- **Serves means the 5% rule passed.** A model replaces its baseline in the app only where skill ≥ 5% (`MIN_GAIN` in `models/common/metrics.py`); a challenger replaces a simpler candidate by the same rule. An honest negative (the baseline serves) is a result, not a failure: it is recorded, and the app says "typical" where it applies.
+- **vs previous / vs first** are the change in skill, in percentage points, against the model's previous run and its first run ever (`models/outputs/history/`), so a retrain after new data, or a change to the method, shows what it gained or lost. A first run shows — in both columns.
+- **n** is the number of held-out predictions the score is pooled over. Thin crops (rice: a few hundred county-seasons) have noisier skills than corn (14,000); the cards break the same scores out by climate region, where a pooled gain can hide a region that loses.
+- **Horizons** are seasons ahead of the records' end (2025) for the annual models: h = 1 is 2026. The drought model's horizons are 4 and 8 weeks ahead of any day.
+- **The weather years ahead are unknowable.** Rain and freeze dates are served as the county's distribution because no tested model beat it; that is the honest forecast, and the app labels it typical.
 
 ## The hackathon run (four states, October 2026)
 

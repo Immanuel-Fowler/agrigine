@@ -5,7 +5,7 @@ Drought has real memory over weeks to months. This is where short-horizon models
 | Model | Working id | Name | Algorithm | Status |
 |---|---|---|---|---|
 | Delta Alpha | experimental | All of drought and water in one model | Temporal convolutional network over the last 180 days, with one output head per drought target | planned |
-| Delta Beta | D1 | Severe drought in 4 and 8 weeks | Gradient-boosted tree classifier with calibrated probabilities | planned |
+| Delta Beta | D1 | Severe drought in 4 and 8 weeks | Gradient-boosted tree classifier with calibrated probabilities | built; serves both horizons: +79% / +66% vs the usual rate, onset AUC 0.93 / 0.87 |
 | Delta Gamma | D2 | Drought intensity path | Gradient-boosted tree regressors, one per horizon bucket, fading to the normal beyond 26 weeks | planned |
 | Delta Delta | D3 | Soil moisture and water balance | AR(2) on departures from the calendar-day normal | planned |
 | Delta Epsilon | D4 | Season drought summary | Gradient-boosted trees: Poisson loss for weeks, an ordinal classifier for severity | planned |
@@ -14,4 +14,14 @@ The plan for each is in [`../PLAN.md`](../PLAN.md) § 4. Each model folder holds
 
 ## Re-measured statistics (national data)
 
-To be filled when the family is started: the numbers the spec cites for the four-state data, measured again on all 3,109 counties, and whether each design still holds.
+From the weekly Drought Monitor maps for all 3,109 counties, 2000–2025 (`models/common/blocks.py`: `drought_daily`, `drought_labels`).
+
+| Statistic | Value |
+|---|---|
+| Share of county-days in severe drought (D2+ on > 1% of the county) | 15.0% (2000: 21%, 2005: 10%, 2010: 5%, 2015: 10%, 2020: 10%, 2025: 15%) |
+| Chance a county not in D2+ today is in D2+ within 4 weeks (an onset) | 3.9% |
+| Chance a county is in D2+ at any point in the next 4 / 8 weeks (all days) | 16.7% / 20.0% |
+| DSCI weekly autocorrelation at 1 / 4 / 8 / 13 / 26 / 52 weeks | 0.97 / 0.87 / 0.74 / 0.62 / 0.43 / 0.26 |
+| Fade of the drought-chance departure from the usual rate (half-life) | 94–96 days; still 0.05 at 400 days |
+
+What changed against the plan. Nothing in the design: drought's memory is as long nationally as it was in the four states (lag-4 autocorrelation 0.87), which is why persistence is a strong baseline and why a classifier that sees the current map plus the 30-day water state beats it by a quarter rather than by a lot. The family thesis holds: this is where short-horizon models earn the most (Delta Beta: +79% vs the usual rate at four weeks, 0.93 AUC on onsets), and Delta Gamma (the DSCI path) and Delta Delta (soil moisture) have the same memory to work with.

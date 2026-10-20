@@ -97,12 +97,14 @@ class SeasonRows:
 
 
 class YieldNowcast:
-    def __init__(self):
-        self.m = None; self.center = 0.0
+    def __init__(self, centering: bool = True):
+        self.m = None; self.center = 0.0; self.centering = centering
 
     def fit(self, train: pd.DataFrame):
         import lightgbm as lgb
-        self.center = float(train.y.mean())
+        # Centering: fit on y − mean(y_train) and do not add it back, so an ordinary season predicts the trend (0%). It also
+        # shifts every prediction by −mean, which is a bias when the training seasons ran above their trailing trends.
+        self.center = float(train.y.mean()) if self.centering else 0.0
         mono = [MONOTONE.get(f, 0) for f in FEATURES]
         self.m = lgb.LGBMRegressor(monotone_constraints=mono, **PARAMS).fit(train[FEATURES], train.y - self.center)
         return self

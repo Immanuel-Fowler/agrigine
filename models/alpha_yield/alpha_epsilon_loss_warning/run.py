@@ -12,7 +12,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from models.alpha_yield.alpha_delta_yield_nowcast.model import INSPECTION, SeasonRows
+from models.alpha_yield.alpha_delta_yield_nowcast.model import FEATURES, INSPECTION, SeasonRows
 from models.alpha_yield.alpha_delta_yield_nowcast.run import BANDS
 from models.common import data as D, metrics as M, registry as R
 from .model import LossWarning
@@ -24,7 +24,9 @@ OUT = D.OUT / 'alpha_epsilon'
 def score(q: pd.DataFrame) -> dict:
     s = {'n': int(len(q)), 'positive_rate': float(q.loss.mean()), 'brier_model': M.brier(q.pred, q.loss), 'brier_raw': M.brier(q.raw, q.loss),
          'brier_baseline': M.brier(q.d2_now.fillna(0), q.loss), 'brier_loss_rate': M.brier(q.rate, q.loss), 'auc': M.auc(q.pred, q.loss), 'auc_drought': M.auc(q.d2_now.fillna(0), q.loss), 'unit': 'Brier'}
-    s['skill'] = M.skill(s['brier_model'], s['brier_baseline']); s['skill_vs_loss_rate'] = M.skill(s['brier_model'], s['brier_loss_rate']); s['decision'] = M.decide(s['skill'])
+    s['skill'] = M.skill(s['brier_model'], s['brier_baseline']); s['skill_vs_loss_rate'] = M.skill(s['brier_model'], s['brier_loss_rate'])
+    # The D2+ list is a 0/1 guess, so beating it on Brier is cheap: the model serves only where it also beats the loss rate by 5%.
+    s['decision'] = M.decide(min(s['skill'], s['skill_vs_loss_rate']))
     bins = np.clip((q.pred.to_numpy() * 10).astype(int), 0, 9)
     s['reliability'] = [{'bin': b, 'n': int((bins == b).sum()), 'mean_pred': float(q.pred[bins == b].mean()) if (bins == b).any() else None, 'observed': float(q.loss[bins == b].mean()) if (bins == b).any() else None} for b in range(10)]
     return s
@@ -82,6 +84,8 @@ def main():
             s = score(ins)
             drought = ins[ins.d2_now.fillna(0) > 0]; n_list = max(len(drought), 1); watch = ins.nlargest(n_list, 'pred')
             s.update(list_length=int(n_list), catch_model=float(watch.loss.mean()), catch_drought=float(drought.loss.mean()) if len(drought) else None)
+            if s['catch_drought'] is not None and s['catch_model'] <= s['catch_drought']:
+                s['decision'] = 'baseline'      # the watch list must hold more losses than the drought list
             scores[crop][f'{md[0]}/{md[1]} watch list'] = s
             notes.append(f"{crop}: on {md[0]}/{md[1]} the warning's watch list ({n_list:,} counties over the ten years, the D2+ list's length) is {s['catch_model']:.0%} losses vs the drought list's {(s['catch_drought'] or float('nan')):.0%}; AUC {s['auc']:.2f} vs {s['auc_drought']:.2f}.")
         e = scores[crop].get('end of season', {})

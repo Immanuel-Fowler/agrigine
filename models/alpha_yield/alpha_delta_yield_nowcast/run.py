@@ -38,6 +38,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--crops', default=','.join(D.CROPS))
     ap.add_argument('--no-loyo', action='store_true')
+    ap.add_argument('--center', action='store_true', help='fit on the anomaly minus the training mean (the hackathon design); off by default, it biased every prediction low nationally')
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     t0 = time.time(); scores, by_region, notes = {}, {}, []
@@ -57,7 +58,7 @@ def main():
             tr = sr.rows(train_seasons, sr.train_days())
             if len(tr) < 1000 or not sr.has_target[si].any():
                 continue
-            m = YieldNowcast().fit(tr)
+            m = YieldNowcast(centering=a.center).fit(tr)
             n_days = sr.season_length(si)
             te = sr.rows([si], np.arange(n_days), with_target_only=False)
             te['pred'] = m.predict(te)
@@ -108,7 +109,7 @@ def main():
     (OUT / 'scores.json').write_text(json.dumps({'scores': scores, 'by_region': by_region}, indent=1))
     R.save(R.Card(
         code=CODE, working_id=WID, family='Alpha · Crop yield', name='In-season yield nowcast', kind='ml',
-        algorithm='Gradient-boosted trees (LightGBM, Huber loss with δ = 10 points; L1 cannot take monotone constraints in LightGBM) with monotone constraints, one model per crop, trained on every 7th day of every earlier season; centered on the training mean anomaly',
+        algorithm='Gradient-boosted trees (LightGBM, Huber loss with δ = 10 points; L1 cannot take monotone constraints in LightGBM) with monotone constraints, one model per crop, trained on every 7th day of every earlier season' + ('; centered on the training mean anomaly' if a.center else '; fitted on the raw anomaly (centering was tested and biased every prediction low)'),
         target='(final yield ÷ trailing trend − 1) × 100 on day d of the season; the trend is the OLS line known the year before (Alpha Beta, h = 1)', grain='County × crop × day of season', horizon='Every day of the season, to its end',
         features=FEATURES, method=f'LightGBM {dict((k, v) for k, v in __import__("models.alpha_yield.alpha_delta_yield_nowcast.model", fromlist=["PARAMS"]).PARAMS.items() if k not in ("verbose", "n_jobs"))}; monotone −1 on heat days, hot nights, flowering heat, 30-day high departure, VPD, DSCI now, DSCI to date, D2+ weeks. Seasons 2000–2015 by leave-one-year-out for the app channels.',
         baseline='The trend alone (a 0% anomaly).', test='MAE in percentage points by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list (lowest predicted anomaly, same length as the D2+ list) judged by losses ≤ −10% caught.',

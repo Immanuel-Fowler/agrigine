@@ -45,6 +45,122 @@ Working id Y1 · Statistical model: Robust linear regression (Huber loss) on yea
 - cotton: horizon-1 MAE by candidate {'ols': 144.963, 'huber_k6': 144.577, 'huber_k12': 144.155, 'huber_k24': 143.739, 'huber_k48': 143.415}
 - rice: horizon-1 MAE by candidate {'ols': 444.483, 'huber_k6': 453.365, 'huber_k12': 451.862, 'huber_k24': 450.426, 'huber_k48': 449.413}
 
+### Alpha Delta · In-season yield nowcast
+
+Working id Y3 · Machine learning: Gradient-boosted trees (LightGBM, Huber loss with δ = 10 points; L1 cannot take monotone constraints in LightGBM) with monotone constraints, one model per crop, trained on every 7th day of every earlier season; fitted on the raw anomaly (centering was tested and biased every prediction low)
+
+- **Target:** (final yield ÷ trailing trend − 1) × 100 on day d of the season; the trend is the OLS line known the year before (Alpha Beta, h = 1)
+- **Grain / horizon:** County × crop × day of season; Every day of the season, to its end
+- **Features:** frac, rain_std, rain_std_anom, gdd_std, gdd_std_anom, heat_std, hotnight_std, flower_heat, tmax30, tmax30_anom, rain30_anom, wb30, wb30_anom, vpd30, soil_now, soil_anom, soil_std, dsci_now, dsci_std, d2_weeks_std, aws_100cm_mm, droughty_pct, nccpi, region_code, irrigated_share
+- **Method:** LightGBM {'objective': 'huber', 'alpha': 10.0, 'num_leaves': 15, 'min_data_in_leaf': 200, 'learning_rate': 0.05, 'n_estimators': 300, 'reg_lambda': 2.0, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.9, 'random_state': 0}; monotone −1 on heat days, hot nights, flowering heat, 30-day high departure, VPD, DSCI now, DSCI to date, D2+ weeks. Seasons 2000–2015 by leave-one-year-out for the app channels.
+- **Baseline:** The trend alone (a 0% anomaly).
+- **Test:** MAE in percentage points by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list (lowest predicted anomaly, same length as the D2+ list) judged by losses ≤ −10% caught.
+- **Run:** 2026-10-20T13:30:03+00:00 · 775 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| corn | first quarter | 536,142 | 15.229 | 14.931 | -2% | — |  (+0.0 pts) | — | baseline |
+| corn | second quarter | 536,142 | 15.030 | 14.931 | -1% | — |  (+0.0 pts) | — | baseline |
+| corn | third quarter | 536,142 | 14.437 | 14.931 | +3% | — |  (+0.0 pts) | — | baseline |
+| corn | last quarter | 550,251 | 14.700 | 14.931 | +2% | — |  (+0.0 pts) | — | baseline |
+| corn | end of season | 14,109 | 14.720 | 14.931 | +1% | — |  (+0.0 pts) | — | baseline |
+| corn | 8/1 watch list | 14,109 | 14.378 | 14.931 | +4% | — |  (+0.0 pts) | — | baseline |
+| soybeans | first quarter | 578,358 | 13.271 | 12.833 | -3% | — |  (+0.0 pts) | — | baseline |
+| soybeans | second quarter | 578,358 | 13.142 | 12.833 | -2% | — |  (+0.0 pts) | — | baseline |
+| soybeans | third quarter | 578,358 | 12.731 | 12.833 | +1% | — |  (+0.0 pts) | — | baseline |
+| soybeans | last quarter | 578,358 | 12.450 | 12.833 | +3% | — |  (+0.0 pts) | — | baseline |
+| soybeans | end of season | 12,573 | 12.683 | 12.833 | +1% | — |  (+0.0 pts) | — | baseline |
+| soybeans | 8/1 watch list | 12,573 | 12.983 | 12.833 | -1% | — |  (+0.0 pts) | — | baseline |
+| wheat | first quarter | 573,316 | 18.348 | 18.254 | -1% | — |  (+0.0 pts) | — | baseline |
+| wheat | second quarter | 578,968 | 18.019 | 18.247 | +1% | — |  (+0.0 pts) | — | baseline |
+| wheat | third quarter | 578,968 | 17.937 | 18.247 | +2% | — |  (+0.0 pts) | — | baseline |
+| wheat | last quarter | 578,968 | 17.377 | 18.247 | +5% | — |  (+0.0 pts) | — | baseline |
+| wheat | end of season | 7,618 | 17.139 | 18.247 | +6% | — |  (+0.0 pts) | — | model |
+| wheat | 5/1 watch list | 7,618 | 17.433 | 18.247 | +4% | — |  (+0.0 pts) | — | baseline |
+| sorghum | first quarter | 45,980 | 28.458 | 28.713 | +1% | — |  (+0.0 pts) | — | baseline |
+| sorghum | second quarter | 45,980 | 27.343 | 28.713 | +5% | — |  (+0.0 pts) | — | baseline |
+| sorghum | third quarter | 45,980 | 26.529 | 28.713 | +8% | — |  (+0.0 pts) | — | model |
+| sorghum | last quarter | 47,190 | 26.673 | 28.713 | +7% | — |  (+0.0 pts) | — | model |
+| sorghum | end of season | 1,210 | 26.936 | 28.713 | +6% | — |  (+0.0 pts) | — | model |
+| sorghum | 8/1 watch list | 1,210 | 27.373 | 28.713 | +5% | — |  (+0.0 pts) | — | baseline |
+| cotton | first quarter | 150,350 | 18.340 | 17.395 | -5% | — |  (+0.0 pts) | — | baseline |
+| cotton | second quarter | 150,350 | 18.691 | 17.395 | -7% | — |  (+0.0 pts) | — | baseline |
+| cotton | third quarter | 150,350 | 18.009 | 17.395 | -4% | — |  (+0.0 pts) | — | baseline |
+| cotton | last quarter | 150,350 | 17.516 | 17.395 | -1% | — |  (+0.0 pts) | — | baseline |
+| cotton | end of season | 3,007 | 17.571 | 17.395 | -1% | — |  (+0.0 pts) | — | baseline |
+| cotton | 8/1 watch list | 3,007 | 18.349 | 17.395 | -5% | — |  (+0.0 pts) | — | baseline |
+| rice | first quarter | 23,940 | 6.482 | 6.013 | -8% | — |  (+0.0 pts) | — | baseline |
+| rice | second quarter | 24,472 | 6.646 | 6.013 | -11% | — |  (+0.0 pts) | — | baseline |
+| rice | third quarter | 24,472 | 6.611 | 6.013 | -10% | — |  (+0.0 pts) | — | baseline |
+| rice | last quarter | 24,472 | 6.569 | 6.013 | -9% | — |  (+0.0 pts) | — | baseline |
+| rice | end of season | 532 | 6.478 | 6.013 | -8% | — |  (+0.0 pts) | — | baseline |
+| rice | 8/1 watch list | 532 | 6.689 | 6.013 | -11% | — |  (+0.0 pts) | — | baseline |
+
+- corn: on 8/1 the model's watch list (same length as the D2+ list, 1,313 counties over the ten years) catches 52% losses vs the drought list's 52%.
+- soybeans: on 8/1 the model's watch list (same length as the D2+ list, 1,109 counties over the ten years) catches 46% losses vs the drought list's 51%.
+- wheat: on 5/1 the model's watch list (same length as the D2+ list, 781 counties over the ten years) catches 47% losses vs the drought list's 52%.
+- sorghum: on 8/1 the model's watch list (same length as the D2+ list, 220 counties over the ten years) catches 63% losses vs the drought list's 64%.
+- cotton: on 8/1 the model's watch list (same length as the D2+ list, 372 counties over the ten years) catches 37% losses vs the drought list's 40%.
+- rice: on 8/1 the model's watch list (same length as the D2+ list, 54 counties over the ten years) catches 17% losses vs the drought list's 6%.
+
+### Alpha Epsilon · Crop-loss warning
+
+Working id Y4 · Machine learning: Gradient-boosted tree classifier (LightGBM binary, scale_pos_weight for the loss rate, monotone constraints) with isotonic calibration on the year before the test year, one model per crop
+
+- **Target:** 1 if the final yield ends ≤ 90% of the trailing trend, on day d of the season
+- **Grain / horizon:** County × crop × day of season; Every day of the season
+- **Features:** frac, rain_std, rain_std_anom, gdd_std, gdd_std_anom, heat_std, hotnight_std, flower_heat, tmax30, tmax30_anom, rain30_anom, wb30, wb30_anom, vpd30, soil_now, soil_anom, soil_std, dsci_now, dsci_std, d2_weeks_std, aws_100cm_mm, droughty_pct, nccpi, region_code, irrigated_share
+- **Method:** LightGBM {'num_leaves': 15, 'min_data_in_leaf': 200, 'learning_rate': 0.05, 'n_estimators': 300, 'reg_lambda': 2.0, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.9, 'random_state': 0}; the same rows as Alpha Delta (every 7th day of every training season); calibration on the season before the test season, never trained on; 2000–2015 by leave-one-year-out.
+- **Baseline:** The D2+ list on the same day (1 if the county is in severe drought, else 0); also the training seasons' loss rate.
+- **Test:** Brier (skill vs the D2+ list), AUC and a 10-bin reliability table by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list (highest predicted chance, same length as the D2+ list) judged by the losses it holds.
+- **Run:** 2026-10-20T13:13:27+00:00 · 1500 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| corn | first quarter | 536,142 | 0.173 | 0.214 | +19% | — |  (+0.0 pts) | — | baseline |
+| corn | second quarter | 536,142 | 0.168 | 0.216 | +22% | — |  (+0.0 pts) | — | baseline |
+| corn | third quarter | 536,142 | 0.152 | 0.206 | +26% | — |  (+0.0 pts) | — | model |
+| corn | last quarter | 550,251 | 0.156 | 0.214 | +27% | — |  (+0.0 pts) | — | model |
+| corn | end of season | 14,109 | 0.159 | 0.225 | +29% | — |  (+0.0 pts) | — | model |
+| corn | 8/1 watch list | 14,109 | 0.155 | 0.206 | +25% | — |  (+0.0 pts) | — | baseline |
+| soybeans | first quarter | 578,358 | 0.183 | 0.233 | +21% | — |  (+0.0 pts) | — | baseline |
+| soybeans | second quarter | 578,358 | 0.179 | 0.239 | +25% | — |  (+0.0 pts) | — | baseline |
+| soybeans | third quarter | 578,358 | 0.165 | 0.226 | +27% | — |  (+0.0 pts) | — | model |
+| soybeans | last quarter | 578,358 | 0.165 | 0.226 | +27% | — |  (+0.0 pts) | — | model |
+| soybeans | end of season | 12,573 | 0.171 | 0.248 | +31% | — |  (+0.0 pts) | — | model |
+| soybeans | 8/1 watch list | 12,573 | 0.176 | 0.232 | +24% | — |  (+0.0 pts) | — | baseline |
+| wheat | first quarter | 573,316 | 0.185 | 0.298 | +38% | — |  (+0.0 pts) | — | baseline |
+| wheat | second quarter | 578,968 | 0.185 | 0.287 | +35% | — |  (+0.0 pts) | — | baseline |
+| wheat | third quarter | 578,968 | 0.185 | 0.260 | +29% | — |  (+0.0 pts) | — | baseline |
+| wheat | last quarter | 578,968 | 0.181 | 0.242 | +25% | — |  (+0.0 pts) | — | baseline |
+| wheat | end of season | 7,618 | 0.179 | 0.251 | +29% | — |  (+0.0 pts) | — | model |
+| wheat | 5/1 watch list | 7,618 | 0.181 | 0.243 | +26% | — |  (+0.0 pts) | — | baseline |
+| sorghum | first quarter | 45,980 | 0.242 | 0.333 | +27% | — |  (+0.0 pts) | — | baseline |
+| sorghum | second quarter | 45,980 | 0.240 | 0.328 | +27% | — |  (+0.0 pts) | — | baseline |
+| sorghum | third quarter | 45,980 | 0.239 | 0.324 | +26% | — |  (+0.0 pts) | — | baseline |
+| sorghum | last quarter | 47,190 | 0.242 | 0.347 | +30% | — |  (+0.0 pts) | — | baseline |
+| sorghum | end of season | 1,210 | 0.242 | 0.364 | +34% | — |  (+0.0 pts) | — | baseline |
+| sorghum | 8/1 watch list | 1,210 | 0.237 | 0.326 | +27% | — |  (+0.0 pts) | — | baseline |
+| cotton | first quarter | 150,350 | 0.225 | 0.331 | +32% | — |  (+0.0 pts) | — | baseline |
+| cotton | second quarter | 150,350 | 0.227 | 0.333 | +32% | — |  (+0.0 pts) | — | baseline |
+| cotton | third quarter | 150,350 | 0.224 | 0.318 | +30% | — |  (+0.0 pts) | — | baseline |
+| cotton | last quarter | 150,350 | 0.225 | 0.351 | +36% | — |  (+0.0 pts) | — | baseline |
+| cotton | end of season | 3,007 | 0.227 | 0.385 | +41% | — |  (+0.0 pts) | — | baseline |
+| cotton | 8/1 watch list | 3,007 | 0.225 | 0.330 | +32% | — |  (+0.0 pts) | — | baseline |
+| rice | first quarter | 23,940 | 0.100 | 0.160 | +38% | — |  (+0.0 pts) | — | baseline |
+| rice | second quarter | 24,472 | 0.102 | 0.146 | +30% | — |  (+0.0 pts) | — | baseline |
+| rice | third quarter | 24,472 | 0.103 | 0.167 | +38% | — |  (+0.0 pts) | — | baseline |
+| rice | last quarter | 24,472 | 0.100 | 0.202 | +51% | — |  (+0.0 pts) | — | baseline |
+| rice | end of season | 532 | 0.098 | 0.246 | +60% | — |  (+0.0 pts) | — | baseline |
+| rice | 8/1 watch list | 532 | 0.103 | 0.194 | +47% | — |  (+0.0 pts) | — | baseline |
+
+- corn: on 8/1 the warning's watch list (1,313 counties over the ten years, the D2+ list's length) is 47% losses vs the drought list's 52%; AUC 0.69 vs 0.59.
+- soybeans: on 8/1 the warning's watch list (1,109 counties over the ten years, the D2+ list's length) is 43% losses vs the drought list's 51%; AUC 0.64 vs 0.57.
+- wheat: on 5/1 the warning's watch list (781 counties over the ten years, the D2+ list's length) is 40% losses vs the drought list's 52%; AUC 0.64 vs 0.58.
+- sorghum: on 8/1 the warning's watch list (220 counties over the ten years, the D2+ list's length) is 50% losses vs the drought list's 64%; AUC 0.61 vs 0.60.
+- cotton: on 8/1 the warning's watch list (372 counties over the ten years, the D2+ list's length) is 35% losses vs the drought list's 40%; AUC 0.53 vs 0.53.
+- rice: on 8/1 the warning's watch list (54 counties over the ten years, the D2+ list's length) is 9% losses vs the drought list's 6%; AUC 0.53 vs 0.47.
+
 ### Alpha Gamma · Yield range
 
 Working id Y2 · Machine learning: Quantile gradient-boosted trees (LightGBM, objective=quantile, α = 0.1 and 0.9) with conformal calibration on the latest known year, one pair of models per crop, counties pooled
@@ -318,11 +434,13 @@ Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own se
 
 ## Where the models stand
 
-8 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
+10 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
 
 | Model | Predicts | Serves | Skill, nearest horizon | Run |
 |---|---|---|---|---|
 | **Alpha Beta** (Y1) · Yield trend, 1–3 seasons ahead | yield_per_acre[county, crop, T+h], h = 1, 2, 3, all six crops | the model for 14 of 18 targets | corn +35%, soybeans +34%, wheat +13%, sorghum -4%, cotton +11%, rice +33% | 2026-10-19 |
+| **Alpha Delta** (Y3) · In-season yield nowcast | (final yield ÷ trailing trend − 1) × 100 on day d of the season; the trend is the OLS line known the year before (Alpha Beta, h = 1) | the model for 4 of 36 targets | corn -2%, soybeans -3%, wheat -1%, sorghum +1%, cotton -5%, rice -8% | 2026-10-20 |
+| **Alpha Epsilon** (Y4) · Crop-loss warning | 1 if the final yield ends ≤ 90% of the trailing trend, on day d of the season | the model for 7 of 36 targets | corn +19%, soybeans +21%, wheat +38%, sorghum +27%, cotton +32%, rice +38% | 2026-10-20 |
 | **Alpha Gamma** (Y2) · Yield range | q10 and q90 of the yield anomaly (% of the served trailing trend) at T+h, h = 1, 2, 3 | the model for 2 of 18 targets | corn +5%, soybeans +4%, wheat +0%, sorghum -3%, cotton +5%, rice +3% | 2026-10-19 |
 | **Beta Beta** (L1) · Planted acres | log(acres_planted[T+h] / acres_planted[T]), h = 1, 2, 3 | the model for 5 of 18 targets | corn +8%, soybeans +7%, wheat +0%, sorghum +6%, cotton +0%, rice +3% | 2026-10-19 |
 | **Beta Gamma** (L2) · Harvest ratio and production | logit(acres_harvested / acres_planted) at season end; production = yield × harvested acres | the model everywhere | corn +33%, soybeans +47%, wheat +9%, sorghum +32%, cotton +33%, rice +50% | 2026-10-19 |

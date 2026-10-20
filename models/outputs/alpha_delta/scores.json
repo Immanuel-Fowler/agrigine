@@ -1,0 +1,1164 @@
+{
+ "scores": {
+  "corn": {
+   "first quarter": {
+    "n": 536142,
+    "mae_model": 15.229287962842179,
+    "mae_baseline": 14.931050681919501,
+    "bias_model": -0.651802445383466,
+    "unit": "% of trend",
+    "skill": -0.019974299684336616,
+    "decision": "baseline"
+   },
+   "second quarter": {
+    "n": 536142,
+    "mae_model": 15.030197803501494,
+    "mae_baseline": 14.931050681919501,
+    "bias_model": -1.3146325961318714,
+    "unit": "% of trend",
+    "skill": -0.00664033119263685,
+    "decision": "baseline"
+   },
+   "third quarter": {
+    "n": 536142,
+    "mae_model": 14.437452603334654,
+    "mae_baseline": 14.931050681919501,
+    "bias_model": -1.1460407634444043,
+    "unit": "% of trend",
+    "skill": 0.03305849595585131,
+    "decision": "baseline"
+   },
+   "last quarter": {
+    "n": 550251,
+    "mae_model": 14.699862133132768,
+    "mae_baseline": 14.931050681919503,
+    "bias_model": -1.1416056839242825,
+    "unit": "% of trend",
+    "skill": 0.015483742819699109,
+    "decision": "baseline"
+   },
+   "end of season": {
+    "n": 14109,
+    "mae_model": 14.719601895244816,
+    "mae_baseline": 14.931050681919507,
+    "bias_model": -2.3498059662858983,
+    "unit": "% of trend",
+    "skill": 0.01416168166455567,
+    "decision": "baseline"
+   },
+   "8/1 watch list": {
+    "n": 14109,
+    "mae_model": 14.378449319807446,
+    "mae_baseline": 14.931050681919507,
+    "skill": 0.037010212736148795,
+    "decision": "baseline",
+    "unit": "% of trend",
+    "losses": 2945,
+    "list_length": 1313,
+    "catch_model": 0.5247524752475248,
+    "catch_drought": 0.5171363290175172,
+    "losses_caught_model": 689,
+    "losses_caught_drought": 679
+   }
+  },
+  "soybeans": {
+   "first quarter": {
+    "n": 578358,
+    "mae_model": 13.27051232374282,
+    "mae_baseline": 12.832529889651886,
+    "bias_model": 2.6276031593911573,
+    "unit": "% of trend",
+    "skill": -0.034130638140505765,
+    "decision": "baseline"
+   },
+   "second quarter": {
+    "n": 578358,
+    "mae_model": 13.142357860708486,
+    "mae_baseline": 12.832529889651886,
+    "bias_model": 3.1144865635464516,
+    "unit": "% of trend",
+    "skill": -0.02414395085932708,
+    "decision": "baseline"
+   },
+   "third quarter": {
+    "n": 578358,
+    "mae_model": 12.731031207096773,
+    "mae_baseline": 12.832529889651886,
+    "bias_model": 3.6070546913926615,
+    "unit": "% of trend",
+    "skill": 0.007909483432176567,
+    "decision": "baseline"
+   },
+   "last quarter": {
+    "n": 578358,
+    "mae_model": 12.450443036696605,
+    "mae_baseline": 12.832529889651886,
+    "bias_model": 1.622613168561711,
+    "unit": "% of trend",
+    "skill": 0.02977486561425391,
+    "decision": "baseline"
+   },
+   "end of season": {
+    "n": 12573,
+    "mae_model": 12.683272263689993,
+    "mae_baseline": 12.832529889651887,
+    "bias_model": 0.9705238177268428,
+    "unit": "% of trend",
+    "skill": 0.011631192543120839,
+    "decision": "baseline"
+   },
+   "8/1 watch list": {
+    "n": 12573,
+    "mae_model": 12.982510148905726,
+    "mae_baseline": 12.832529889651887,
+    "skill": -0.011687505156312339,
+    "decision": "baseline",
+    "unit": "% of trend",
+    "losses": 2950,
+    "list_length": 1109,
+    "catch_model": 0.45536519386834984,
+    "catch_drought": 0.5121731289449954,
+    "losses_caught_model": 505,
+    "losses_caught_drought": 568
+   }
+  },
+  "wheat": {
+   "first quarter": {
+    "n": 573316,
+    "mae_model": 18.347919922207474,
+    "mae_baseline": 18.253828614235754,
+    "bias_model": -2.909718093432331,
+    "unit": "% of trend",
+    "skill": -0.005154606738136058,
+    "decision": "baseline"
+   },
+   "second quarter": {
+    "n": 578968,
+    "mae_model": 18.01916618035354,
+    "mae_baseline": 18.24732107290705,
+    "bias_model": -2.8649929703582013,
+    "unit": "% of trend",
+    "skill": 0.012503473339561255,
+    "decision": "baseline"
+   },
+   "third quarter": {
+    "n": 578968,
+    "mae_model": 17.936759551569843,
+    "mae_baseline": 18.24732107290705,
+    "bias_model": -3.0089064944983446,
+    "unit": "% of trend",
+    "skill": 0.01701956797364168,
+    "decision": "baseline"
+   },
+   "last quarter": {
+    "n": 578968,
+    "mae_model": 17.377145857962333,
+    "mae_baseline": 18.24732107290705,
+    "bias_model": -3.103131342576242,
+    "unit": "% of trend",
+    "skill": 0.04768783381779362,
+    "decision": "baseline"
+   },
+   "end of season": {
+    "n": 7618,
+    "mae_model": 17.13862614193966,
+    "mae_baseline": 18.24732107290705,
+    "bias_model": -2.9022820316142477,
+    "unit": "% of trend",
+    "skill": 0.060759326069706576,
+    "decision": "model"
+   },
+   "5/1 watch list": {
+    "n": 7618,
+    "mae_model": 17.433299290652037,
+    "mae_baseline": 18.24732107290705,
+    "skill": 0.04461048167030068,
+    "decision": "baseline",
+    "unit": "% of trend",
+    "losses": 1885,
+    "list_length": 781,
+    "catch_model": 0.469910371318822,
+    "catch_drought": 0.5211267605633803,
+    "losses_caught_model": 367,
+    "losses_caught_drought": 407
+   }
+  },
+  "sorghum": {
+   "first quarter": {
+    "n": 45980,
+    "mae_model": 28.457994671516172,
+    "mae_baseline": 28.712806950935956,
+    "bias_model": -4.045889172837155,
+    "unit": "% of trend",
+    "skill": 0.008874516512969444,
+    "decision": "baseline"
+   },
+   "second quarter": {
+    "n": 45980,
+    "mae_model": 27.343224068531047,
+    "mae_baseline": 28.712806950935956,
+    "bias_model": -4.174307324908841,
+    "unit": "% of trend",
+    "skill": 0.047699372783205574,
+    "decision": "baseline"
+   },
+   "third quarter": {
+    "n": 45980,
+    "mae_model": 26.528878045546975,
+    "mae_baseline": 28.712806950935956,
+    "bias_model": -5.299010962074174,
+    "unit": "% of trend",
+    "skill": 0.07606114265041553,
+    "decision": "model"
+   },
+   "last quarter": {
+    "n": 47190,
+    "mae_model": 26.672766694872227,
+    "mae_baseline": 28.712806950935956,
+    "bias_model": -8.540821428011846,
+    "unit": "% of trend",
+    "skill": 0.07104983708314283,
+    "decision": "model"
+   },
+   "end of season": {
+    "n": 1210,
+    "mae_model": 26.93567779757433,
+    "mae_baseline": 28.712806950935956,
+    "bias_model": -11.455320000354725,
+    "unit": "% of trend",
+    "skill": 0.06189325747212249,
+    "decision": "model"
+   },
+   "8/1 watch list": {
+    "n": 1210,
+    "mae_model": 27.37311774569028,
+    "mae_baseline": 28.712806950935956,
+    "skill": 0.046658245832074785,
+    "decision": "baseline",
+    "unit": "% of trend",
+    "losses": 456,
+    "list_length": 220,
+    "catch_model": 0.6318181818181818,
+    "catch_drought": 0.6409090909090909,
+    "losses_caught_model": 139,
+    "losses_caught_drought": 141
+   }
+  },
+  "cotton": {
+   "first quarter": {
+    "n": 150350,
+    "mae_model": 18.340011451999267,
+    "mae_baseline": 17.39459059426563,
+    "bias_model": 1.775273542332044,
+    "unit": "% of trend",
+    "skill": -0.054351429118734584,
+    "decision": "baseline"
+   },
+   "second quarter": {
+    "n": 150350,
+    "mae_model": 18.691259707045397,
+    "mae_baseline": 17.39459059426563,
+    "bias_model": 1.8173252025282574,
+    "unit": "% of trend",
+    "skill": -0.07454438813910524,
+    "decision": "baseline"
+   },
+   "third quarter": {
+    "n": 150350,
+    "mae_model": 18.009227867811298,
+    "mae_baseline": 17.39459059426563,
+    "bias_model": 0.032826462273663676,
+    "unit": "% of trend",
+    "skill": -0.035334966362950304,
+    "decision": "baseline"
+   },
+   "last quarter": {
+    "n": 150350,
+    "mae_model": 17.515917592674082,
+    "mae_baseline": 17.39459059426563,
+    "bias_model": -1.1374935629634695,
+    "unit": "% of trend",
+    "skill": -0.006974984421217023,
+    "decision": "baseline"
+   },
+   "end of season": {
+    "n": 3007,
+    "mae_model": 17.57059789817658,
+    "mae_baseline": 17.39459059426563,
+    "bias_model": -2.070812785982824,
+    "unit": "% of trend",
+    "skill": -0.010118507990005465,
+    "decision": "baseline"
+   },
+   "8/1 watch list": {
+    "n": 3007,
+    "mae_model": 18.34904132032638,
+    "mae_baseline": 17.39459059426563,
+    "skill": -0.054870548455184576,
+    "decision": "baseline",
+    "unit": "% of trend",
+    "losses": 919,
+    "list_length": 372,
+    "catch_model": 0.3682795698924731,
+    "catch_drought": 0.40053763440860213,
+    "losses_caught_model": 137,
+    "losses_caught_drought": 149
+   }
+  },
+  "rice": {
+   "first quarter": {
+    "n": 23940,
+    "mae_model": 6.482280792778334,
+    "mae_baseline": 6.01271920944249,
+    "bias_model": 1.651994777659172,
+    "unit": "% of trend",
+    "skill": -0.07809471338665475,
+    "decision": "baseline"
+   },
+   "second quarter": {
+    "n": 24472,
+    "mae_model": 6.645994203736816,
+    "mae_baseline": 6.01271920944249,
+    "bias_model": 1.6781415436495293,
+    "unit": "% of trend",
+    "skill": -0.10532256242729887,
+    "decision": "baseline"
+   },
+   "third quarter": {
+    "n": 24472,
+    "mae_model": 6.6105902180201355,
+    "mae_baseline": 6.01271920944249,
+    "bias_model": 1.2415545391319902,
+    "unit": "% of trend",
+    "skill": -0.0994343803114468,
+    "decision": "baseline"
+   },
+   "last quarter": {
+    "n": 24472,
+    "mae_model": 6.568872665284223,
+    "mae_baseline": 6.01271920944249,
+    "bias_model": 1.4635038958782818,
+    "unit": "% of trend",
+    "skill": -0.09249616296206531,
+    "decision": "baseline"
+   },
+   "end of season": {
+    "n": 532,
+    "mae_model": 6.477925276131153,
+    "mae_baseline": 6.01271920944249,
+    "bias_model": 0.9621810006470438,
+    "unit": "% of trend",
+    "skill": -0.07737032954376044,
+    "decision": "baseline"
+   },
+   "8/1 watch list": {
+    "n": 532,
+    "mae_model": 6.6889565900518315,
+    "mae_baseline": 6.01271920944249,
+    "skill": -0.11246781315637788,
+    "decision": "baseline",
+    "unit": "% of trend",
+    "losses": 55,
+    "list_length": 54,
+    "catch_model": 0.16666666666666666,
+    "catch_drought": 0.05555555555555555,
+    "losses_caught_model": 9,
+    "losses_caught_drought": 3
+   }
+  }
+ },
+ "by_region": {
+  "corn": {
+   "first quarter": {
+    "Northeast": {
+     "n": 41572,
+     "skill": -0.06791258899830055
+    },
+    "Northern Plains": {
+     "n": 56962,
+     "skill": -0.02718679800517987
+    },
+    "Northwest": {
+     "n": 4560,
+     "skill": -0.012144170560854484
+    },
+    "Ohio Valley": {
+     "n": 160474,
+     "skill": -0.0022994903653961174
+    },
+    "South": {
+     "n": 83334,
+     "skill": -0.00790766161417622
+    },
+    "Southeast": {
+     "n": 79572,
+     "skill": -0.020637939697928376
+    },
+    "Southwest": {
+     "n": 6232,
+     "skill": -0.0011203216084414436
+    },
+    "Upper Midwest": {
+     "n": 102144,
+     "skill": -0.04307665867352006
+    },
+    "West": {
+     "n": 1292,
+     "skill": -0.009553262507241644
+    }
+   },
+   "second quarter": {
+    "Northeast": {
+     "n": 41572,
+     "skill": -0.03822178135106902
+    },
+    "Northern Plains": {
+     "n": 56962,
+     "skill": 0.02533909173783544
+    },
+    "Northwest": {
+     "n": 4560,
+     "skill": -0.034959550629194425
+    },
+    "Ohio Valley": {
+     "n": 160474,
+     "skill": 0.00600252016517866
+    },
+    "South": {
+     "n": 83334,
+     "skill": 0.000913697468078456
+    },
+    "Southeast": {
+     "n": 79572,
+     "skill": 0.00535191474405905
+    },
+    "Southwest": {
+     "n": 6232,
+     "skill": 0.017540169310621856
+    },
+    "Upper Midwest": {
+     "n": 102144,
+     "skill": -0.08303349479318856
+    },
+    "West": {
+     "n": 1292,
+     "skill": -0.006459742914420197
+    }
+   },
+   "third quarter": {
+    "Northeast": {
+     "n": 41572,
+     "skill": 0.06786467059209589
+    },
+    "Northern Plains": {
+     "n": 56962,
+     "skill": 0.0900519671430019
+    },
+    "Northwest": {
+     "n": 4560,
+     "skill": -0.07894319682559603
+    },
+    "Ohio Valley": {
+     "n": 160474,
+     "skill": 0.05937051338963972
+    },
+    "South": {
+     "n": 83334,
+     "skill": 0.022683900034105253
+    },
+    "Southeast": {
+     "n": 79572,
+     "skill": 0.002957807685158187
+    },
+    "Southwest": {
+     "n": 6232,
+     "skill": 0.016154291229719897
+    },
+    "Upper Midwest": {
+     "n": 102144,
+     "skill": 0.021025115974882547
+    },
+    "West": {
+     "n": 1292,
+     "skill": -0.013324105270279718
+    }
+   },
+   "last quarter": {
+    "Northeast": {
+     "n": 42666,
+     "skill": 0.07055016559309635
+    },
+    "Northern Plains": {
+     "n": 58461,
+     "skill": 0.09482462229778088
+    },
+    "Northwest": {
+     "n": 4680,
+     "skill": -0.0674300745799441
+    },
+    "Ohio Valley": {
+     "n": 164697,
+     "skill": 0.03486181580778802
+    },
+    "South": {
+     "n": 85527,
+     "skill": -0.0014833041627424493
+    },
+    "Southeast": {
+     "n": 81666,
+     "skill": -0.01914060250163896
+    },
+    "Southwest": {
+     "n": 6396,
+     "skill": 0.016110899415910485
+    },
+    "Upper Midwest": {
+     "n": 104832,
+     "skill": 0.0036539163568597433
+    },
+    "West": {
+     "n": 1326,
+     "skill": 0.0071486550698875995
+    }
+   },
+   "end of season": {
+    "Northeast": {
+     "n": 1094,
+     "skill": 0.062464563393929806
+    },
+    "Northern Plains": {
+     "n": 1499,
+     "skill": 0.10669389210382563
+    },
+    "Northwest": {
+     "n": 120,
+     "skill": -0.10024032852507214
+    },
+    "Ohio Valley": {
+     "n": 4223,
+     "skill": 0.03446719377880392
+    },
+    "South": {
+     "n": 2193,
+     "skill": -0.01579377979255714
+    },
+    "Southeast": {
+     "n": 2094,
+     "skill": -0.012137864198537685
+    },
+    "Southwest": {
+     "n": 164,
+     "skill": 0.01469849483172625
+    },
+    "Upper Midwest": {
+     "n": 2688,
+     "skill": -0.0038638855934922667
+    },
+    "West": {
+     "n": 34,
+     "skill": 0.004621347713629875
+    }
+   }
+  },
+  "soybeans": {
+   "first quarter": {
+    "Northeast": {
+     "n": 46230,
+     "skill": -0.022735920963626866
+    },
+    "Northern Plains": {
+     "n": 60122,
+     "skill": 0.021754672342080728
+    },
+    "Ohio Valley": {
+     "n": 190164,
+     "skill": -0.05358687094903147
+    },
+    "South": {
+     "n": 83950,
+     "skill": -0.04272466729334634
+    },
+    "Southeast": {
+     "n": 80914,
+     "skill": -0.06838856968755258
+    },
+    "Upper Midwest": {
+     "n": 116978,
+     "skill": 0.004240974165513944
+    }
+   },
+   "second quarter": {
+    "Northeast": {
+     "n": 46230,
+     "skill": -0.003979062105561315
+    },
+    "Northern Plains": {
+     "n": 60122,
+     "skill": 0.03803180427142783
+    },
+    "Ohio Valley": {
+     "n": 190164,
+     "skill": -0.04437122378787306
+    },
+    "South": {
+     "n": 83950,
+     "skill": -0.023872676617745503
+    },
+    "Southeast": {
+     "n": 80914,
+     "skill": -0.06050749160725433
+    },
+    "Upper Midwest": {
+     "n": 116978,
+     "skill": -0.004510437425867542
+    }
+   },
+   "third quarter": {
+    "Northeast": {
+     "n": 46230,
+     "skill": 0.05252292221977506
+    },
+    "Northern Plains": {
+     "n": 60122,
+     "skill": 0.06810432559726554
+    },
+    "Ohio Valley": {
+     "n": 190164,
+     "skill": -0.04376719149537367
+    },
+    "South": {
+     "n": 83950,
+     "skill": 0.030848178802489024
+    },
+    "Southeast": {
+     "n": 80914,
+     "skill": -0.032252581871386576
+    },
+    "Upper Midwest": {
+     "n": 116978,
+     "skill": 0.04198310768176283
+    }
+   },
+   "last quarter": {
+    "Northeast": {
+     "n": 46230,
+     "skill": 0.047812493229042574
+    },
+    "Northern Plains": {
+     "n": 60122,
+     "skill": 0.10056785860443374
+    },
+    "Ohio Valley": {
+     "n": 190164,
+     "skill": -0.005882288639606825
+    },
+    "South": {
+     "n": 83950,
+     "skill": 0.03902479750715915
+    },
+    "Southeast": {
+     "n": 80914,
+     "skill": -0.004289163311254063
+    },
+    "Upper Midwest": {
+     "n": 116978,
+     "skill": 0.055264530433772
+    }
+   },
+   "end of season": {
+    "Northeast": {
+     "n": 1005,
+     "skill": 0.0301438351563178
+    },
+    "Northern Plains": {
+     "n": 1307,
+     "skill": 0.06595427367726314
+    },
+    "Ohio Valley": {
+     "n": 4134,
+     "skill": -0.021052812191543868
+    },
+    "South": {
+     "n": 1825,
+     "skill": 0.005605638267828672
+    },
+    "Southeast": {
+     "n": 1759,
+     "skill": -0.000813733048330656
+    },
+    "Upper Midwest": {
+     "n": 2543,
+     "skill": 0.04195465044789004
+    }
+   }
+  },
+  "wheat": {
+   "first quarter": {
+    "Northeast": {
+     "n": 14931,
+     "skill": 0.032888716148398944
+    },
+    "Northern Plains": {
+     "n": 59980,
+     "skill": -0.0035052035479032906
+    },
+    "Northwest": {
+     "n": 32057,
+     "skill": -0.009829584462554664
+    },
+    "Ohio Valley": {
+     "n": 195442,
+     "skill": 0.009370769450377181
+    },
+    "South": {
+     "n": 142371,
+     "skill": -0.017256214842934936
+    },
+    "Southeast": {
+     "n": 61421,
+     "skill": 0.001437428809116681
+    },
+    "Southwest": {
+     "n": 10310,
+     "skill": -0.014086436832759563
+    },
+    "Upper Midwest": {
+     "n": 51084,
+     "skill": -0.020103880935827823
+    },
+    "West": {
+     "n": 5720,
+     "skill": -0.017472607300722087
+    }
+   },
+   "second quarter": {
+    "Northeast": {
+     "n": 15048,
+     "skill": 0.03019785148771259
+    },
+    "Northern Plains": {
+     "n": 60572,
+     "skill": -0.0014248488820423066
+    },
+    "Northwest": {
+     "n": 32376,
+     "skill": -0.0038806925622985045
+    },
+    "Ohio Valley": {
+     "n": 197372,
+     "skill": 0.036317775209181447
+    },
+    "South": {
+     "n": 143792,
+     "skill": 0.012308943115686755
+    },
+    "Southeast": {
+     "n": 62016,
+     "skill": -0.021778971588847673
+    },
+    "Southwest": {
+     "n": 10412,
+     "skill": 0.012082088579486672
+    },
+    "Upper Midwest": {
+     "n": 51604,
+     "skill": 0.0009419055173929269
+    },
+    "West": {
+     "n": 5776,
+     "skill": -0.021095895599466896
+    }
+   },
+   "third quarter": {
+    "Northeast": {
+     "n": 15048,
+     "skill": 0.03521241223879257
+    },
+    "Northern Plains": {
+     "n": 60572,
+     "skill": 0.0021165652924146627
+    },
+    "Northwest": {
+     "n": 32376,
+     "skill": 0.0033090012886686226
+    },
+    "Ohio Valley": {
+     "n": 197372,
+     "skill": 0.04278389963758977
+    },
+    "South": {
+     "n": 143792,
+     "skill": 0.020949701233645146
+    },
+    "Southeast": {
+     "n": 62016,
+     "skill": -0.04633752317316864
+    },
+    "Southwest": {
+     "n": 10412,
+     "skill": 0.03190244776174489
+    },
+    "Upper Midwest": {
+     "n": 51604,
+     "skill": 0.006518032126215156
+    },
+    "West": {
+     "n": 5776,
+     "skill": -0.004676861682260558
+    }
+   },
+   "last quarter": {
+    "Northeast": {
+     "n": 15048,
+     "skill": 0.052865677367173625
+    },
+    "Northern Plains": {
+     "n": 60572,
+     "skill": 0.03747020851635008
+    },
+    "Northwest": {
+     "n": 32376,
+     "skill": 0.036570943659929855
+    },
+    "Ohio Valley": {
+     "n": 197372,
+     "skill": 0.0694752931972028
+    },
+    "South": {
+     "n": 143792,
+     "skill": 0.057622209162050075
+    },
+    "Southeast": {
+     "n": 62016,
+     "skill": -0.03646625861137909
+    },
+    "Southwest": {
+     "n": 10412,
+     "skill": 0.12536858914006688
+    },
+    "Upper Midwest": {
+     "n": 51604,
+     "skill": 0.025753377334624683
+    },
+    "West": {
+     "n": 5776,
+     "skill": -0.04331377507474188
+    }
+   },
+   "end of season": {
+    "Northeast": {
+     "n": 198,
+     "skill": 0.04686423829579822
+    },
+    "Northern Plains": {
+     "n": 797,
+     "skill": 0.08349739762675956
+    },
+    "Northwest": {
+     "n": 426,
+     "skill": 0.07355460658378377
+    },
+    "Ohio Valley": {
+     "n": 2597,
+     "skill": 0.07273910888175728
+    },
+    "South": {
+     "n": 1892,
+     "skill": 0.06677177574489312
+    },
+    "Southeast": {
+     "n": 816,
+     "skill": -0.027401549827475336
+    },
+    "Southwest": {
+     "n": 137,
+     "skill": 0.15890479541210778
+    },
+    "Upper Midwest": {
+     "n": 679,
+     "skill": 0.022272057727746652
+    },
+    "West": {
+     "n": 76,
+     "skill": -0.06419854933064029
+    }
+   }
+  },
+  "sorghum": {
+   "first quarter": {
+    "Northern Plains": {
+     "n": 4522,
+     "skill": -0.04228155508656406
+    },
+    "Ohio Valley": {
+     "n": 456,
+     "skill": -0.08537823509528275
+    },
+    "South": {
+     "n": 38950,
+     "skill": 0.0114035227490481
+    },
+    "Southwest": {
+     "n": 2052,
+     "skill": 0.06219142030633873
+    }
+   },
+   "second quarter": {
+    "Northern Plains": {
+     "n": 4522,
+     "skill": -0.006417827985115254
+    },
+    "Ohio Valley": {
+     "n": 456,
+     "skill": -0.09958939545614043
+    },
+    "South": {
+     "n": 38950,
+     "skill": 0.055605573574095235
+    },
+    "Southwest": {
+     "n": 2052,
+     "skill": 0.07989781989759348
+    }
+   },
+   "third quarter": {
+    "Northern Plains": {
+     "n": 4522,
+     "skill": -0.009445063310158819
+    },
+    "Ohio Valley": {
+     "n": 456,
+     "skill": -0.08069998618393881
+    },
+    "South": {
+     "n": 38950,
+     "skill": 0.09075353659212404
+    },
+    "Southwest": {
+     "n": 2052,
+     "skill": 0.09989597522756588
+    }
+   },
+   "last quarter": {
+    "Northern Plains": {
+     "n": 4641,
+     "skill": -0.04873658307942508
+    },
+    "Ohio Valley": {
+     "n": 468,
+     "skill": -0.08483071581923829
+    },
+    "South": {
+     "n": 39975,
+     "skill": 0.09075731852876834
+    },
+    "Southwest": {
+     "n": 2106,
+     "skill": 0.09869523838811967
+    }
+   },
+   "end of season": {
+    "Northern Plains": {
+     "n": 119,
+     "skill": -0.08253005077242004
+    },
+    "Ohio Valley": {
+     "n": 12,
+     "skill": -0.09275365223956733
+    },
+    "South": {
+     "n": 1025,
+     "skill": 0.08317274993611845
+    },
+    "Southwest": {
+     "n": 54,
+     "skill": 0.10482277867676093
+    }
+   }
+  },
+  "cotton": {
+   "first quarter": {
+    "Ohio Valley": {
+     "n": 7300,
+     "skill": -0.06509990767414586
+    },
+    "South": {
+     "n": 73750,
+     "skill": -0.0735003715096807
+    },
+    "Southeast": {
+     "n": 63600,
+     "skill": -0.025958649389391963
+    },
+    "Southwest": {
+     "n": 4100,
+     "skill": -0.05435861756436444
+    },
+    "West": {
+     "n": 1600,
+     "skill": -0.03226407859320646
+    }
+   },
+   "second quarter": {
+    "Ohio Valley": {
+     "n": 7300,
+     "skill": -0.06946235278985613
+    },
+    "South": {
+     "n": 73750,
+     "skill": -0.06883804712007158
+    },
+    "Southeast": {
+     "n": 63600,
+     "skill": -0.08398205597449393
+    },
+    "Southwest": {
+     "n": 4100,
+     "skill": -0.07333566728765084
+    },
+    "West": {
+     "n": 1600,
+     "skill": -0.05042667174605886
+    }
+   },
+   "third quarter": {
+    "Ohio Valley": {
+     "n": 7300,
+     "skill": -0.03178923903349462
+    },
+    "South": {
+     "n": 73750,
+     "skill": -0.030142629128149467
+    },
+    "Southeast": {
+     "n": 63600,
+     "skill": -0.04289817124687123
+    },
+    "Southwest": {
+     "n": 4100,
+     "skill": -0.042705365775530524
+    },
+    "West": {
+     "n": 1600,
+     "skill": -0.027257526834538526
+    }
+   },
+   "last quarter": {
+    "Ohio Valley": {
+     "n": 7300,
+     "skill": -0.060140524791746364
+    },
+    "South": {
+     "n": 73750,
+     "skill": -0.005215187473828209
+    },
+    "Southeast": {
+     "n": 63600,
+     "skill": -0.0013140002883638147
+    },
+    "Southwest": {
+     "n": 4100,
+     "skill": -0.034749453844472145
+    },
+    "West": {
+     "n": 1600,
+     "skill": -0.0520061792132982
+    }
+   },
+   "end of season": {
+    "Ohio Valley": {
+     "n": 146,
+     "skill": -0.09173919518743201
+    },
+    "South": {
+     "n": 1475,
+     "skill": -0.007240030464205294
+    },
+    "Southeast": {
+     "n": 1272,
+     "skill": -0.004851470335087038
+    },
+    "Southwest": {
+     "n": 82,
+     "skill": -0.007590620180492946
+    },
+    "West": {
+     "n": 32,
+     "skill": -0.08048353367325256
+    }
+   }
+  },
+  "rice": {
+   "first quarter": {
+    "Ohio Valley": {
+     "n": 945,
+     "skill": 0.04932590228851752
+    },
+    "South": {
+     "n": 20205,
+     "skill": -0.07993465345149797
+    },
+    "West": {
+     "n": 2790,
+     "skill": -0.14775903746121188
+    }
+   },
+   "second quarter": {
+    "Ohio Valley": {
+     "n": 966,
+     "skill": 0.031060033676638343
+    },
+    "South": {
+     "n": 20654,
+     "skill": -0.1069288121479457
+    },
+    "West": {
+     "n": 2852,
+     "skill": -0.18361903341163943
+    }
+   },
+   "third quarter": {
+    "Ohio Valley": {
+     "n": 966,
+     "skill": 0.026096728937142877
+    },
+    "South": {
+     "n": 20654,
+     "skill": -0.09389178041205204
+    },
+    "West": {
+     "n": 2852,
+     "skill": -0.24367193462114156
+    }
+   },
+   "last quarter": {
+    "Ohio Valley": {
+     "n": 966,
+     "skill": 0.12559311444104737
+    },
+    "South": {
+     "n": 20654,
+     "skill": -0.09435681511900507
+    },
+    "West": {
+     "n": 2852,
+     "skill": -0.2249766343895061
+    }
+   },
+   "end of season": {
+    "Ohio Valley": {
+     "n": 21,
+     "skill": 0.09134436413094882
+    },
+    "South": {
+     "n": 449,
+     "skill": -0.07555991456516309
+    },
+    "West": {
+     "n": 62,
+     "skill": -0.21326335935247642
+    }
+   }
+  }
+ }
+}

@@ -429,7 +429,7 @@ function StatePicker() {
 
 type PanelTab = 'what' | 'layer' | 'only' | 'key' | 'farms' | 'map';
 const TABS: { id: PanelTab; label: string }[] = [
-  { id: 'what', label: 'Where' }, { id: 'layer', label: 'Layer' }, { id: 'only', label: 'Show only' }, { id: 'key', label: 'Key' }, { id: 'farms', label: 'Farms' }, { id: 'map', label: 'Map' },
+  { id: 'what', label: 'Where' }, { id: 'layer', label: 'Layer' }, { id: 'only', label: 'Filters' }, { id: 'key', label: 'Key' }, { id: 'farms', label: 'Farms' }, { id: 'map', label: 'Map' },
 ];
 
 export default function LayersPanel({ style, on3d }: { style: MapStyle; on3d: (on: boolean) => void }) {

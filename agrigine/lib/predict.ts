@@ -25,6 +25,8 @@ export interface PredictIndex {
   years: number[]; observedThrough: number; builtAt: string; models: ModelCard[];
   /** The day-by-day prediction channels in predict/<year>.bin ([channel][county][day of year] int16), when a daily model has run. */
   daily?: { channels: string[]; scale: number; missing: number; unit: string };
+  /** Calendar channels in predict/static.bin ([channel][county][slot 0–365] int16): frost risk by date. */
+  static?: { channels: string[]; scale: number; missing: number; days: number; unit: string };
 }
 export interface PredictData { index: PredictIndex | null; missing: boolean; year: number | null }
 
@@ -40,11 +42,14 @@ const pending = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
 const bump = () => listeners.forEach(l => l());
 
+let statics: Int16Array | null = null;
+
 function loadShared() {
   shared ??= fetch('/data/predict/index.json')
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then(j => { index = j; })
-    .catch(() => { missing = true; });
+    .then(() => (index?.static ? fetch('/data/predict/static.bin').then(r => r.arrayBuffer()).then(b => { statics = new Int16Array(b); }) : undefined))
+    .catch(() => { if (!index) missing = true; });
   return shared;
 }
 
@@ -143,10 +148,22 @@ export function lossChance(t: DayContext | undefined, k: CropKey, c: County): nu
   return predicted(t, `loss_${k}`, c);
 }
 
-/** Frost risk by date: the static channel is not published yet, so null. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+/** A county's value for a calendar channel (frost_spring, frost_fall) on the context's date, in percent. */
+export function calendarValue(t: DayContext | undefined, channel: string, c: County): number | null {
+  const st = index?.static, ci = t?.order.get(c.f);
+  if (!t || !st || !statics || ci == null) return null;
+  const ch = st.channels.indexOf(channel);
+  if (ch < 0) return null;
+  const v = statics[(ch * t.counties + ci) * st.days + t.slot];
+  return v === undefined || v === st.missing ? null : v / st.scale;
+}
+
+/** Frost risk for the date (Epsilon Beta): before July, the chance of another freeze later this spring; from July, of a freeze by now. */
 export function frostRisk(t: DayContext | undefined, c: County): { pct: number; spring: boolean } | null {
-  return null;
+  if (!t) return null;
+  const spring = new Date(Date.UTC(2000, 0, 1) + t.day * 864e5).getUTCMonth() < 6;
+  const v = calendarValue(t, spring ? 'frost_spring' : 'frost_fall', c);
+  return v == null ? null : { pct: v, spring };
 }
 
 /** The county's safe planting date and frost-free days for a predicted year (Epsilon Alpha), as days of year. */

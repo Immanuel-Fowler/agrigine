@@ -277,7 +277,10 @@
   "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/beta_gamma/production.parquet"
  ],
  "notes": [
-  "10,008 production forecasts derived from Alpha Beta \u00d7 Beta Beta \u00d7 the served ratio."
+  "10,008 production forecasts derived from Alpha Beta \u00d7 Beta Beta \u00d7 the served ratio, with an 8-in-10 range from 2,000 draws through the yield band, the acreage residuals and the ratio residuals."
+ ],
+ "deviations": [
+  "The production range is Monte Carlo through the three intervals as the plan said (PLAN \u00a7 5a #4), with the yield band taken as a normal in anomaly % and the acreage and ratio errors bootstrapped from the backtests."
  ],
  "data_version": "season.parquet 2026-10-19",
  "software": {
@@ -287,10 +290,7 @@
   "scikit-learn": "1.6.1",
   "lightgbm": "4.7.0"
  },
- "seconds": 12.39910101890564,
+ "seconds": 24.90776824951172,
  "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
- "run_at": "2026-10-19T20:02:07+00:00",
- "deviations": [
-  "Production is a point value; the plan propagated a range through the yield, acreage and ratio intervals. Step 4a adds production_q10/q90 (PLAN \u00a7 5a #4)."
- ]
+ "run_at": "2026-10-20T15:24:52+00:00"
 }

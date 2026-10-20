@@ -60,6 +60,10 @@ def future_crop_rows(season: pd.DataFrame | None = None) -> pd.DataFrame:
     ac['acres_harvested'] = ac.acres_planted * ac.ratio_served
     rows = rows.merge(ac[['fips', 'crop', 'year', 'acres_planted', 'acres_harvested']], on=['fips', 'crop', 'year'], how='outer')
     rows['production'] = rows.yield_per_acre * rows.acres_harvested * rows.crop.map(PRODUCTION_PER_YIELD)
+    # The production range from Beta Gamma's Monte Carlo (PLAN § 5a #4), in the same NASS unit.
+    pr = _pq('beta_gamma/production.parquet')
+    if 'production_q10' in pr:
+        rows = rows.merge(pr[['fips', 'crop', 'year', 'production_q10', 'production_q90']], on=['fips', 'crop', 'year'], how='left')
     # Gamma Beta: season temperature fields, the trend where served, else the flat mean.
     gb = _pq('gamma_beta/forecast.parquet')
     gb['value'] = np.where(gb.served.eq('model'), gb.trend, gb.flat_mean)
@@ -87,6 +91,10 @@ def future_common_rows() -> pd.DataFrame:
     fz['doy'] = np.where(fz.served.eq('model'), fz.model_q50, fz.county_q50)
     fz = fz.pivot_table(index=['fips', 'year'], columns='target', values='doy').reset_index().rename(columns={'spring': 'last_spring_freeze_doy', 'fall': 'first_fall_freeze_doy'})
     pl = _pq('epsilon_alpha/planting.parquet')[['fips', 'year', 'safe_planting_doy', 'frost_free_days']]
+    if (D.OUT / 'epsilon_beta' / 'planting.parquet').exists():
+        # Epsilon Beta's curve gives the safe date (first spring day at ≤ 10% risk) and the frost-free end; the same for every year.
+        pb = _pq('epsilon_beta/planting.parquet')[['fips', 'safe_planting_doy', 'frost_free_days']]
+        pl = pd.concat([pb.assign(year=y) for y in FUTURE_YEARS], ignore_index=True)[['fips', 'year', 'safe_planting_doy', 'frost_free_days']]
     rows = fz.merge(pl, on=['fips', 'year'], how='outer')
     freeze = D.freeze(); mo = D.monthly()
     sr = freeze.groupby('fips').spring_rain_mm.mean().rename('spring_rain_mm').reset_index()
@@ -95,6 +103,14 @@ def future_common_rows() -> pd.DataFrame:
     for m in range(1, 13):
         x = mm[mm.month.eq(m)][['fips', 'rain_mm', 'tmax_mean_c']].rename(columns={'rain_mm': f'rain_m{m}', 'tmax_mean_c': f'tmax_m{m}'})
         rows = rows.merge(x, on='fips', how='left')
+    # Gamma Beta's monthly targets replace the means where the card serves them (the high on its trend; rain's median).
+    gb = _pq('gamma_beta/forecast.parquet'); gb = gb[gb.crop.eq('all')]
+    if len(gb):
+        gb['value'] = np.where(gb.served.eq('model'), gb.trend, gb.flat_mean)
+        piv = gb.pivot_table(index=['fips', 'year'], columns='target', values='value').reset_index()
+        rows = rows.merge(piv, on=['fips', 'year'], how='left', suffixes=('', '_gb'))
+        for col in [c for c in piv.columns if c.startswith(('tmax_m', 'rain_m'))]:
+            rows[col] = rows[f'{col}_gb'].fillna(rows[col]); rows = rows.drop(columns=[f'{col}_gb'])
     return rows[rows.year.isin(FUTURE_YEARS)].copy()
 
 
@@ -116,10 +132,12 @@ def predict_index() -> dict:
     return {'years': FUTURE_YEARS, 'observedThrough': D.LAST_YEAR, 'builtAt': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'models': models}
 
 
-def predict_index_with_daily(daily_layout: dict | None) -> dict:
+def predict_index_with_daily(daily_layout: dict | None, static_layout: dict | None = None) -> dict:
     ix = predict_index()
     if daily_layout:
         ix['daily'] = daily_layout
+    if static_layout:
+        ix['static'] = static_layout
     return ix
 
 
@@ -150,3 +168,55 @@ def daily_predictions() -> dict | None:
             mask = fut_years == y
             years[y] = np.stack([pack(fut[c][mask].T, DAILY_CHANNELS[c][2]) if fut[c] is not None else np.full((n_c, int(mask.sum())), MISSING, '<i2') for c in chans])
     return {'years': years, 'layout': {'channels': chans, 'scale': DAILY_SCALE, 'missing': MISSING, 'unit': '%'}}
+
+
+def daily_future() -> dict | None:
+    """The daily weather channels for 2026–2028 as {year: {app channel: float32 [county][day of year]}}: the storage
+    channels (soil, wb30, rain30, dry) from Delta Delta's faded paths, every other channel its calendar-day normal
+    (single-day weather has no memory). None until Delta Delta has run. build_app packs them with its own scales."""
+    import numpy as np
+    from . import blocks as B
+    paths = {ch: D.OUT / 'delta_delta' / f'future_{ch}.npy' for ch in ('soil', 'wb30', 'rain30', 'dry')}
+    if not all(p.exists() for p in paths.values()):
+        return None
+    fut = pd.date_range(f'{D.LAST_YEAR + 1}-01-01', f'{D.LAST_YEAR + 3}-12-31'); fyears = fut.year.to_numpy()
+    fslot = np.array([(pd.Timestamp(2000, d.month, d.day) - pd.Timestamp(2000, 1, 1)).days for d in fut])
+    sl = B.slots()
+    def normal(arr, smooth):
+        out = np.full((366, arr.shape[1]), np.nan, np.float32)
+        for s in range(366):
+            m = sl == s
+            out[s] = np.nanmean(arr[m], axis=0)
+        if smooth:
+            pad = np.concatenate([out[-7:], out, out[:7]]); out = np.stack([np.nanmean(pad[s:s + 15], axis=0) for s in range(366)])
+        return out
+    base = {'tmax': ('tmax_c', True), 'tmin': ('tmin_c', True), 'pcpn': ('pcpn_mm', False), 'vpd': ('vpd_kpa', True), 'et0': ('et0_mm', True), 'srad': ('srad_wm2', True), 'wind': ('wind_ms', True), 'rh': ('rh_pct', True)}
+    series = {}
+    for ch, (src, smooth) in base.items():
+        series[ch] = normal(np.asarray(D.daily(src)), smooth)[fslot]
+    rain7 = pd.DataFrame(np.asarray(D.daily('pcpn_mm'))).rolling(7, min_periods=7).sum().to_numpy(np.float32)
+    series['rain7'] = normal(rain7, False)[fslot]
+    for ch, p in paths.items():
+        series[ch] = np.load(p)
+    return {int(y): {ch: series[ch][fyears == y].T for ch in series} for y in sorted(set(fyears))}
+
+
+def static_channels() -> dict | None:
+    """Calendar channels that do not change by year, as int16 [channel][county][slot 0–365] in county order: the frost
+    risk by date from Epsilon Beta (% × 10). None until it has run."""
+    import numpy as np
+    chans = {}
+    for name, t in (('frost_spring', 'spring'), ('frost_fall', 'fall')):
+        p = D.OUT / 'epsilon_beta' / f'risk_{t}.npy'
+        if not p.exists():
+            return None
+        risk = np.load(p); fips = pd.read_parquet(D.OUT / 'epsilon_beta' / f'risk_{t}_fips.parquet').fips.to_numpy()
+        pos = D.order(); out = np.full((len(pos), 366), np.nan, np.float32)
+        idx = np.array([pos.get(f, -1) for f in fips]); ok = idx >= 0
+        out[idx[ok]] = risk[ok]
+        chans[name] = out
+    MISSING = -32768
+    def pack(a):
+        v = np.asarray(a, np.float32) * DAILY_SCALE
+        return np.where(np.isfinite(v), np.clip(np.round(v), 0, 32767), MISSING).astype('<i2')
+    return {'array': np.stack([pack(chans[c]) for c in chans]), 'layout': {'channels': list(chans), 'scale': DAILY_SCALE, 'missing': MISSING, 'days': 366, 'unit': '%'}}

@@ -32,6 +32,8 @@ export interface DataIndex {
   /** 2000–2025, plus 2026–2028 when the build carries predictions (status letter p). */
   years: number[];
   observedThrough?: number;
+  /** Years past the records with daily files (storage channels faded from the last recorded day, the rest the normal). */
+  dailyPredicted?: number[];
   weekStart: string;
   nWeeks: number;
   /** Per calendar year: [first week index, weeks] in the drought files. */
@@ -134,7 +136,7 @@ export function loadCrop(k: CropKey): Promise<void> {
           const sh = f('sh');
           if (sh.some(v => v != null)) (c.ir ??= {})[k] = { sh, yi: f('yi'), yn: f('yn') };
           (c.sw ??= {})[k] = { hn: f('hn'), fh: f('fh'), dry: f('dry'), hr: f('hr') };
-          if (get.has('yl')) { const yl = f('yl'); if (yl.some(v => v != null)) (c.rg ??= {})[k] = { yl, yh: f('yh'), rl: f('rl'), rh: f('rh') }; }
+          if (get.has('yl')) { const yl = f('yl'); if (yl.some(v => v != null)) (c.rg ??= {})[k] = { yl, yh: f('yh'), rl: f('rl'), rh: f('rh'), pl: get.has('pl') ? f('pl') : undefined, ph: get.has('ph') ? f('ph') : undefined }; }
           const st = [f('s0'), f('s1'), f('s2'), f('s3'), f('s4'), f('sd')];
           (c.sm ??= {})[k] = ix.years.map((_, y) => st.map(a => a[y] ?? 0));
           // Insurance rows in the same shape the per-county detail uses, so lib/insurance.ts reads either.

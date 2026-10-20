@@ -4,6 +4,7 @@ Freeze dates are distributions. The fall freeze is drifting later, so the distri
 
 | Model | Working id | Name | Algorithm | Status |
 |---|---|---|---|---|
+| Epsilon Beta | F2 | Frost risk by date | The risk curve per county and calendar day: empirical, neighbor-pooled or parametric (normal) | built; the empirical curve serves (the parametric is +2.7%, under the 5% rule); gives the frost layer, the safe date and frost-free days |
 | Epsilon Alpha | F1 | Freeze dates and safe planting | Trend-shifted county quantiles; challenger: conformal quantile LightGBM with year as an input; survival model pending | built; the flat county quantiles serve (both drifting variants lose 2–10%) |
 
 The plan for each is in [`../PLAN.md`](../PLAN.md) § 4. Each model folder holds its card (`README.md`), `notebook.ipynb`, `run.py` and `model.py`.

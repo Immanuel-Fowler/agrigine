@@ -29,6 +29,9 @@ MODELS = {
     'epsilon_alpha': ('epsilon_frost/epsilon_alpha_freeze_dates', 'models.epsilon_frost.epsilon_alpha_freeze_dates.run', ['backtest.parquet'], 'freeze'),
     'alpha_delta': ('alpha_yield/alpha_delta_yield_nowcast', 'models.alpha_yield.alpha_delta_yield_nowcast.run', [f'backtest_{c}.parquet' for c in D.CROPS], 'nowcast'),
     'alpha_epsilon': ('alpha_yield/alpha_epsilon_loss_warning', 'models.alpha_yield.alpha_epsilon_loss_warning.run', [f'backtest_{c}.parquet' for c in D.CROPS], 'warning'),
+    'delta_delta': ('delta_drought/delta_delta_soil_moisture', 'models.delta_drought.delta_delta_soil_moisture.run', [], 'none'),
+    'delta_gamma': ('delta_drought/delta_gamma_drought_path', 'models.delta_drought.delta_gamma_drought_path.run', [], 'none'),
+    'epsilon_beta': ('epsilon_frost/epsilon_beta_frost_risk', 'models.epsilon_frost.epsilon_beta_frost_risk.run', [], 'none'),
     'delta_beta': ('delta_drought/delta_beta_drought_chance', 'models.delta_drought.delta_beta_drought_chance.run', ['backtest_4w.parquet', 'backtest_8w.parquet'], 'chance'),
 }
 

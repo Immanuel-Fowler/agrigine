@@ -13,11 +13,13 @@ One bundle cannot hold 3,100 counties, so the data is split by what a screen nee
   storms/<year>.json         {fips: [[day since 2000-01-01, type, magnitude, crop damage USD], ...]} for that year
   county/<fips>.json         one county's detail: every storm event, insurance payouts by cause and by month
   daily/<year>/<ch>.bin      int16 [county][day of year], one channel; the dial's year and layer load one file
+                             (2026–2028 with --with-predictions: storage channels faded from Dec 31, 2025, the rest the normal)
   daily/normals.bin          int16 [channel][county][slot 0-365]: rain30, tmax, vpd, wb30, soil (2000-2025 means)
   county/<fips>.daily.bin    int16 [channel][day 2000-01-01..2025-12-31]: all channels for one county (profiles)
 
   predict/index.json         the model cards and the serving table (with --with-predictions)
   predict/<year>/<ch>.bin    int16 [county][day of year]: one day-by-day prediction channel (drought chance, yield nowcast, loss chance)
+  predict/static.bin         int16 [channel][county][slot 0-365]: calendar channels (frost risk by date)
 
 Scales and field orders are written into index.json so the app never hard-codes them.
 Run after pipeline/derive.py: python3 pipeline/build_app.py [--with-predictions]
@@ -70,7 +72,7 @@ CROP_FIELDS = [
     ('hn', 'hot_nights', 1), ('fh', 'flowering_heat_days', 1), ('dry', 'longest_dry_spell_days', 1), ('hr', 'heavy_rain_days', 1),
     ('sh', 'irrigated_share', 1000), ('yi', 'yield_irrigated', 10), ('yn', 'yield_non_irrigated', 10),
     # predicted seasons only: the yield range (% of the expected yield) and the rain range (mm)
-    ('yl', 'yield_q10_pct', 10), ('yh', 'yield_q90_pct', 10), ('rl', 'precip_p10_mm', 1), ('rh', 'precip_p90_mm', 1),
+    ('yl', 'yield_q10_pct', 10), ('yh', 'yield_q90_pct', 10), ('rl', 'precip_p10_mm', 1), ('rh', 'precip_p90_mm', 1), ('pl', 'production_q10', 1e-5), ('ph', 'production_q90', 1e-5),
 ] + [(f'i{g}', f'ins_{g}', 1e-3) for g in range(8)] \
   + [('s0', 'storm_0', 1), ('s1', 'storm_1', 1), ('s2', 'storm_2', 1), ('s3', 'storm_3', 1), ('s4', 'storm_4', 1), ('sd', 'storm_damage', 1e-3)]
 COMMON_FIELDS = [('nm', 'ndvi_mean', 1000), ('nx', 'ndvi_max', 1000), ('em', 'evi_mean', 1000), ('na', 'ndvi_anomaly_pct', 10), ('pk', 'peak_ndvi_doy', 1),
@@ -127,7 +129,7 @@ def main():
     for crop, k in CROPS.items():
         s = season[season.crop.eq(crop)].merge(irr[irr.crop.eq(crop)], on=['fips', 'crop', 'year'], how='left') \
                                         .merge(ins_season[ins_season.crop.eq(crop)], on=['fips', 'crop', 'year'], how='left')
-        for col in ['yield_q10_pct', 'yield_q90_pct', 'precip_p10_mm', 'precip_p90_mm']:
+        for col in ['yield_q10_pct', 'yield_q90_pct', 'precip_p10_mm', 'precip_p90_mm', 'production_q10', 'production_q90']:
             s[col] = np.nan
         # Storm counts and crop damage per crop season
         rows = []
@@ -249,6 +251,21 @@ def main():
         (APP / 'daily' / str(y)).mkdir()
         for ch, sc in zip(CHANNELS, SCALE):
             pack(wide[ch][rows].T, sc).tofile(APP / 'daily' / str(y) / f'{ch}.bin')
+    if WITH_PREDICTIONS:
+        # 2026–2028: the storage channels fade from Dec 31, 2025 (Delta Delta); the rest are the calendar-day normal.
+        df = O.daily_future()
+        if df:
+            for y, chans in df.items():
+                (APP / 'daily' / str(y)).mkdir(exist_ok=True)
+                for ch, sc in zip(CHANNELS, SCALE):
+                    pack(chans[ch], sc).tofile(APP / 'daily' / str(y) / f'{ch}.bin')
+            daily_predicted = sorted(df)
+            log(f'  daily/<year>/<ch>.bin for {daily_predicted}: storage channels faded, the rest the normal')
+        else:
+            daily_predicted = []
+            log('  no Delta Delta outputs yet: no daily files past 2025')
+    else:
+        daily_predicted = []
     # per-county daily: [channel][day], all 26 years
     for j, f in enumerate(order):
         np.stack([pack(wide[ch][:, j], sc) for ch, sc in zip(CHANNELS, SCALE)]).tofile(APP / 'county' / f'{f}.daily.bin')
@@ -289,7 +306,7 @@ def main():
     drought_share = {fips_state[st]: [int(round(v * 100)) for v in row] for st, row in share.iterrows() if st in fips_state}
     index = {
         'droughtShare': drought_share,
-        'years': OUT_YEARS, 'observedThrough': int(YEARS[-1]), 'weekStart': str(pd.Timestamp(weeks[0]).date()), 'nWeeks': len(weeks), 'weekYears': week_years,
+        'years': OUT_YEARS, 'observedThrough': int(YEARS[-1]), 'dailyPredicted': daily_predicted, 'weekStart': str(pd.Timestamp(weeks[0]).date()), 'nWeeks': len(weeks), 'weekYears': week_years,
         'daily': {'channels': CHANNELS, 'scale': SCALE, 'missing': MISSING, 'normals': ['rain30', 'tmax', 'vpd', 'wb30', 'soil'], 'normalScale': [1, 10, 100, 1, 1]},
         'season': {'crop': [[n, sc] for n, _, sc in CROP_FIELDS], 'common': [[n, sc] for n, _, sc in COMMON_FIELDS], 'crops': list(CROPS.values()), 'lossGroups': LOSS_GROUPS},
         'states': {code: name for code, name in sorted(set(zip(c.state, c.state_name)))},
@@ -311,7 +328,11 @@ def main():
                 for j, ch in enumerate(dp['layout']['channels']):
                     arr[j].tofile(APP / 'predict' / str(y) / f'{ch}.bin')
             log(f"  predict/<year>/<channel>.bin: {', '.join(dp['layout']['channels'])}, {len(dp['years'])} years")
-        (APP / 'predict' / 'index.json').write_text(json.dumps(O.predict_index_with_daily(dp['layout'] if dp else None), separators=(',', ':')))
+        st = O.static_channels()
+        if st:
+            st['array'].tofile(APP / 'predict' / 'static.bin')
+            log(f"  predict/static.bin: {', '.join(st['layout']['channels'])}")
+        (APP / 'predict' / 'index.json').write_text(json.dumps(O.predict_index_with_daily(dp['layout'] if dp else None, st['layout'] if st else None), separators=(',', ':')))
 
     # ---------- api/: small JSON files for the MCP Worker (10 ms of CPU per request: it cannot parse the big files) ----------
     log('api files')
@@ -338,7 +359,7 @@ def main():
             st = crop_status[k][j * NY:(j + 1) * NY]
             rec['d'][k] = {'y': v('y'), 'a': v('a'), 'st': st, 'ap': v('ap'), 'ah': v('ah'), 'pr': v('pr'), 'pa': v('pa'), 'tv': v('tv'), 'ht': v('ht'), 'gd': v('gd'), 'sv': v('sv'), 'wk': v('wk'), 'ds': v('ds')}
             if WITH_PREDICTIONS:
-                rec['d'][k]['rg'] = {'yl': v('yl'), 'yh': v('yh'), 'rl': v('rl'), 'rh': v('rh')}
+                rec['d'][k]['rg'] = {'yl': v('yl'), 'yh': v('yh'), 'rl': v('rl'), 'rh': v('rh'), 'pl': v('pl'), 'ph': v('ph')}
             sh = v('sh')
             if any(x is not None for x in sh):
                 rec['ir'][k] = {'sh': sh, 'yi': v('yi'), 'yn': v('yn')}

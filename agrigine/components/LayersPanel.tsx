@@ -75,7 +75,7 @@ function useOffReason() {
   return useCallback((id: MetricId): string | null => {
     const m = metric(id);
     if (m.cat === 'sat' && noSat) return 'Greenness waits for the satellite pull (MODIS)';
-    if (id === 'pFrost') return 'Frost risk by date is a later step of the model plan';
+    if (id === 'pFrost' && index && !index.static) return 'Frost risk by date is not published yet';
     if (!index?.daily) return null;
     const ch = index.daily.channels;
     if ((id === 'pDrought4' || id === 'pDrought8') && !ch.includes('drought_4w')) return 'The drought model has not been published yet';

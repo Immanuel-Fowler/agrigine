@@ -34,6 +34,8 @@ export interface RangeSeries {
   yh: Num[]; // yield q90
   rl: Num[]; // season rain p10, mm
   rh: Num[]; // season rain p90
+  pl?: Num[]; // production q10, in the crop's NASS unit
+  ph?: Num[]; // production q90
 }
 
 export interface IrrigationSeries {

@@ -1,0 +1,215 @@
+{
+ "code": "Epsilon Beta",
+ "working_id": "F2",
+ "family": "Epsilon \u00b7 Frost and planting",
+ "name": "Frost risk by date",
+ "kind": "stat",
+ "algorithm": "The frost-risk curve per county and calendar day: the empirical share of years (baseline), the same share pooled with the 8 nearest counties, or a normal survival function with the county's freeze-date mean and sd shrunk toward its neighbors' (w = n/(n+8)); the best curve by Brier serves",
+ "target": "Spring: P(another freeze on or after day d); fall: P(a freeze has come by day d). Safe planting date = first spring day at \u2264 10%; frost-free end = last fall day at \u2264 10%; the freeze-date quantiles are the curve's crossings",
+ "grain": "County \u00d7 calendar day",
+ "horizon": "Any date (a static channel; it does not drift with the year)",
+ "features": [
+  "the county's freeze dates through the origin",
+  "its 8 nearest counties'"
+ ],
+ "method": "Curves from the years \u2264 the origin, scored on every day of each test year 2016\u20132025 (spring: days 1\u2013220; fall: 200\u2013366), pooled over counties; the served curve is the candidate with the best Brier if it beats the empirical curve by 5%.",
+ "baseline": "The empirical curve: the share of past years with a freeze on or after (spring) / by (fall) the date.",
+ "test": "Brier of the daily risk against what happened; the safe-date miss share (a freeze after the spring safe date, before the fall frost-free end; target \u2264 10%); mean pinball of the implied q10/q50/q90 freeze dates.",
+ "scores": {
+  "spring": {
+   "empirical": {
+    "n": 6811200,
+    "brier": 0.035199725130530296,
+    "safe_date_miss_share": 0.09509545753785385,
+    "pinball_quantiles": 3.4484553222352963,
+    "brier_model": 0.035199725130530296,
+    "brier_baseline": 0.035199725130530296,
+    "skill": 0.0,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "pooled": {
+    "n": 6811200,
+    "brier": 0.03620523147150476,
+    "safe_date_miss_share": 0.08031599736668861,
+    "pinball_quantiles": 3.5321903296099464,
+    "brier_model": 0.03620523147150476,
+    "brier_baseline": 0.035199725130530296,
+    "skill": -0.028565744114358083,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "normal": {
+    "n": 6811200,
+    "brier": 0.0342430295768137,
+    "safe_date_miss_share": 0.08982883475971033,
+    "pinball_quantiles": 3.338364540672317,
+    "brier_model": 0.0342430295768137,
+    "brier_baseline": 0.035199725130530296,
+    "skill": 0.027179063193502273,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "served": {
+    "n": 6811200,
+    "candidate": "empirical",
+    "brier_model": 0.035199725130530296,
+    "brier_baseline": 0.035199725130530296,
+    "skill": 0.0,
+    "decision": "baseline",
+    "safe_date_miss_share": 0.09509545753785385,
+    "unit": "Brier of the daily risk"
+   }
+  },
+  "fall": {
+   "empirical": {
+    "n": 5163640,
+    "brier": 0.04140314296930396,
+    "safe_date_miss_share": 0.05729533783103413,
+    "pinball_quantiles": 3.0695212566426626,
+    "brier_model": 0.04140314296930396,
+    "brier_baseline": 0.04140314296930396,
+    "skill": 0.0,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "pooled": {
+    "n": 5163640,
+    "brier": 0.04201980762207617,
+    "safe_date_miss_share": 0.05101869566676736,
+    "pinball_quantiles": 3.0698085013396406,
+    "brier_model": 0.04201980762207617,
+    "brier_baseline": 0.04140314296930396,
+    "skill": -0.014894150746705304,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "normal": {
+    "n": 5163640,
+    "brier": 0.040337855548792184,
+    "safe_date_miss_share": 0.06716342765079046,
+    "pinball_quantiles": 2.9691883779756103,
+    "brier_model": 0.040337855548792184,
+    "brier_baseline": 0.04140314296930396,
+    "skill": 0.025729626886093482,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "served": {
+    "n": 5163640,
+    "candidate": "empirical",
+    "brier_model": 0.04140314296930396,
+    "brier_baseline": 0.04140314296930396,
+    "skill": 0.0,
+    "decision": "baseline",
+    "safe_date_miss_share": 0.05729533783103413,
+    "unit": "Brier of the daily risk"
+   }
+  }
+ },
+ "by_region": {
+  "spring": {
+   "served": {
+    "Northeast": {
+     "n": 519200,
+     "skill": 0.0
+    },
+    "Northern Plains": {
+     "n": 640200,
+     "skill": 0.0
+    },
+    "Northwest": {
+     "n": 261800,
+     "skill": 0.0
+    },
+    "Ohio Valley": {
+     "n": 1467400,
+     "skill": 0.0
+    },
+    "South": {
+     "n": 1445400,
+     "skill": 0.0
+    },
+    "Southeast": {
+     "n": 1256200,
+     "skill": 0.0
+    },
+    "Southwest": {
+     "n": 310200,
+     "skill": 0.0
+    },
+    "Upper Midwest": {
+     "n": 750200,
+     "skill": 0.0
+    },
+    "West": {
+     "n": 160600,
+     "skill": 0.0
+    }
+   }
+  },
+  "fall": {
+   "served": {
+    "Northeast": {
+     "n": 394120,
+     "skill": 0.0
+    },
+    "Northern Plains": {
+     "n": 485970,
+     "skill": 0.0
+    },
+    "Northwest": {
+     "n": 198730,
+     "skill": 0.0
+    },
+    "Ohio Valley": {
+     "n": 1113890,
+     "skill": 0.0
+    },
+    "South": {
+     "n": 1097190,
+     "skill": 0.0
+    },
+    "Southeast": {
+     "n": 946890,
+     "skill": 0.0
+    },
+    "Southwest": {
+     "n": 235470,
+     "skill": 0.0
+    },
+    "Upper Midwest": {
+     "n": 569470,
+     "skill": 0.0
+    },
+    "West": {
+     "n": 121910,
+     "skill": 0.0
+    }
+   }
+  }
+ },
+ "outputs": [
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/epsilon_beta/risk_spring.npy",
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/epsilon_beta/risk_fall.npy",
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/epsilon_beta/planting.parquet"
+ ],
+ "notes": [
+  "spring: serves the empirical curve; safe-date miss 9.5% (target \u2264 10%).",
+  "fall: serves the empirical curve; safe-date miss 5.7% (target \u2264 10%)."
+ ],
+ "deviations": [
+  "Built as the parametric and pooled curves against the empirical one rather than a fitted discrete-time hazard (PLAN \u00a7 5a #1 named lifelines/logistic hazard): with 26 seasons per county, the normal survival function with neighbor-shrunk mean and sd is the smooth hazard; a learned hazard is the next challenger if this one leaves skill on the table."
+ ],
+ "data_version": "season.parquet 2026-10-19",
+ "software": {
+  "python": "3.12.7",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "scikit-learn": "1.6.1",
+  "lightgbm": "4.7.0"
+ },
+ "seconds": 8.768743991851807,
+ "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+ "run_at": "2026-10-20T15:24:36+00:00"
+}

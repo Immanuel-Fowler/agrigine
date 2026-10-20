@@ -3,7 +3,7 @@
 // Daily weather is split by year and channel (pipeline/build_app.py): the map loads the channel it colors by for the
 // year on the dial, and a county's profile loads that county's own file with every channel for every year.
 import { useEffect, useState } from 'react';
-import { DATA_URL } from './data';
+import { DATA_URL, dataIndex } from './data';
 import { seasonDays } from './storms';
 import type { PredictData } from './predict';
 import type { County, CropKey } from './types';
@@ -118,8 +118,11 @@ const bump = () => { version++; listeners.forEach(l => l()); };
 
 const fetchBin = (url: string) => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); }).then(b => new Int16Array(b));
 
+/** Years with daily files: the records, plus the predicted years the index lists. */
+const hasDailyFiles = (year: number) => year >= FIRST_YEAR && (year <= LAST_OBSERVED_YEAR || (dataIndex()?.dailyPredicted ?? []).includes(year));
+
 function loadChannel(year: number, ch: Channel) {
-  if (year < FIRST_YEAR || year > LAST_OBSERVED_YEAR || years.get(year)?.has(ch)) return Promise.resolve();
+  if (!hasDailyFiles(year) || years.get(year)?.has(ch)) return Promise.resolve();
   const key = `${year}/${ch}`;
   if (!pending.has(key)) {
     pending.set(key, fetchBin(`${DATA_URL}/daily/${year}/${ch}.bin`)
@@ -202,9 +205,9 @@ export function dayContext(day: number, order: Map<string, number>, data: Map<Ch
 /** A county's value for one channel on the context's day, or another day of the same year. */
 export function dayValue(t: DayContext | undefined, ch: Channel, c: County, index = t?.index ?? 0) {
   if (!t) return null;
-  // Past the records: the normal for the date where a channel has one (day-by-day channels for 2026–2028 are a later step of models/PLAN.md).
+  // Past the records without a predicted-year file loaded: the normal for the date where a channel has one.
   const wanted = t.day - t.index + index;
-  if (wanted > LAST_OBSERVED_DAY) return ch in NORMAL ? normalValue(t, ch as keyof typeof NORMAL, c, calendarSlot(wanted)) : null;
+  if (wanted > LAST_OBSERVED_DAY && !t.data?.has(ch)) return ch in NORMAL ? normalValue(t, ch as keyof typeof NORMAL, c, calendarSlot(wanted)) : null;
   const yearData = t.data?.get(ch);
   if (yearData) {
     const ci = t.order.get(c.f);

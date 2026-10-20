@@ -96,6 +96,27 @@ k = 48 won almost everywhere: the region's median slope is a better forecast tha
 
 **Forecasts.** 44,382 rows for 2026–2028 (county × crop window × target) in `models/outputs/gamma_beta/forecast.parquet` (fips, crop, target, year, h, trend, flat_mean, served).
 
+## Monthly targets (added 2026-10-20, PLAN § 5a #3)
+
+County-wide, the same shrunk warming trend on each calendar month's mean daily high, and each month's rain as the record's distribution (median served, p10/p90 kept), against the flat 2000–2025 mean the app showed. One season ahead:
+
+| Month | Monthly high: trend vs flat mean | Flat mean's bias (°C) | Monthly rain: median vs mean |
+|---|---|---|---|
+| Jan | −7% | −0.01 | −4% |
+| Feb | −12% | −1.20 | −3% |
+| Mar | −1% | −0.74 | −2% |
+| Apr | −9% | +0.26 | −2% |
+| May | −11% | −0.02 | −4% |
+| Jun | −0% | −0.43 | +2% |
+| Jul | +2% | −0.35 | +0% |
+| Aug | −3% | +0.05 | −1% |
+| Sep | −1% | −0.67 | +4% |
+| Oct | +2% | −0.80 | +2% |
+| Nov | −6% | −0.33 | +5% |
+| Dec | −9% | −1.09 | +2% |
+
+The trend that pays for the season mean does not pay for a single month: a month's mean high varies three to four times as much year to year as a season's, so extrapolating 26 noisy points adds more variance than the drift removes, even though the flat mean is biased cold in most months (Feb −1.2 °C, Dec −1.1 °C). The flat means serve for every month; the rain median ties the mean. The 2026–2028 monthly values in the app stay the means, now with a tested reason.
+
 ## Files
 
 - `model.py`: `table`, `predict_trend`, `backtest`; the trend machinery is in `models/common/trend.py` (`ols`, `poisson`, `shrink`).

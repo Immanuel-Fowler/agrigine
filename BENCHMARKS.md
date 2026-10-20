@@ -256,21 +256,21 @@ Working id L2 · Machine learning: Gradient-boosted trees (LightGBM) on the logi
 - **Method:** Season drought (mean DSCI, weeks in D2+), heat days, heavy-rain days, rain anomaly, irrigated share, the county's mean ratio through the prior season, drought-prone share, climate region.
 - **Baseline:** The county's mean harvest ratio through the previous season.
 - **Test:** MAE on the ratio, rolling origin 2016–2025; separately on seasons that ended under 0.8 (abandonment).
-- **Run:** 2026-10-19T20:02:07+00:00 · 12 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+- **Run:** 2026-10-20T15:24:52+00:00 · 25 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19 · previous run 2026-10-19T20:02:07+00:00
 
 | Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
 |---|---|---|---|---|---|---|---|---|---|
-| corn | season_end | 14,371 | 0.100 | 0.149 | +33% | — |  (+0.0 pts) | — | model |
-| soybeans | season_end | 12,850 | 0.073 | 0.139 | +47% | — |  (+0.0 pts) | — | model |
-| wheat | season_end | 7,978 | 0.143 | 0.157 | +9% | — |  (+0.0 pts) | — | model |
-| sorghum | season_end | 1,350 | 0.122 | 0.180 | +32% | — |  (+0.0 pts) | — | model |
-| cotton | season_end | 3,049 | 0.111 | 0.166 | +33% | — |  (+0.0 pts) | — | model |
-| rice | season_end | 548 | 0.067 | 0.134 | +50% | — |  (+0.0 pts) | — | model |
+| corn | season_end | 14,371 | 0.100 | 0.149 | +33% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| soybeans | season_end | 12,850 | 0.073 | 0.139 | +47% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| wheat | season_end | 7,978 | 0.143 | 0.157 | +9% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| sorghum | season_end | 1,350 | 0.122 | 0.180 | +32% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| cotton | season_end | 3,049 | 0.111 | 0.166 | +33% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice | season_end | 548 | 0.067 | 0.134 | +50% |  (+0.0 pts) |  (+0.0 pts) | — | model |
 
-- 10,008 production forecasts derived from Alpha Beta × Beta Beta × the served ratio.
+- 10,008 production forecasts derived from Alpha Beta × Beta Beta × the served ratio, with an 8-in-10 range from 2,000 draws through the yield band, the acreage residuals and the ratio residuals.
 
 **Deviations from the plan:**
-- Production is a point value; the plan propagated a range through the yield, acreage and ratio intervals. Step 4a adds production_q10/q90 (PLAN § 5a #4).
+- The production range is Monte Carlo through the three intervals as the plan said (PLAN § 5a #4), with the yield band taken as a normal in anomaly % and the acreage and ratio errors bootstrapped from the backtests.
 
 ## Delta · Drought and water
 
@@ -324,99 +324,200 @@ Working id F1 · Machine learning: The county's flat freeze-date quantiles shift
 **Deviations from the plan:**
 - The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN § 5a #1).
 
+### Epsilon Beta · Frost risk by date
+
+Working id F2 · Statistical model: The frost-risk curve per county and calendar day: the empirical share of years (baseline), the same share pooled with the 8 nearest counties, or a normal survival function with the county's freeze-date mean and sd shrunk toward its neighbors' (w = n/(n+8)); the best curve by Brier serves
+
+- **Target:** Spring: P(another freeze on or after day d); fall: P(a freeze has come by day d). Safe planting date = first spring day at ≤ 10%; frost-free end = last fall day at ≤ 10%; the freeze-date quantiles are the curve's crossings
+- **Grain / horizon:** County × calendar day; Any date (a static channel; it does not drift with the year)
+- **Features:** the county's freeze dates through the origin, its 8 nearest counties'
+- **Method:** Curves from the years ≤ the origin, scored on every day of each test year 2016–2025 (spring: days 1–220; fall: 200–366), pooled over counties; the served curve is the candidate with the best Brier if it beats the empirical curve by 5%.
+- **Baseline:** The empirical curve: the share of past years with a freeze on or after (spring) / by (fall) the date.
+- **Test:** Brier of the daily risk against what happened; the safe-date miss share (a freeze after the spring safe date, before the fall frost-free end; target ≤ 10%); mean pinball of the implied q10/q50/q90 freeze dates.
+- **Run:** 2026-10-20T15:24:36+00:00 · 9 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| spring | empirical | 6,811,200 | 0.035 | 0.035 | +0% | — |  (+0.0 pts) | — | baseline |
+| spring | pooled | 6,811,200 | 0.036 | 0.035 | -3% | — |  (+0.0 pts) | — | baseline |
+| spring | normal | 6,811,200 | 0.034 | 0.035 | +3% | — |  (+0.0 pts) | — | baseline |
+| spring | served | 6,811,200 | 0.035 | 0.035 | +0% | — |  (+0.0 pts) | — | baseline |
+| fall | empirical | 5,163,640 | 0.041 | 0.041 | +0% | — |  (+0.0 pts) | — | baseline |
+| fall | pooled | 5,163,640 | 0.042 | 0.041 | -1% | — |  (+0.0 pts) | — | baseline |
+| fall | normal | 5,163,640 | 0.040 | 0.041 | +3% | — |  (+0.0 pts) | — | baseline |
+| fall | served | 5,163,640 | 0.041 | 0.041 | +0% | — |  (+0.0 pts) | — | baseline |
+
+- spring: serves the empirical curve; safe-date miss 9.5% (target ≤ 10%).
+- fall: serves the empirical curve; safe-date miss 5.7% (target ≤ 10%).
+
+**Deviations from the plan:**
+- Built as the parametric and pooled curves against the empirical one rather than a fitted discrete-time hazard (PLAN § 5a #1 named lifelines/logistic hazard): with 26 seasons per county, the normal survival function with neighbor-shrunk mean and sd is the smooth hazard; a learned hazard is the next challenger if this one leaves skill on the table.
+
 ## Gamma · Season weather
 
 ### Gamma Beta · Season temperature
 
 Working id C1 · Statistical model: Per-county linear warming trend (OLS on year) for season mean temperature and GDD, Poisson log-linear trend for heat days and hot nights; each slope shrunk toward the climate region's median slope, w = n/(n+k)
 
-- **Target:** Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window at T+h, h = 1, 2, 3
+- **Target:** Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window, and the monthly mean high (trend) and monthly rain (the record's median, p10/p90 kept) county-wide, at T+h, h = 1, 2, 3
 - **Grain / horizon:** County × crop window × season; 1, 2, 3 seasons
 - **Features:** year (trend), climate region (slope prior)
-- **Method:** k chosen per crop and target on horizon 1 from (0, 6, 12, 24, 48) (k = 0 is the county's own slope, large k is the region's). Chosen: {'corn:tavg_c': 48, 'corn:gdd': 48, 'corn:extreme_heat_days': 48, 'corn:hot_nights': 48, 'soybeans:tavg_c': 48, 'soybeans:gdd': 48, 'soybeans:extreme_heat_days': 48, 'soybeans:hot_nights': 48, 'wheat:tavg_c': 48, 'wheat:gdd': 48, 'wheat:extreme_heat_days': 48, 'wheat:hot_nights': 48, 'sorghum:tavg_c': 48, 'sorghum:gdd': 48, 'sorghum:extreme_heat_days': 48, 'sorghum:hot_nights': 48, 'cotton:tavg_c': 48, 'cotton:gdd': 48, 'cotton:extreme_heat_days': 48, 'cotton:hot_nights': 48, 'rice:tavg_c': 12, 'rice:gdd': 0, 'rice:extreme_heat_days': 48, 'rice:hot_nights': 48}. Rows with under 6 seasons get the region slope through their mean.
+- **Method:** k chosen per crop and target on horizon 1 from (0, 6, 12, 24, 48) (k = 0 is the county's own slope, large k is the region's). Chosen: {'corn:tavg_c': 48, 'corn:gdd': 48, 'corn:extreme_heat_days': 48, 'corn:hot_nights': 48, 'soybeans:tavg_c': 48, 'soybeans:gdd': 48, 'soybeans:extreme_heat_days': 48, 'soybeans:hot_nights': 48, 'wheat:tavg_c': 48, 'wheat:gdd': 48, 'wheat:extreme_heat_days': 48, 'wheat:hot_nights': 48, 'sorghum:tavg_c': 48, 'sorghum:gdd': 48, 'sorghum:extreme_heat_days': 48, 'sorghum:hot_nights': 48, 'cotton:tavg_c': 48, 'cotton:gdd': 48, 'cotton:extreme_heat_days': 48, 'cotton:hot_nights': 48, 'rice:tavg_c': 12, 'rice:gdd': 0, 'rice:extreme_heat_days': 48, 'rice:hot_nights': 48, 'all:tmax_m1': 48, 'all:tmax_m2': 48, 'all:tmax_m3': 48, 'all:tmax_m4': 48, 'all:tmax_m5': 48, 'all:tmax_m6': 48, 'all:tmax_m7': 48, 'all:tmax_m8': 48, 'all:tmax_m9': 48, 'all:tmax_m10': 48, 'all:tmax_m11': 48, 'all:tmax_m12': 48}. Rows with under 6 seasons get the region slope through their mean.
 - **Baseline:** The flat mean of every season through the origin (what the app showed).
 - **Test:** MAE and bias in the target's unit, rolling origin 2016–2025, pooled over the ten years.
-- **Run:** 2026-10-19T20:07:53+00:00 · 7 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+- **Run:** 2026-10-20T15:25:53+00:00 · 13 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19 · previous run 2026-10-19T20:07:53+00:00
 
 | Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
 |---|---|---|---|---|---|---|---|---|---|
-| corn:tavg_c | 1 | 23,210 | 0.558 | 0.592 | +6% | — |  (+0.0 pts) | — | model |
-| corn:tavg_c | 2 | 23,210 | 0.555 | 0.597 | +7% | — |  (+0.0 pts) | — | model |
-| corn:tavg_c | 3 | 23,210 | 0.543 | 0.597 | +9% | — |  (+0.0 pts) | — | model |
-| corn:gdd | 1 | 23,210 | 60.945 | 66.108 | +8% | — |  (+0.0 pts) | — | model |
-| corn:gdd | 2 | 23,210 | 60.600 | 66.757 | +9% | — |  (+0.0 pts) | — | model |
-| corn:gdd | 3 | 23,210 | 59.010 | 67.023 | +12% | — |  (+0.0 pts) | — | model |
-| corn:extreme_heat_days | 1 | 23,210 | 5.059 | 4.775 | -6% | — |  (+0.0 pts) | — | baseline |
-| corn:extreme_heat_days | 2 | 23,210 | 5.487 | 4.853 | -13% | — |  (+0.0 pts) | — | baseline |
-| corn:extreme_heat_days | 3 | 23,210 | 6.116 | 4.890 | -25% | — |  (+0.0 pts) | — | baseline |
-| corn:hot_nights | 1 | 23,210 | 3.949 | 4.333 | +9% | — |  (+0.0 pts) | — | model |
-| corn:hot_nights | 2 | 23,210 | 4.030 | 4.406 | +9% | — |  (+0.0 pts) | — | model |
-| corn:hot_nights | 3 | 23,210 | 4.328 | 4.470 | +3% | — |  (+0.0 pts) | — | baseline |
-| soybeans:tavg_c | 1 | 19,230 | 0.577 | 0.614 | +6% | — |  (+0.0 pts) | — | model |
-| soybeans:tavg_c | 2 | 19,230 | 0.587 | 0.625 | +6% | — |  (+0.0 pts) | — | model |
-| soybeans:tavg_c | 3 | 19,230 | 0.584 | 0.630 | +7% | — |  (+0.0 pts) | — | model |
-| soybeans:gdd | 1 | 19,230 | 73.311 | 82.079 | +11% | — |  (+0.0 pts) | — | model |
-| soybeans:gdd | 2 | 19,230 | 74.414 | 83.759 | +11% | — |  (+0.0 pts) | — | model |
-| soybeans:gdd | 3 | 19,230 | 74.801 | 84.834 | +12% | — |  (+0.0 pts) | — | model |
-| soybeans:extreme_heat_days | 1 | 19,230 | 4.859 | 4.542 | -7% | — |  (+0.0 pts) | — | baseline |
-| soybeans:extreme_heat_days | 2 | 19,230 | 5.309 | 4.617 | -15% | — |  (+0.0 pts) | — | baseline |
-| soybeans:extreme_heat_days | 3 | 19,230 | 5.951 | 4.649 | -28% | — |  (+0.0 pts) | — | baseline |
-| soybeans:hot_nights | 1 | 19,230 | 4.236 | 4.562 | +7% | — |  (+0.0 pts) | — | model |
-| soybeans:hot_nights | 2 | 19,230 | 4.345 | 4.635 | +6% | — |  (+0.0 pts) | — | model |
-| soybeans:hot_nights | 3 | 19,230 | 4.609 | 4.698 | +2% | — |  (+0.0 pts) | — | baseline |
-| wheat:tavg_c | 1 | 21,040 | 0.714 | 0.806 | +11% | — |  (+0.0 pts) | — | model |
-| wheat:tavg_c | 2 | 21,040 | 0.747 | 0.824 | +9% | — |  (+0.0 pts) | — | model |
-| wheat:tavg_c | 3 | 21,040 | 0.712 | 0.823 | +14% | — |  (+0.0 pts) | — | model |
-| wheat:gdd | 1 | 21,040 | 150.875 | 172.295 | +12% | — |  (+0.0 pts) | — | model |
-| wheat:gdd | 2 | 21,040 | 162.139 | 177.808 | +9% | — |  (+0.0 pts) | — | model |
-| wheat:gdd | 3 | 21,040 | 161.287 | 179.222 | +10% | — |  (+0.0 pts) | — | model |
-| wheat:extreme_heat_days | 1 | 21,040 | 3.026 | 2.539 | -19% | — |  (+0.0 pts) | — | baseline |
-| wheat:extreme_heat_days | 2 | 21,040 | 3.213 | 2.517 | -28% | — |  (+0.0 pts) | — | baseline |
-| wheat:extreme_heat_days | 3 | 21,040 | 4.302 | 2.565 | -68% | — |  (+0.0 pts) | — | baseline |
-| wheat:hot_nights | 1 | 21,040 | 2.450 | 2.197 | -12% | — |  (+0.0 pts) | — | baseline |
-| wheat:hot_nights | 2 | 21,040 | 2.770 | 2.215 | -25% | — |  (+0.0 pts) | — | baseline |
-| wheat:hot_nights | 3 | 21,040 | 3.955 | 2.250 | -76% | — |  (+0.0 pts) | — | baseline |
-| sorghum:tavg_c | 1 | 8,020 | 0.566 | 0.629 | +10% | — |  (+0.0 pts) | — | model |
-| sorghum:tavg_c | 2 | 8,020 | 0.591 | 0.642 | +8% | — |  (+0.0 pts) | — | model |
-| sorghum:tavg_c | 3 | 8,020 | 0.596 | 0.649 | +8% | — |  (+0.0 pts) | — | model |
-| sorghum:gdd | 1 | 8,020 | 71.850 | 82.092 | +12% | — |  (+0.0 pts) | — | model |
-| sorghum:gdd | 2 | 8,020 | 73.854 | 83.725 | +12% | — |  (+0.0 pts) | — | model |
-| sorghum:gdd | 3 | 8,020 | 73.843 | 84.587 | +13% | — |  (+0.0 pts) | — | model |
-| sorghum:extreme_heat_days | 1 | 8,020 | 8.890 | 8.699 | -2% | — |  (+0.0 pts) | — | baseline |
-| sorghum:extreme_heat_days | 2 | 8,020 | 9.408 | 8.836 | -6% | — |  (+0.0 pts) | — | baseline |
-| sorghum:extreme_heat_days | 3 | 8,020 | 10.048 | 8.904 | -13% | — |  (+0.0 pts) | — | baseline |
-| sorghum:hot_nights | 1 | 8,020 | 5.983 | 6.523 | +8% | — |  (+0.0 pts) | — | model |
-| sorghum:hot_nights | 2 | 8,020 | 6.023 | 6.608 | +9% | — |  (+0.0 pts) | — | model |
-| sorghum:hot_nights | 3 | 8,020 | 6.411 | 6.696 | +4% | — |  (+0.0 pts) | — | baseline |
-| cotton:tavg_c | 1 | 5,800 | 0.556 | 0.578 | +4% | — |  (+0.0 pts) | — | baseline |
-| cotton:tavg_c | 2 | 5,800 | 0.579 | 0.588 | +1% | — |  (+0.0 pts) | — | baseline |
-| cotton:tavg_c | 3 | 5,800 | 0.597 | 0.593 | -1% | — |  (+0.0 pts) | — | baseline |
-| cotton:gdd | 1 | 5,800 | 82.381 | 85.490 | +4% | — |  (+0.0 pts) | — | baseline |
-| cotton:gdd | 2 | 5,800 | 83.856 | 86.539 | +3% | — |  (+0.0 pts) | — | baseline |
-| cotton:gdd | 3 | 5,800 | 85.803 | 87.116 | +2% | — |  (+0.0 pts) | — | baseline |
-| cotton:extreme_heat_days | 1 | 5,800 | 11.168 | 10.573 | -6% | — |  (+0.0 pts) | — | baseline |
-| cotton:extreme_heat_days | 2 | 5,800 | 11.656 | 10.675 | -9% | — |  (+0.0 pts) | — | baseline |
-| cotton:extreme_heat_days | 3 | 5,800 | 11.997 | 10.675 | -12% | — |  (+0.0 pts) | — | baseline |
-| cotton:hot_nights | 1 | 5,800 | 8.769 | 10.478 | +16% | — |  (+0.0 pts) | — | model |
-| cotton:hot_nights | 2 | 5,800 | 9.003 | 10.730 | +16% | — |  (+0.0 pts) | — | model |
-| cotton:hot_nights | 3 | 5,800 | 9.597 | 10.937 | +12% | — |  (+0.0 pts) | — | model |
-| rice:tavg_c | 1 | 1,120 | 0.475 | 0.532 | +11% | — |  (+0.0 pts) | — | model |
-| rice:tavg_c | 2 | 1,120 | 0.496 | 0.542 | +8% | — |  (+0.0 pts) | — | model |
-| rice:tavg_c | 3 | 1,120 | 0.470 | 0.538 | +13% | — |  (+0.0 pts) | — | model |
-| rice:gdd | 1 | 1,120 | 77.933 | 88.397 | +12% | — |  (+0.0 pts) | — | model |
-| rice:gdd | 2 | 1,120 | 80.678 | 89.807 | +10% | — |  (+0.0 pts) | — | model |
-| rice:gdd | 3 | 1,120 | 74.769 | 88.974 | +16% | — |  (+0.0 pts) | — | model |
-| rice:extreme_heat_days | 1 | 1,120 | 11.497 | 10.742 | -7% | — |  (+0.0 pts) | — | baseline |
-| rice:extreme_heat_days | 2 | 1,120 | 12.463 | 10.962 | -14% | — |  (+0.0 pts) | — | baseline |
-| rice:extreme_heat_days | 3 | 1,120 | 13.673 | 11.055 | -24% | — |  (+0.0 pts) | — | baseline |
-| rice:hot_nights | 1 | 1,120 | 8.100 | 9.460 | +14% | — |  (+0.0 pts) | — | model |
-| rice:hot_nights | 2 | 1,120 | 7.838 | 9.568 | +18% | — |  (+0.0 pts) | — | model |
-| rice:hot_nights | 3 | 1,120 | 7.490 | 9.686 | +23% | — |  (+0.0 pts) | — | model |
+| corn:tavg_c | 1 | 23,210 | 0.558 | 0.592 | +6% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| corn:tavg_c | 2 | 23,210 | 0.555 | 0.597 | +7% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| corn:tavg_c | 3 | 23,210 | 0.543 | 0.597 | +9% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| corn:gdd | 1 | 23,210 | 60.945 | 66.108 | +8% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| corn:gdd | 2 | 23,210 | 60.600 | 66.757 | +9% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| corn:gdd | 3 | 23,210 | 59.010 | 67.023 | +12% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| corn:extreme_heat_days | 1 | 23,210 | 5.059 | 4.775 | -6% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| corn:extreme_heat_days | 2 | 23,210 | 5.487 | 4.853 | -13% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| corn:extreme_heat_days | 3 | 23,210 | 6.116 | 4.890 | -25% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| corn:hot_nights | 1 | 23,210 | 3.949 | 4.333 | +9% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| corn:hot_nights | 2 | 23,210 | 4.030 | 4.406 | +9% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| corn:hot_nights | 3 | 23,210 | 4.328 | 4.470 | +3% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| soybeans:tavg_c | 1 | 19,230 | 0.577 | 0.614 | +6% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| soybeans:tavg_c | 2 | 19,230 | 0.587 | 0.625 | +6% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| soybeans:tavg_c | 3 | 19,230 | 0.584 | 0.630 | +7% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| soybeans:gdd | 1 | 19,230 | 73.311 | 82.079 | +11% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| soybeans:gdd | 2 | 19,230 | 74.414 | 83.759 | +11% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| soybeans:gdd | 3 | 19,230 | 74.801 | 84.834 | +12% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| soybeans:extreme_heat_days | 1 | 19,230 | 4.859 | 4.542 | -7% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| soybeans:extreme_heat_days | 2 | 19,230 | 5.309 | 4.617 | -15% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| soybeans:extreme_heat_days | 3 | 19,230 | 5.951 | 4.649 | -28% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| soybeans:hot_nights | 1 | 19,230 | 4.236 | 4.562 | +7% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| soybeans:hot_nights | 2 | 19,230 | 4.345 | 4.635 | +6% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| soybeans:hot_nights | 3 | 19,230 | 4.609 | 4.698 | +2% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| wheat:tavg_c | 1 | 21,040 | 0.714 | 0.806 | +11% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| wheat:tavg_c | 2 | 21,040 | 0.747 | 0.824 | +9% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| wheat:tavg_c | 3 | 21,040 | 0.712 | 0.823 | +14% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| wheat:gdd | 1 | 21,040 | 150.875 | 172.295 | +12% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| wheat:gdd | 2 | 21,040 | 162.139 | 177.808 | +9% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| wheat:gdd | 3 | 21,040 | 161.287 | 179.222 | +10% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| wheat:extreme_heat_days | 1 | 21,040 | 3.026 | 2.539 | -19% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| wheat:extreme_heat_days | 2 | 21,040 | 3.213 | 2.517 | -28% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| wheat:extreme_heat_days | 3 | 21,040 | 4.302 | 2.565 | -68% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| wheat:hot_nights | 1 | 21,040 | 2.450 | 2.197 | -12% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| wheat:hot_nights | 2 | 21,040 | 2.770 | 2.215 | -25% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| wheat:hot_nights | 3 | 21,040 | 3.955 | 2.250 | -76% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| sorghum:tavg_c | 1 | 8,020 | 0.566 | 0.629 | +10% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| sorghum:tavg_c | 2 | 8,020 | 0.591 | 0.642 | +8% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| sorghum:tavg_c | 3 | 8,020 | 0.596 | 0.649 | +8% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| sorghum:gdd | 1 | 8,020 | 71.850 | 82.092 | +12% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| sorghum:gdd | 2 | 8,020 | 73.854 | 83.725 | +12% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| sorghum:gdd | 3 | 8,020 | 73.843 | 84.587 | +13% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| sorghum:extreme_heat_days | 1 | 8,020 | 8.890 | 8.699 | -2% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| sorghum:extreme_heat_days | 2 | 8,020 | 9.408 | 8.836 | -6% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| sorghum:extreme_heat_days | 3 | 8,020 | 10.048 | 8.904 | -13% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| sorghum:hot_nights | 1 | 8,020 | 5.983 | 6.523 | +8% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| sorghum:hot_nights | 2 | 8,020 | 6.023 | 6.608 | +9% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| sorghum:hot_nights | 3 | 8,020 | 6.411 | 6.696 | +4% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:tavg_c | 1 | 5,800 | 0.556 | 0.578 | +4% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:tavg_c | 2 | 5,800 | 0.579 | 0.588 | +1% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:tavg_c | 3 | 5,800 | 0.597 | 0.593 | -1% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:gdd | 1 | 5,800 | 82.381 | 85.490 | +4% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:gdd | 2 | 5,800 | 83.856 | 86.539 | +3% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:gdd | 3 | 5,800 | 85.803 | 87.116 | +2% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:extreme_heat_days | 1 | 5,800 | 11.168 | 10.573 | -6% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:extreme_heat_days | 2 | 5,800 | 11.656 | 10.675 | -9% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:extreme_heat_days | 3 | 5,800 | 11.997 | 10.675 | -12% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| cotton:hot_nights | 1 | 5,800 | 8.769 | 10.478 | +16% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| cotton:hot_nights | 2 | 5,800 | 9.003 | 10.730 | +16% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| cotton:hot_nights | 3 | 5,800 | 9.597 | 10.937 | +12% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice:tavg_c | 1 | 1,120 | 0.475 | 0.532 | +11% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice:tavg_c | 2 | 1,120 | 0.496 | 0.542 | +8% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice:tavg_c | 3 | 1,120 | 0.470 | 0.538 | +13% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice:gdd | 1 | 1,120 | 77.933 | 88.397 | +12% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice:gdd | 2 | 1,120 | 80.678 | 89.807 | +10% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice:gdd | 3 | 1,120 | 74.769 | 88.974 | +16% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice:extreme_heat_days | 1 | 1,120 | 11.497 | 10.742 | -7% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| rice:extreme_heat_days | 2 | 1,120 | 12.463 | 10.962 | -14% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| rice:extreme_heat_days | 3 | 1,120 | 13.673 | 11.055 | -24% |  (+0.0 pts) |  (+0.0 pts) | — | baseline |
+| rice:hot_nights | 1 | 1,120 | 8.100 | 9.460 | +14% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice:hot_nights | 2 | 1,120 | 7.838 | 9.568 | +18% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| rice:hot_nights | 3 | 1,120 | 7.490 | 9.686 | +23% |  (+0.0 pts) |  (+0.0 pts) | — | model |
+| all:tmax_m1 | 1 | 30,980 | 1.743 | 1.624 | -7% | — | — | — | baseline |
+| all:tmax_m1 | 2 | 30,980 | 1.709 | 1.612 | -6% | — | — | — | baseline |
+| all:tmax_m1 | 3 | 30,980 | 1.646 | 1.592 | -3% | — | — | — | baseline |
+| all:rain_m1 | 1 | 31,090 | 29.796 | 28.763 | -4% | — | — | — | baseline |
+| all:rain_m1 | 2 | 31,090 | 29.801 | 28.711 | -4% | — | — | — | baseline |
+| all:rain_m1 | 3 | 31,090 | 29.941 | 28.797 | -4% | — | — | — | baseline |
+| all:tmax_m2 | 1 | 30,980 | 3.162 | 2.816 | -12% | — | — | — | baseline |
+| all:tmax_m2 | 2 | 30,980 | 3.311 | 2.839 | -17% | — | — | — | baseline |
+| all:tmax_m2 | 3 | 30,980 | 3.335 | 2.813 | -19% | — | — | — | baseline |
+| all:rain_m2 | 1 | 31,090 | 34.690 | 33.522 | -3% | — | — | — | baseline |
+| all:rain_m2 | 2 | 31,090 | 34.837 | 33.717 | -3% | — | — | — | baseline |
+| all:rain_m2 | 3 | 31,090 | 35.059 | 33.997 | -3% | — | — | — | baseline |
+| all:tmax_m3 | 1 | 30,980 | 2.011 | 1.985 | -1% | — | — | — | baseline |
+| all:tmax_m3 | 2 | 30,980 | 2.137 | 2.012 | -6% | — | — | — | baseline |
+| all:tmax_m3 | 3 | 30,980 | 1.977 | 1.976 | -0% | — | — | — | baseline |
+| all:rain_m3 | 1 | 31,090 | 31.041 | 30.401 | -2% | — | — | — | baseline |
+| all:rain_m3 | 2 | 31,090 | 31.367 | 30.597 | -3% | — | — | — | baseline |
+| all:rain_m3 | 3 | 31,090 | 31.739 | 30.835 | -3% | — | — | — | baseline |
+| all:tmax_m4 | 1 | 30,980 | 1.443 | 1.330 | -9% | — | — | — | baseline |
+| all:tmax_m4 | 2 | 30,980 | 1.464 | 1.331 | -10% | — | — | — | baseline |
+| all:tmax_m4 | 3 | 30,980 | 1.562 | 1.353 | -15% | — | — | — | baseline |
+| all:rain_m4 | 1 | 31,090 | 34.068 | 33.320 | -2% | — | — | — | baseline |
+| all:rain_m4 | 2 | 31,090 | 34.340 | 33.497 | -3% | — | — | — | baseline |
+| all:rain_m4 | 3 | 31,090 | 34.505 | 33.541 | -3% | — | — | — | baseline |
+| all:tmax_m5 | 1 | 30,980 | 1.652 | 1.492 | -11% | — | — | — | baseline |
+| all:tmax_m5 | 2 | 30,980 | 1.648 | 1.488 | -11% | — | — | — | baseline |
+| all:tmax_m5 | 3 | 30,980 | 1.625 | 1.476 | -10% | — | — | — | baseline |
+| all:rain_m5 | 1 | 31,090 | 41.638 | 40.155 | -4% | — | — | — | baseline |
+| all:rain_m5 | 2 | 31,090 | 41.623 | 40.118 | -4% | — | — | — | baseline |
+| all:rain_m5 | 3 | 31,090 | 41.894 | 40.233 | -4% | — | — | — | baseline |
+| all:tmax_m6 | 1 | 30,980 | 1.142 | 1.142 | -0% | — | — | — | baseline |
+| all:tmax_m6 | 2 | 30,980 | 1.162 | 1.147 | -1% | — | — | — | baseline |
+| all:tmax_m6 | 3 | 30,980 | 1.238 | 1.158 | -7% | — | — | — | baseline |
+| all:rain_m6 | 1 | 31,090 | 36.354 | 37.053 | +2% | — | — | — | baseline |
+| all:rain_m6 | 2 | 31,090 | 36.361 | 37.017 | +2% | — | — | — | baseline |
+| all:rain_m6 | 3 | 31,090 | 36.475 | 37.072 | +2% | — | — | — | baseline |
+| all:tmax_m7 | 1 | 30,980 | 0.939 | 0.957 | +2% | — | — | — | baseline |
+| all:tmax_m7 | 2 | 30,980 | 0.952 | 0.963 | +1% | — | — | — | baseline |
+| all:tmax_m7 | 3 | 30,980 | 0.950 | 0.962 | +1% | — | — | — | baseline |
+| all:rain_m7 | 1 | 31,090 | 35.401 | 35.455 | +0% | — | — | — | baseline |
+| all:rain_m7 | 2 | 31,090 | 35.514 | 35.529 | +0% | — | — | — | baseline |
+| all:rain_m7 | 3 | 31,090 | 35.355 | 35.445 | +0% | — | — | — | baseline |
+| all:tmax_m8 | 1 | 30,980 | 1.053 | 1.019 | -3% | — | — | — | baseline |
+| all:tmax_m8 | 2 | 30,980 | 1.068 | 1.027 | -4% | — | — | — | baseline |
+| all:tmax_m8 | 3 | 30,980 | 1.094 | 1.033 | -6% | — | — | — | baseline |
+| all:rain_m8 | 1 | 31,090 | 39.102 | 38.779 | -1% | — | — | — | baseline |
+| all:rain_m8 | 2 | 31,090 | 39.275 | 38.908 | -1% | — | — | — | baseline |
+| all:rain_m8 | 3 | 31,090 | 39.427 | 39.003 | -1% | — | — | — | baseline |
+| all:tmax_m9 | 1 | 30,980 | 1.349 | 1.332 | -1% | — | — | — | baseline |
+| all:tmax_m9 | 2 | 30,980 | 1.376 | 1.339 | -3% | — | — | — | baseline |
+| all:tmax_m9 | 3 | 30,980 | 1.436 | 1.354 | -6% | — | — | — | baseline |
+| all:rain_m9 | 1 | 31,090 | 42.737 | 44.462 | +4% | — | — | — | baseline |
+| all:rain_m9 | 2 | 31,090 | 42.590 | 44.289 | +4% | — | — | — | baseline |
+| all:rain_m9 | 3 | 31,090 | 42.700 | 44.516 | +4% | — | — | — | baseline |
+| all:tmax_m10 | 1 | 30,980 | 1.685 | 1.714 | +2% | — | — | — | baseline |
+| all:tmax_m10 | 2 | 30,980 | 1.800 | 1.749 | -3% | — | — | — | baseline |
+| all:tmax_m10 | 3 | 30,980 | 1.862 | 1.763 | -6% | — | — | — | baseline |
+| all:rain_m10 | 1 | 31,090 | 39.630 | 40.437 | +2% | — | — | — | baseline |
+| all:rain_m10 | 2 | 31,090 | 39.929 | 40.667 | +2% | — | — | — | baseline |
+| all:rain_m10 | 3 | 31,090 | 39.965 | 40.687 | +2% | — | — | — | baseline |
+| all:tmax_m11 | 1 | 30,980 | 2.105 | 1.977 | -6% | — | — | — | baseline |
+| all:tmax_m11 | 2 | 30,980 | 2.255 | 1.990 | -13% | — | — | — | baseline |
+| all:tmax_m11 | 3 | 30,980 | 2.074 | 1.942 | -7% | — | — | — | baseline |
+| all:rain_m11 | 1 | 31,090 | 30.106 | 31.668 | +5% | — | — | — | baseline |
+| all:rain_m11 | 2 | 31,090 | 29.855 | 31.396 | +5% | — | — | — | baseline |
+| all:rain_m11 | 3 | 31,090 | 29.861 | 31.357 | +5% | — | — | — | baseline |
+| all:tmax_m12 | 1 | 30,980 | 1.996 | 1.832 | -9% | — | — | — | baseline |
+| all:tmax_m12 | 2 | 30,980 | 1.932 | 1.838 | -5% | — | — | — | baseline |
+| all:tmax_m12 | 3 | 30,980 | 1.961 | 1.844 | -6% | — | — | — | baseline |
+| all:rain_m12 | 1 | 31,090 | 29.409 | 30.141 | +2% | — | — | — | baseline |
+| all:rain_m12 | 2 | 31,090 | 29.328 | 29.996 | +2% | — | — | — | baseline |
+| all:rain_m12 | 3 | 31,090 | 29.097 | 29.667 | +2% | — | — | — | baseline |
 
-- 94,104 forecasts (county × crop × target × year) for 2026–2028; both the trend and the flat mean are written, `served` says which the app shows.
+- 317,556 forecasts (county × crop × target × year) for 2026–2028; both the trend and the flat mean are written, `served` says which the app shows.
 
 **Deviations from the plan:**
-- Monthly highs are not modeled yet; the plan listed them with the four season fields. Step 4a adds the monthly targets (PLAN § 5a #3).
+- Monthly targets added on 2026-10-20 (PLAN § 5a #3): the monthly mean high on the shrunk warming trend; monthly rain as the record's distribution rather than a trend, since rain carries no usable trend at the county scale (Gamma Gamma).
 
 ### Gamma Gamma · Season rainfall distribution
 
@@ -458,7 +559,7 @@ Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own se
 
 ## Where the models stand
 
-10 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
+11 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
 
 | Model | Predicts | Serves | Skill, nearest horizon | Run |
 |---|---|---|---|---|
@@ -467,11 +568,12 @@ Working id C2 · Statistical model: Empirical p10/p50/p90 of the county's own se
 | **Alpha Epsilon** (Y4) · Crop-loss warning | 1 if the final yield ends ≤ 90% of the trailing trend, on day d of the season | the model for 5 of 36 targets | corn +19%, soybeans +21%, wheat +38%, sorghum +28%, cotton +32%, rice +37% | 2026-10-20 |
 | **Alpha Gamma** (Y2) · Yield range | q10 and q90 of the yield anomaly (% of the served trailing trend) at T+h, h = 1, 2, 3 | the model for 2 of 18 targets | corn +5%, soybeans +4%, wheat +0%, sorghum -3%, cotton +5%, rice +3% | 2026-10-19 |
 | **Beta Beta** (L1) · Planted acres | log(acres_planted[T+h] / acres_planted[T]), h = 1, 2, 3 | the model for 5 of 18 targets | corn +8%, soybeans +7%, wheat +0%, sorghum +6%, cotton +0%, rice +3% | 2026-10-19 |
-| **Beta Gamma** (L2) · Harvest ratio and production | logit(acres_harvested / acres_planted) at season end; production = yield × harvested acres | the model everywhere | corn +33%, soybeans +47%, wheat +9%, sorghum +32%, cotton +33%, rice +50% | 2026-10-19 |
-| **Gamma Beta** (C1) · Season temperature | Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window at T+h, h = 1, 2, 3 | the model for 42 of 72 targets | corn:tavg_c +6%, corn:gdd +8%, corn:extreme_heat_days -6%, corn:hot_nights +9%, soybeans:tavg_c +6%, soybeans:gdd +11%, soybeans:extreme_heat_days -7%, soybeans:hot_nights +7% … | 2026-10-19 |
+| **Beta Gamma** (L2) · Harvest ratio and production | logit(acres_harvested / acres_planted) at season end; production = yield × harvested acres | the model everywhere | corn +33%, soybeans +47%, wheat +9%, sorghum +32%, cotton +33%, rice +50% | 2026-10-20 |
+| **Gamma Beta** (C1) · Season temperature | Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window, and the monthly mean high (trend) and monthly rain (the record's median, p10/p90 kept) county-wide, at T+h, h = 1, 2, 3 | the model for 42 of 144 targets | corn:tavg_c +6%, corn:gdd +8%, corn:extreme_heat_days -6%, corn:hot_nights +9%, soybeans:tavg_c +6%, soybeans:gdd +11%, soybeans:extreme_heat_days -7%, soybeans:hot_nights +7% … | 2026-10-20 |
 | **Gamma Gamma** (C2) · Season rainfall distribution | p10, p50, p90 of season precip_mm for each crop window at T+h, h = 1, 2, 3 | the baseline everywhere | corn +0%, soybeans +0%, wheat -0%, sorghum +0%, cotton +0%, rice +1% | 2026-10-19 |
 | **Delta Beta** (D1) · Severe drought in 4 and 8 weeks | 1 if any Drought Monitor map in the next 28 (56) days shows D2+ on > 1% of the county | the model everywhere | all days +79%, onsets +56% | 2026-10-20 |
 | **Epsilon Alpha** (F1) · Freeze dates and safe planting | q10/q50/q90 of last_spring_freeze_doy and first_fall_freeze_doy at T+h, h = 1, 2, 3; safe planting date = spring q90; frost-free days = fall q10 − spring q90 | the baseline everywhere | spring -6%, fall -3% | 2026-10-19 |
+| **Epsilon Beta** (F2) · Frost risk by date | Spring: P(another freeze on or after day d); fall: P(a freeze has come by day d). Safe planting date = first spring day at ≤ 10%; frost-free end = last fall day at ≤ 10%; the freeze-date quantiles are the curve's crossings | the baseline everywhere | spring +0%, fall +0% | 2026-10-20 |
 
 Still to build, in the order of `models/PLAN.md` § 5: Alpha Delta · in-season yield nowcast (step 3); Alpha Epsilon · crop-loss warning (step 3); Delta Gamma · drought intensity path (step 4); Delta Delta · soil moisture and water balance (step 4); Zeta Beta · insurance loss risk (step 4); Theta Alpha · farm yield (rewired to the county forecasts) (step 4); Beta Delta · irrigated share (step 5); Delta Epsilon · season drought summary (step 5); Zeta Gamma · storm frequency (step 5); Eta Alpha · greenness (step 6, waits for the MODIS pull); the Alpha models and the Epsilon survival challenger (step 7); Pantheon, the agent (step 8).
 
@@ -486,10 +588,11 @@ Where a built model departs from `models/PLAN.md`, by choice or by necessity; ea
 - **Alpha Delta**: Centering: the plan fits on the anomaly minus the training mean so an ordinary season predicts the trend; tested, it shifted every prediction 6–16 points low nationally (training seasons run above their trailing trends), so the model fits the raw anomaly. Corn −3% → +1%, wheat 0% → +6%, sorghum +2% → +6%.
 - **Alpha Epsilon**: Serving rule tightened beyond the plan: the model serves only where it beats both the D2+ list and the training loss rate by 5% on Brier and its watch list holds more losses than the drought list (the D2+ list is a 0/1 guess, so beating it alone is cheap).
 - **Alpha Epsilon**: Inputs added beyond the plan (PLAN § 5a): the drought map in effect (D2+ flag), Delta Beta's 4- and 8-week drought chance and Alpha Delta's nowcast for the same day, from the leave-one-year-out files.
-- **Beta Gamma**: Production is a point value; the plan propagated a range through the yield, acreage and ratio intervals. Step 4a adds production_q10/q90 (PLAN § 5a #4).
-- **Gamma Beta**: Monthly highs are not modeled yet; the plan listed them with the four season fields. Step 4a adds the monthly targets (PLAN § 5a #3).
+- **Beta Gamma**: The production range is Monte Carlo through the three intervals as the plan said (PLAN § 5a #4), with the yield band taken as a normal in anomaly % and the acreage and ratio errors bootstrapped from the backtests.
+- **Gamma Beta**: Monthly targets added on 2026-10-20 (PLAN § 5a #3): the monthly mean high on the shrunk warming trend; monthly rain as the record's distribution rather than a trend, since rain carries no usable trend at the county scale (Gamma Gamma).
 - **Gamma Gamma**: Thin counties pool their 4 nearest neighbors with equal weights; the plan said inverse-distance weights. Every county has 20 seasons from 2020 on, so the pooling only affects the early backtest folds.
 - **Epsilon Alpha**: The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN § 5a #1).
+- **Epsilon Beta**: Built as the parametric and pooled curves against the empirical one rather than a fitted discrete-time hazard (PLAN § 5a #1 named lifelines/logistic hazard): with 26 seasons per county, the normal survival function with neighbor-shrunk mean and sd is the smooth hazard; a learned hazard is the next challenger if this one leaves skill on the table.
 
 ## How to read these benchmarks
 

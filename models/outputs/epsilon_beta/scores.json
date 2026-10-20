@@ -1,0 +1,176 @@
+{
+ "scores": {
+  "spring": {
+   "empirical": {
+    "n": 6811200,
+    "brier": 0.035199725130530296,
+    "safe_date_miss_share": 0.09509545753785385,
+    "pinball_quantiles": 3.4484553222352963,
+    "brier_model": 0.035199725130530296,
+    "brier_baseline": 0.035199725130530296,
+    "skill": 0.0,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "pooled": {
+    "n": 6811200,
+    "brier": 0.03620523147150476,
+    "safe_date_miss_share": 0.08031599736668861,
+    "pinball_quantiles": 3.5321903296099464,
+    "brier_model": 0.03620523147150476,
+    "brier_baseline": 0.035199725130530296,
+    "skill": -0.028565744114358083,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "normal": {
+    "n": 6811200,
+    "brier": 0.0342430295768137,
+    "safe_date_miss_share": 0.08982883475971033,
+    "pinball_quantiles": 3.338364540672317,
+    "brier_model": 0.0342430295768137,
+    "brier_baseline": 0.035199725130530296,
+    "skill": 0.027179063193502273,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "served": {
+    "n": 6811200,
+    "candidate": "empirical",
+    "brier_model": 0.035199725130530296,
+    "brier_baseline": 0.035199725130530296,
+    "skill": 0.0,
+    "decision": "baseline",
+    "safe_date_miss_share": 0.09509545753785385,
+    "unit": "Brier of the daily risk"
+   }
+  },
+  "fall": {
+   "empirical": {
+    "n": 5163640,
+    "brier": 0.04140314296930396,
+    "safe_date_miss_share": 0.05729533783103413,
+    "pinball_quantiles": 3.0695212566426626,
+    "brier_model": 0.04140314296930396,
+    "brier_baseline": 0.04140314296930396,
+    "skill": 0.0,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "pooled": {
+    "n": 5163640,
+    "brier": 0.04201980762207617,
+    "safe_date_miss_share": 0.05101869566676736,
+    "pinball_quantiles": 3.0698085013396406,
+    "brier_model": 0.04201980762207617,
+    "brier_baseline": 0.04140314296930396,
+    "skill": -0.014894150746705304,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "normal": {
+    "n": 5163640,
+    "brier": 0.040337855548792184,
+    "safe_date_miss_share": 0.06716342765079046,
+    "pinball_quantiles": 2.9691883779756103,
+    "brier_model": 0.040337855548792184,
+    "brier_baseline": 0.04140314296930396,
+    "skill": 0.025729626886093482,
+    "unit": "Brier of the daily risk",
+    "decision": "baseline"
+   },
+   "served": {
+    "n": 5163640,
+    "candidate": "empirical",
+    "brier_model": 0.04140314296930396,
+    "brier_baseline": 0.04140314296930396,
+    "skill": 0.0,
+    "decision": "baseline",
+    "safe_date_miss_share": 0.05729533783103413,
+    "unit": "Brier of the daily risk"
+   }
+  }
+ },
+ "by_region": {
+  "spring": {
+   "served": {
+    "Northeast": {
+     "n": 519200,
+     "skill": 0.0
+    },
+    "Northern Plains": {
+     "n": 640200,
+     "skill": 0.0
+    },
+    "Northwest": {
+     "n": 261800,
+     "skill": 0.0
+    },
+    "Ohio Valley": {
+     "n": 1467400,
+     "skill": 0.0
+    },
+    "South": {
+     "n": 1445400,
+     "skill": 0.0
+    },
+    "Southeast": {
+     "n": 1256200,
+     "skill": 0.0
+    },
+    "Southwest": {
+     "n": 310200,
+     "skill": 0.0
+    },
+    "Upper Midwest": {
+     "n": 750200,
+     "skill": 0.0
+    },
+    "West": {
+     "n": 160600,
+     "skill": 0.0
+    }
+   }
+  },
+  "fall": {
+   "served": {
+    "Northeast": {
+     "n": 394120,
+     "skill": 0.0
+    },
+    "Northern Plains": {
+     "n": 485970,
+     "skill": 0.0
+    },
+    "Northwest": {
+     "n": 198730,
+     "skill": 0.0
+    },
+    "Ohio Valley": {
+     "n": 1113890,
+     "skill": 0.0
+    },
+    "South": {
+     "n": 1097190,
+     "skill": 0.0
+    },
+    "Southeast": {
+     "n": 946890,
+     "skill": 0.0
+    },
+    "Southwest": {
+     "n": 235470,
+     "skill": 0.0
+    },
+    "Upper Midwest": {
+     "n": 569470,
+     "skill": 0.0
+    },
+    "West": {
+     "n": 121910,
+     "skill": 0.0
+    }
+   }
+  }
+ }
+}

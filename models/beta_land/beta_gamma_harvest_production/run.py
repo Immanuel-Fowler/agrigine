@@ -18,7 +18,7 @@ CODE, WID = 'Beta Gamma', 'L2'
 OUT = D.OUT / 'beta_gamma'
 # Where this build departs from models/PLAN.md (rendered in BENCHMARKS.md).
 DEVIATIONS = [
-    "Production is a point value; the plan propagated a range through the yield, acreage and ratio intervals. Step 4a adds production_q10/q90 (PLAN § 5a #4)."
+    "The production range is Monte Carlo through the three intervals as the plan said (PLAN § 5a #4), with the yield band taken as a normal in anomaly % and the acreage and ratio errors bootstrapped from the backtests."
 ]
 
 
@@ -56,8 +56,31 @@ def main():
         prod = y.merge(acres[['fips', 'crop', 'year', 'acres_model', 'acres_last', 'served']].rename(columns={'served': 'acres_served'}), on=['fips', 'crop', 'year'], how='inner').merge(fc[['fips', 'crop', 'ratio_served']], on=['fips', 'crop'], how='left')
         prod['acres_planted'] = np.where(prod.acres_served.eq('model'), prod.acres_model, prod.acres_last)
         prod['production'] = prod.yhat * prod.acres_planted * prod.ratio_served
-        prod[['fips', 'crop', 'year', 'h', 'yhat', 'acres_planted', 'ratio_served', 'production']].to_parquet(OUT / 'production.parquet', index=False)
-        note = f'{len(prod):,} production forecasts derived from Alpha Beta × Beta Beta × the served ratio.'
+        # The range (PLAN § 5a #4): 2,000 draws per row through the three intervals. Yield: Alpha Gamma's served band
+        # as a normal in anomaly %; acres: Beta Beta's backtest log residuals for the crop and horizon, bootstrapped;
+        # ratio: this model's backtest logit residuals for the crop, bootstrapped.
+        rng = np.random.default_rng(0); N_DRAWS = 2000
+        band = pd.read_parquet(D.OUT / 'alpha_gamma' / 'forecast.parquet')
+        band['q10'] = np.where(band.served.eq('model'), band.model_q10_pct, band.county_q10_pct); band['q90'] = np.where(band.served.eq('model'), band.model_q90_pct, band.county_q90_pct)
+        prod = prod.merge(band[['fips', 'crop', 'year', 'q10', 'q90']], on=['fips', 'crop', 'year'], how='left')
+        acres_res = pd.read_parquet(D.OUT / 'beta_beta' / 'backtest.parquet'); acres_res['e'] = acres_res.pred - acres_res.y
+        ratio_res = pd.concat(preds_all) if preds_all else pd.DataFrame(); ratio_res['e'] = ratio_res.pred - ratio_res.y
+        lo, hi = np.full(len(prod), np.nan), np.full(len(prod), np.nan)
+        for (crop, h), g in prod.groupby(['crop', 'h']):
+            ea = acres_res[acres_res.crop.eq(crop) & acres_res.h.eq(h)].e.dropna().to_numpy(); er = ratio_res[ratio_res.crop.eq(crop)].e.dropna().to_numpy()
+            if not len(ea) or not len(er):
+                continue
+            idx = g.index.to_numpy()
+            mid = ((g.q10 + g.q90) / 2).to_numpy() / 100; sd = ((g.q90 - g.q10) / 2.563).to_numpy() / 100
+            y = g.yhat.to_numpy()[:, None] * (1 + mid[:, None] + np.nan_to_num(sd)[:, None] * rng.standard_normal((len(g), N_DRAWS)))
+            a = g.acres_planted.to_numpy()[:, None] * np.exp(rng.choice(ea, (len(g), N_DRAWS)))
+            r_logit = np.log(np.clip(g.ratio_served.to_numpy(), 0.01, 0.99) / (1 - np.clip(g.ratio_served.to_numpy(), 0.01, 0.99)))[:, None] + rng.choice(er, (len(g), N_DRAWS))
+            r = 1 / (1 + np.exp(-r_logit))
+            draws = np.maximum(y, 0) * a * r
+            lo[prod.index.get_indexer(idx)] = np.quantile(draws, 0.1, axis=1); hi[prod.index.get_indexer(idx)] = np.quantile(draws, 0.9, axis=1)
+        prod['production_q10'] = lo; prod['production_q90'] = hi
+        prod[['fips', 'crop', 'year', 'h', 'yhat', 'acres_planted', 'ratio_served', 'production', 'production_q10', 'production_q90']].to_parquet(OUT / 'production.parquet', index=False)
+        note = f'{len(prod):,} production forecasts derived from Alpha Beta × Beta Beta × the served ratio, with an 8-in-10 range from {N_DRAWS:,} draws through the yield band, the acreage residuals and the ratio residuals.'
     except FileNotFoundError:
         note = 'Production not derived yet: Alpha Beta or Beta Beta forecasts missing.'
     fc.to_parquet(OUT / 'forecast.parquet', index=False)

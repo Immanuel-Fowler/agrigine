@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from models.alpha_yield.alpha_delta_yield_nowcast.model import FEATURES, INSPECTION, SeasonRows
-from models.alpha_yield.alpha_delta_yield_nowcast.run import BANDS
+from models.alpha_yield.alpha_delta_yield_nowcast.run import BANDS, inspection_list
 from models.common import data as D, metrics as M, registry as R
 from .model import LossWarning, attach_signals
 
@@ -87,12 +87,12 @@ def main():
         if insp:
             ins = pd.concat(insp, ignore_index=True); md = INSPECTION[crop]
             s = score(ins)
-            drought = ins[ins.d2_now.fillna(0) > 0]; n_list = max(len(drought), 1); watch = ins.nlargest(n_list, 'pred')
-            s.update(list_length=int(n_list), catch_model=float(watch.loss.mean()), catch_drought=float(drought.loss.mean()) if len(drought) else None)
+            il = inspection_list(ins, score='pred', lowest=False, flag='loss'); n_list = il.get('list_length', 0)
+            s.update({k: v for k, v in il.items() if k != 'n'})
             if s['catch_drought'] is not None and s['catch_model'] <= s['catch_drought']:
                 s['decision'] = 'baseline'      # the watch list must hold more losses than the drought list
             scores[crop][f'{md[0]}/{md[1]} watch list'] = s
-            notes.append(f"{crop}: on {md[0]}/{md[1]} the warning's watch list ({n_list:,} counties over the ten years, the D2+ list's length) is {s['catch_model']:.0%} losses vs the drought list's {(s['catch_drought'] or float('nan')):.0%}; AUC {s['auc']:.2f} vs {s['auc_drought']:.2f}.")
+            notes.append(f"{crop}: on {md[0]}/{md[1]} the warning's watch list (year by year, {n_list:,} counties over the ten years, the D2+ list's length) is {s.get('catch_model', float('nan')):.0%} losses vs the drought list's {(s.get('catch_drought') or float('nan')):.0%} (model ≥ drought in {s.get('years_model_at_least_drought', '?')} years); AUC {s['auc']:.2f} vs {s['auc_drought']:.2f}.")
         e = scores[crop].get('end of season', {})
         print(f"{crop:9s} pooled: end Brier {e.get('brier_model', float('nan')):.4f} vs D2+ {e.get('brier_baseline', float('nan')):.4f} (skill {e.get('skill', float('nan')):+.0%}, vs loss rate {e.get('skill_vs_loss_rate', float('nan')):+.0%}) AUC {e.get('auc', float('nan')):.3f}; "
               + '; '.join(f"{k} {v['skill']:+.0%}/{v['auc']:.2f}" for k, v in scores[crop].items() if k != 'end of season'), flush=True)
@@ -105,7 +105,7 @@ def main():
         target='1 if the final yield ends ≤ 90% of the trailing trend, on day d of the season', grain='County × crop × day of season', horizon='Every day of the season',
         features=FEATURES, method=f'LightGBM {dict((k, v) for k, v in __import__("models.alpha_yield.alpha_epsilon_loss_warning.model", fromlist=["PARAMS"]).PARAMS.items() if k not in ("verbose", "n_jobs"))}; the season cube plus the D2+ flag, Delta Beta\'s 4- and 8-week drought chance and Alpha Delta\'s nowcast for the day (leave-one-year-out files); the same rows as Alpha Delta (every 7th day of every training season); calibration on the season before the test season, never trained on; 2000–2015 by leave-one-year-out.',
         baseline='The D2+ list on the same day (1 if the county is in severe drought, else 0); also the training seasons\' loss rate.',
-        test='Brier (skill vs the D2+ list), AUC and a 10-bin reliability table by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list (highest predicted chance, same length as the D2+ list) judged by the losses it holds.',
+        test='Brier (skill vs the D2+ list), AUC and a 10-bin reliability table by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list, made year by year (highest predicted chance, as many counties as that year\'s D2+ list), judged by the losses it holds.',
         scores=scores, by_region=by_region, outputs=[str(OUT / f'daily_loss_{c}.npy') for c in scores], notes=notes, deviations=DEVIATIONS, seconds=time.time() - t0))
     print(f'card → {OUT / "card.json"}; {time.time() - t0:.0f} s')
 

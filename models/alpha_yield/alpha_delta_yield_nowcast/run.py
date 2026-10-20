@@ -25,17 +25,22 @@ DEVIATIONS = [
 BANDS = [('first quarter', 0.0, 0.25), ('second quarter', 0.25, 0.5), ('third quarter', 0.5, 0.75), ('last quarter', 0.75, 1.01)]
 
 
-def inspection_list(p: pd.DataFrame) -> dict:
-    """On the inspection date: the model's watch list (lowest predicted anomaly) against the drought list (counties in
-    D2+ that day), same length, judged by the losses (final anomaly ≤ −10%) each catches."""
-    out = {'n': int(len(p)), 'losses': int((p.y <= LOSS_PCT).sum())}
+def inspection_list(p: pd.DataFrame, score: str = 'pred', lowest: bool = True, flag: str | None = None) -> dict:
+    """On the inspection date, year by year: the model's watch list (the n counties with the lowest predicted anomaly, or
+    the highest chance, where n is that year's D2+ count) against the drought list (the counties in D2+ that day), judged
+    by the losses (final anomaly ≤ −10%) each holds, summed over the years. Lists are made per year so a bad year's
+    counties do not crowd out the other years' lists."""
+    is_loss = (p[flag] > 0) if flag else (p.y <= LOSS_PCT)
+    out = {'n': int(len(p)), 'losses': int(is_loss.sum())}
     if not len(p) or out['losses'] == 0:
         return out
-    drought = p[p.d2_now.fillna(0) > 0]
-    n_list = max(int(len(drought)), 1)
-    model = p.nsmallest(n_list, 'pred')
-    out.update(list_length=n_list, catch_model=float((model.y <= LOSS_PCT).mean()), catch_drought=float((drought.y <= LOSS_PCT).mean()) if len(drought) else None,
-               losses_caught_model=int((model.y <= LOSS_PCT).sum()), losses_caught_drought=int((drought.y <= LOSS_PCT).sum()))
+    n_list = caught_m = caught_d = 0; years_won = 0; years = 0
+    for _, g in p.groupby('year'):
+        gl = (g[flag] > 0) if flag else (g.y <= LOSS_PCT)
+        drought = gl[g.d2_now.fillna(0) > 0]; n = max(int(len(drought)), 1)
+        top = (g.nsmallest(n, score) if lowest else g.nlargest(n, score)); tl = (top[flag] > 0) if flag else (top.y <= LOSS_PCT)
+        n_list += n; caught_m += int(tl.sum()); caught_d += int(drought.sum()); years += 1; years_won += int(tl.mean() >= (drought.mean() if len(drought) else 0))
+    out.update(list_length=n_list, catch_model=caught_m / n_list, catch_drought=caught_d / n_list, losses_caught_model=caught_m, losses_caught_drought=caught_d, years_model_at_least_drought=f'{years_won}/{years}')
     return out
 
 
@@ -104,8 +109,8 @@ def main():
             s = scores[crop].get('end of season', {})
             scores[crop][f'{md[0]}/{md[1]} watch list'] = {'n': il['n'], 'mae_model': M.mae(ins.pred, ins.y), 'mae_baseline': M.mae(0 * ins.y, ins.y), 'skill': M.skill(M.mae(ins.pred, ins.y), M.mae(0 * ins.y, ins.y)),
                                                            'decision': M.decide(M.skill(M.mae(ins.pred, ins.y), M.mae(0 * ins.y, ins.y))), 'unit': '% of trend', **{k: v for k, v in il.items() if k != 'n'}}
-            notes.append(f"{crop}: on {md[0]}/{md[1]} the model's watch list (same length as the D2+ list, {il.get('list_length', 0):,} counties over the ten years) catches "
-                         f"{il.get('catch_model', float('nan')):.0%} losses vs the drought list's {il.get('catch_drought') or float('nan'):.0%}.")
+            notes.append(f"{crop}: on {md[0]}/{md[1]} the model's watch list (year by year, {il.get('list_length', 0):,} counties over the ten years, the D2+ list's length) catches "
+                         f"{il.get('catch_model', float('nan')):.0%} losses vs the drought list's {il.get('catch_drought') or float('nan'):.0%} (model ≥ drought in {il.get('years_model_at_least_drought', '?')} years).")
         e = scores[crop].get('end of season', {})
         print(f"{crop:9s} pooled: end-of-season MAE {e.get('mae_model', float('nan')):.2f} vs {e.get('mae_baseline', float('nan')):.2f} (skill {e.get('skill', float('nan')):+.0%}); "
               + '; '.join(f"{k} {v['skill']:+.0%}" for k, v in scores[crop].items() if k != 'end of season'), flush=True)
@@ -117,7 +122,7 @@ def main():
         algorithm='Gradient-boosted trees (LightGBM, Huber loss with δ = 10 points; L1 cannot take monotone constraints in LightGBM) with monotone constraints, one model per crop, trained on every 7th day of every earlier season' + ('; centered on the training mean anomaly' if a.center else '; fitted on the raw anomaly (centering was tested and biased every prediction low)'),
         target='(final yield ÷ trailing trend − 1) × 100 on day d of the season; the trend is the OLS line known the year before (Alpha Beta, h = 1)', grain='County × crop × day of season', horizon='Every day of the season, to its end',
         features=FEATURES, method=f'LightGBM {dict((k, v) for k, v in __import__("models.alpha_yield.alpha_delta_yield_nowcast.model", fromlist=["PARAMS"]).PARAMS.items() if k not in ("verbose", "n_jobs"))}; monotone −1 on heat days, hot nights, flowering heat, 30-day high departure, VPD, DSCI now, DSCI to date, D2+ weeks. Seasons 2000–2015 by leave-one-year-out for the app channels.',
-        baseline='The trend alone (a 0% anomaly).', test='MAE in percentage points by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list (lowest predicted anomaly, same length as the D2+ list) judged by losses ≤ −10% caught.',
+        baseline='The trend alone (a 0% anomaly).', test='MAE in percentage points by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list, made year by year (lowest predicted anomaly, as many counties as that year\'s D2+ list), judged by losses ≤ −10% caught.',
         scores=scores, by_region=by_region, outputs=[str(OUT / f'daily_yield_{c}.npy') for c in scores], notes=notes, deviations=DEVIATIONS, seconds=time.time() - t0))
     print(f'card → {OUT / "card.json"}; {time.time() - t0:.0f} s')
 

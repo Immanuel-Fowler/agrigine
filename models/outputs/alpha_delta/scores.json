@@ -55,10 +55,11 @@
     "unit": "% of trend",
     "losses": 2945,
     "list_length": 1313,
-    "catch_model": 0.5247524752475248,
+    "catch_model": 0.5300837776085301,
     "catch_drought": 0.5171363290175172,
-    "losses_caught_model": 689,
-    "losses_caught_drought": 679
+    "losses_caught_model": 696,
+    "losses_caught_drought": 679,
+    "years_model_at_least_drought": "7/10"
    }
   },
   "soybeans": {
@@ -116,10 +117,11 @@
     "unit": "% of trend",
     "losses": 2950,
     "list_length": 1109,
-    "catch_model": 0.45536519386834984,
+    "catch_model": 0.4932371505861136,
     "catch_drought": 0.5121731289449954,
-    "losses_caught_model": 505,
-    "losses_caught_drought": 568
+    "losses_caught_model": 547,
+    "losses_caught_drought": 568,
+    "years_model_at_least_drought": "6/10"
    }
   },
   "wheat": {
@@ -176,11 +178,12 @@
     "decision": "baseline",
     "unit": "% of trend",
     "losses": 1885,
-    "list_length": 781,
-    "catch_model": 0.469910371318822,
-    "catch_drought": 0.5211267605633803,
-    "losses_caught_model": 367,
-    "losses_caught_drought": 407
+    "list_length": 784,
+    "catch_model": 0.461734693877551,
+    "catch_drought": 0.5191326530612245,
+    "losses_caught_model": 362,
+    "losses_caught_drought": 407,
+    "years_model_at_least_drought": "6/10"
    }
   },
   "sorghum": {
@@ -237,11 +240,12 @@
     "decision": "baseline",
     "unit": "% of trend",
     "losses": 456,
-    "list_length": 220,
-    "catch_model": 0.6318181818181818,
-    "catch_drought": 0.6409090909090909,
-    "losses_caught_model": 139,
-    "losses_caught_drought": 141
+    "list_length": 221,
+    "catch_model": 0.6425339366515838,
+    "catch_drought": 0.6380090497737556,
+    "losses_caught_model": 142,
+    "losses_caught_drought": 141,
+    "years_model_at_least_drought": "7/10"
    }
   },
   "cotton": {
@@ -299,10 +303,11 @@
     "unit": "% of trend",
     "losses": 919,
     "list_length": 372,
-    "catch_model": 0.3682795698924731,
+    "catch_model": 0.4032258064516129,
     "catch_drought": 0.40053763440860213,
-    "losses_caught_model": 137,
-    "losses_caught_drought": 149
+    "losses_caught_model": 150,
+    "losses_caught_drought": 149,
+    "years_model_at_least_drought": "5/10"
    }
   },
   "rice": {
@@ -359,11 +364,12 @@
     "decision": "baseline",
     "unit": "% of trend",
     "losses": 55,
-    "list_length": 54,
-    "catch_model": 0.16666666666666666,
-    "catch_drought": 0.05555555555555555,
-    "losses_caught_model": 9,
-    "losses_caught_drought": 3
+    "list_length": 59,
+    "catch_model": 0.13559322033898305,
+    "catch_drought": 0.05084745762711865,
+    "losses_caught_model": 8,
+    "losses_caught_drought": 3,
+    "years_model_at_least_drought": "9/10"
    }
   }
  },

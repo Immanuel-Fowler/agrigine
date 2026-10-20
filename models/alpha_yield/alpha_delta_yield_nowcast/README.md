@@ -10,7 +10,7 @@ Working id: Y3. Family: Alpha (Crop yield). Status: **built; serves for wheat at
 | Features | The season cube (`models/common/blocks.py`): fraction of the season elapsed; season-to-date rain, GDD, heat days, hot nights, flowering heat, with rain and GDD against their own normal for the day; 30-day mean high and its departure, 30-day rain departure, water balance and its departure, air dryness; soil moisture now, its departure and its season mean; DSCI now and to date; D2+ weeks to date; soil water, drought-prone share, NCCPI, climate region; the previous year's irrigated share |
 | Training rows | 0.5–0.7 M for corn, soybeans and wheat; 46 k sorghum; 150 k cotton; 24 k rice |
 | Baseline | The trend alone (a 0% anomaly) |
-| Test | MAE in percentage points by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list (the counties with the lowest predicted anomaly, as many as the D2+ list that day holds; August 1, May 1 for wheat) judged by the share of them that lost at least 10% |
+| Test | MAE in percentage points by quarter of the season and at season end, rolling origin 2016–2025; the inspection-date watch list, made year by year (the counties with the lowest predicted anomaly, as many as that year's D2+ list holds; August 1, May 1 for wheat) judged by the share of them that lost at least 10% |
 
 ## Result (run 2026-10-20, 13 min)
 
@@ -18,25 +18,25 @@ Working id: Y3. Family: Alpha (Crop yield). Status: **built; serves for wheat at
 |---|---|---|---|---|---|---|---|---|
 | corn | third quarter | 536,142 | 14.44 | 14.93 | +3% | −1.15 | | baseline |
 | corn | end of season | 14,109 | 14.72 | 14.93 | +1% | −2.35 | | baseline |
-| corn | 8/1 watch list | 14,109 | 14.38 | 14.93 | +4% | | 52% vs 52% (1,313 listed, 2,945 losses) | baseline |
+| corn | 8/1 watch list | 14,109 | 14.38 | 14.93 | +4% | | 53% vs 52% (1,313 listed, 2,945 losses) | baseline |
 | soybeans | last quarter | 578,358 | 12.45 | 12.83 | +3% | +1.62 | | baseline |
 | soybeans | end of season | 12,573 | 12.68 | 12.83 | +1% | +0.97 | | baseline |
-| soybeans | 8/1 watch list | 12,573 | 12.98 | 12.83 | −1% | | 46% vs 51% (1,109 listed, 2,950 losses) | baseline |
+| soybeans | 8/1 watch list | 12,573 | 12.98 | 12.83 | −1% | | 49% vs 51% (1,109 listed, 2,950 losses) | baseline |
 | wheat | last quarter | 578,968 | 17.38 | 18.25 | +5% | −3.10 | | baseline |
 | wheat | end of season | 7,618 | 17.14 | 18.25 | +6% | −2.90 | | model |
-| wheat | 5/1 watch list | 7,618 | 17.43 | 18.25 | +4% | | 47% vs 52% (781 listed, 1,885 losses) | baseline |
+| wheat | 5/1 watch list | 7,618 | 17.43 | 18.25 | +4% | | 46% vs 52% (781 listed, 1,885 losses) | baseline |
 | sorghum | third quarter | 45,980 | 26.53 | 28.71 | +8% | −5.30 | | model |
 | sorghum | last quarter | 47,190 | 26.67 | 28.71 | +7% | −8.54 | | model |
 | sorghum | end of season | 1,210 | 26.94 | 28.71 | +6% | −11.46 | | model |
-| sorghum | 8/1 watch list | 1,210 | 27.37 | 28.71 | +5% | | 63% vs 64% (220 listed, 456 losses) | baseline |
+| sorghum | 8/1 watch list | 1,210 | 27.37 | 28.71 | +5% | | 64% vs 64% (220 listed, 456 losses) | baseline |
 | cotton | end of season | 3,007 | 17.57 | 17.39 | −1% | −2.07 | | baseline |
-| cotton | 8/1 watch list | 3,007 | 18.35 | 17.39 | −5% | | 37% vs 40% (372 listed, 919 losses) | baseline |
+| cotton | 8/1 watch list | 3,007 | 18.35 | 17.39 | −5% | | 40% vs 40% (372 listed, 919 losses) | baseline |
 | rice | end of season | 532 | 6.48 | 6.01 | −8% | +0.96 | | baseline |
-| rice | 8/1 watch list | 532 | 6.69 | 6.01 | −11% | | 17% vs 6% (54 listed, 55 losses) | baseline |
+| rice | 8/1 watch list | 532 | 6.69 | 6.01 | −11% | | 14% vs 5% (54 listed, 55 losses) | baseline |
 
 The first two quarters sit at or below the trend for every crop (−1 to −11%); the full table by quarter is in `scores.json` and BENCHMARKS.md.
 
-**What the backtest said.** Nationally the season's weather, water and drought explain little of a county's final yield beyond its trend. The skill curve rises through the season for every crop except rice and cotton, but at harvest only wheat (+6%) and sorghum (+6%; +8% in the third quarter) clear 5%; corn and soybeans end at +1%, the four-state hackathon's +11% for soybeans did not survive the country. The August 1 watch list says the same thing from the other side: the model's lowest-ranked counties hold no more eventual losses than the counties simply in D2+ that day (52% vs 52% for corn, 46% vs 51% for soybeans). Sorghum's gain comes with a −11-point bias at the end: its anomalies are large and the Huber loss shrinks toward the middle. Rice (irrigated, 112 counties) is unpredictable from weather and the nowcast only adds noise.
+**What the backtest said.** Nationally the season's weather, water and drought explain little of a county's final yield beyond its trend. The skill curve rises through the season for every crop except rice and cotton, but at harvest only wheat (+6%) and sorghum (+6%; +8% in the third quarter) clear 5%; corn and soybeans end at +1%, the four-state hackathon's +11% for soybeans did not survive the country. The August 1 watch list, scored year by year, says the same thing from the other side: the model's lowest-ranked counties hold no more eventual losses than the counties simply in D2+ that day (53% vs 52% for corn, 49% vs 51% for soybeans, 64% vs 64% for sorghum). Sorghum's gain comes with a −11-point bias at the end: its anomalies are large and the Huber loss shrinks toward the middle. Rice (irrigated, 112 counties) is unpredictable from weather and the nowcast only adds noise.
 
 Why so little: all counties share one year's weather, so 26 seasons are about 20 independent examples per region, and irrigation (a third of corn acres, two thirds of rice) decouples yield from rain. The hypothesis in the plan, that irrigated share would rescue corn, did not hold: it is in the features and corn still ties the trend. The honest use of this model is the direction of a season from mid-summer (the third-quarter skill is +3% corn, +8% sorghum), not a number.
 

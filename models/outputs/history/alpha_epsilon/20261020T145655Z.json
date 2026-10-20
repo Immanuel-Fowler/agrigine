@@ -1,0 +1,3838 @@
+{
+ "code": "Alpha Epsilon",
+ "working_id": "Y4",
+ "family": "Alpha \u00b7 Crop yield",
+ "name": "Crop-loss warning",
+ "kind": "ml",
+ "algorithm": "Gradient-boosted tree classifier (LightGBM binary, scale_pos_weight for the loss rate, monotone constraints) with isotonic calibration on the year before the test year, one model per crop",
+ "target": "1 if the final yield ends \u2264 90% of the trailing trend, on day d of the season",
+ "grain": "County \u00d7 crop \u00d7 day of season",
+ "horizon": "Every day of the season",
+ "features": [
+  "frac",
+  "rain_std",
+  "rain_std_anom",
+  "gdd_std",
+  "gdd_std_anom",
+  "heat_std",
+  "hotnight_std",
+  "flower_heat",
+  "tmax30",
+  "tmax30_anom",
+  "rain30_anom",
+  "wb30",
+  "wb30_anom",
+  "vpd30",
+  "soil_now",
+  "soil_anom",
+  "soil_std",
+  "dsci_now",
+  "dsci_std",
+  "d2_weeks_std",
+  "aws_100cm_mm",
+  "droughty_pct",
+  "nccpi",
+  "region_code",
+  "irrigated_share"
+ ],
+ "method": "LightGBM {'num_leaves': 15, 'min_data_in_leaf': 200, 'learning_rate': 0.05, 'n_estimators': 300, 'reg_lambda': 2.0, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.9, 'random_state': 0}; the season cube plus the D2+ flag, Delta Beta's 4- and 8-week drought chance and Alpha Delta's nowcast for the day (leave-one-year-out files); the same rows as Alpha Delta (every 7th day of every training season); calibration on the season before the test season, never trained on; 2000\u20132015 by leave-one-year-out.",
+ "baseline": "The D2+ list on the same day (1 if the county is in severe drought, else 0); also the training seasons' loss rate.",
+ "test": "Brier (skill vs the D2+ list), AUC and a 10-bin reliability table by quarter of the season and at season end, rolling origin 2016\u20132025; the inspection-date watch list, made year by year (highest predicted chance, as many counties as that year's D2+ list), judged by the losses it holds.",
+ "scores": {
+  "corn": {
+   "first quarter": {
+    "n": 536142,
+    "positive_rate": 0.208732008934021,
+    "brier_model": 0.17478665809973915,
+    "brier_raw": 0.23544322931074235,
+    "brier_baseline": 0.214478626930925,
+    "brier_loss_rate": 0.16809905701204542,
+    "auc": 0.5218087961015203,
+    "auc_drought": 0.5388201228811565,
+    "unit": "Brier",
+    "skill": 0.18506258362036732,
+    "skill_vs_loss_rate": -0.03978369186933928,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 43389,
+      "mean_pred": 0.07295531651919548,
+      "observed": 0.12171287834644318
+     },
+     {
+      "bin": 1,
+      "n": 264801,
+      "mean_pred": 0.1510727020215806,
+      "observed": 0.22188737988471985
+     },
+     {
+      "bin": 2,
+      "n": 146510,
+      "mean_pred": 0.24429011871740483,
+      "observed": 0.20210906863212585
+     },
+     {
+      "bin": 3,
+      "n": 47017,
+      "mean_pred": 0.33696568814326866,
+      "observed": 0.21432673931121826
+     },
+     {
+      "bin": 4,
+      "n": 15394,
+      "mean_pred": 0.4433531533822397,
+      "observed": 0.21742236614227295
+     },
+     {
+      "bin": 5,
+      "n": 11436,
+      "mean_pred": 0.539781377355567,
+      "observed": 0.24300454556941986
+     },
+     {
+      "bin": 6,
+      "n": 5295,
+      "mean_pred": 0.6334173389670551,
+      "observed": 0.2583569288253784
+     },
+     {
+      "bin": 7,
+      "n": 2045,
+      "mean_pred": 0.7533902506679998,
+      "observed": 0.3002445101737976
+     },
+     {
+      "bin": 8,
+      "n": 101,
+      "mean_pred": 0.8516287383685509,
+      "observed": 0.3465346395969391
+     },
+     {
+      "bin": 9,
+      "n": 154,
+      "mean_pred": 0.9290489121775786,
+      "observed": 0.27272728085517883
+     }
+    ]
+   },
+   "second quarter": {
+    "n": 536142,
+    "positive_rate": 0.208732008934021,
+    "brier_model": 0.17161851891419527,
+    "brier_raw": 0.23011901732192347,
+    "brier_baseline": 0.21566674500412203,
+    "brier_loss_rate": 0.16809905701204542,
+    "auc": 0.607042326269972,
+    "auc_drought": 0.5523711246698758,
+    "unit": "Brier",
+    "skill": 0.2042420869711965,
+    "skill_vs_loss_rate": -0.02093683310726524,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 73142,
+      "mean_pred": 0.06423516685672687,
+      "observed": 0.09689371287822723
+     },
+     {
+      "bin": 1,
+      "n": 232534,
+      "mean_pred": 0.1500024096778895,
+      "observed": 0.19051407277584076
+     },
+     {
+      "bin": 2,
+      "n": 127323,
+      "mean_pred": 0.24398026182384047,
+      "observed": 0.2299191802740097
+     },
+     {
+      "bin": 3,
+      "n": 44493,
+      "mean_pred": 0.33811127357486664,
+      "observed": 0.2736610174179077
+     },
+     {
+      "bin": 4,
+      "n": 17208,
+      "mean_pred": 0.4395490571342751,
+      "observed": 0.27841702103614807
+     },
+     {
+      "bin": 5,
+      "n": 21561,
+      "mean_pred": 0.5485893648406346,
+      "observed": 0.34900978207588196
+     },
+     {
+      "bin": 6,
+      "n": 8413,
+      "mean_pred": 0.6375845211516895,
+      "observed": 0.32128849625587463
+     },
+     {
+      "bin": 7,
+      "n": 5999,
+      "mean_pred": 0.7511712203011918,
+      "observed": 0.2878813147544861
+     },
+     {
+      "bin": 8,
+      "n": 1320,
+      "mean_pred": 0.8480098963241408,
+      "observed": 0.4000000059604645
+     },
+     {
+      "bin": 9,
+      "n": 4149,
+      "mean_pred": 0.9855499149147524,
+      "observed": 0.43335744738578796
+     }
+    ]
+   },
+   "third quarter": {
+    "n": 536142,
+    "positive_rate": 0.208732008934021,
+    "brier_model": 0.15499374783720082,
+    "brier_raw": 0.18924931573054313,
+    "brier_baseline": 0.20645463328744998,
+    "brier_loss_rate": 0.16809905701204542,
+    "auc": 0.6917034822348467,
+    "auc_drought": 0.58481233928413,
+    "unit": "Brier",
+    "skill": 0.24926001722906055,
+    "skill_vs_loss_rate": 0.0779618244610707,
+    "decision": "model",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 123988,
+      "mean_pred": 0.05496834723378369,
+      "observed": 0.07193437963724136
+     },
+     {
+      "bin": 1,
+      "n": 218591,
+      "mean_pred": 0.14911082298652356,
+      "observed": 0.1766083687543869
+     },
+     {
+      "bin": 2,
+      "n": 96448,
+      "mean_pred": 0.24527295428366064,
+      "observed": 0.27802547812461853
+     },
+     {
+      "bin": 3,
+      "n": 39982,
+      "mean_pred": 0.34072680099797004,
+      "observed": 0.3136161267757416
+     },
+     {
+      "bin": 4,
+      "n": 18632,
+      "mean_pred": 0.44132429338977264,
+      "observed": 0.32771575450897217
+     },
+     {
+      "bin": 5,
+      "n": 23102,
+      "mean_pred": 0.5489707421332201,
+      "observed": 0.4987879693508148
+     },
+     {
+      "bin": 6,
+      "n": 7413,
+      "mean_pred": 0.6370167171713367,
+      "observed": 0.44543370604515076
+     },
+     {
+      "bin": 7,
+      "n": 5091,
+      "mean_pred": 0.7525767598817612,
+      "observed": 0.4545275866985321
+     },
+     {
+      "bin": 8,
+      "n": 1032,
+      "mean_pred": 0.85049798975852,
+      "observed": 0.5145348906517029
+     },
+     {
+      "bin": 9,
+      "n": 1863,
+      "mean_pred": 0.9775070839311014,
+      "observed": 0.6741814017295837
+     }
+    ]
+   },
+   "last quarter": {
+    "n": 550251,
+    "positive_rate": 0.208732008934021,
+    "brier_model": 0.15793112022888314,
+    "brier_raw": 0.18925687092030696,
+    "brier_baseline": 0.21442578023483827,
+    "brier_loss_rate": 0.16809905701204542,
+    "auc": 0.6796632855567835,
+    "auc_drought": 0.5840955623778807,
+    "unit": "Brier",
+    "skill": 0.26346953218070324,
+    "skill_vs_loss_rate": 0.060487768128489106,
+    "decision": "model",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 125361,
+      "mean_pred": 0.05189816575059816,
+      "observed": 0.07860498875379562
+     },
+     {
+      "bin": 1,
+      "n": 241780,
+      "mean_pred": 0.14930462393003088,
+      "observed": 0.18590454757213593
+     },
+     {
+      "bin": 2,
+      "n": 87567,
+      "mean_pred": 0.24345233196835608,
+      "observed": 0.2630557119846344
+     },
+     {
+      "bin": 3,
+      "n": 39357,
+      "mean_pred": 0.34080351482274307,
+      "observed": 0.30337679386138916
+     },
+     {
+      "bin": 4,
+      "n": 16812,
+      "mean_pred": 0.4400826764043917,
+      "observed": 0.3360099792480469
+     },
+     {
+      "bin": 5,
+      "n": 21453,
+      "mean_pred": 0.548582496046486,
+      "observed": 0.5326527953147888
+     },
+     {
+      "bin": 6,
+      "n": 6207,
+      "mean_pred": 0.641585328821421,
+      "observed": 0.46850329637527466
+     },
+     {
+      "bin": 7,
+      "n": 7548,
+      "mean_pred": 0.7538975548972463,
+      "observed": 0.4281929135322571
+     },
+     {
+      "bin": 8,
+      "n": 1337,
+      "mean_pred": 0.8445338773929983,
+      "observed": 0.43231114745140076
+     },
+     {
+      "bin": 9,
+      "n": 2829,
+      "mean_pred": 0.9665468901709064,
+      "observed": 0.45387062430381775
+     }
+    ]
+   },
+   "end of season": {
+    "n": 14109,
+    "positive_rate": 0.208732008934021,
+    "brier_model": 0.16020443404436507,
+    "brier_raw": 0.20635759534182702,
+    "brier_baseline": 0.224750159472677,
+    "brier_loss_rate": 0.16809905701204547,
+    "auc": 0.6783639232093943,
+    "auc_drought": 0.5862473759032641,
+    "unit": "Brier",
+    "skill": 0.2871887858934258,
+    "skill_vs_loss_rate": 0.04696411216104979,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 2607,
+      "mean_pred": 0.05640602419161772,
+      "observed": 0.07096279412508011
+     },
+     {
+      "bin": 1,
+      "n": 6080,
+      "mean_pred": 0.15048836172714894,
+      "observed": 0.1694078892469406
+     },
+     {
+      "bin": 2,
+      "n": 2387,
+      "mean_pred": 0.24312554792926144,
+      "observed": 0.2589024007320404
+     },
+     {
+      "bin": 3,
+      "n": 1172,
+      "mean_pred": 0.3420666467766178,
+      "observed": 0.2994880676269531
+     },
+     {
+      "bin": 4,
+      "n": 521,
+      "mean_pred": 0.4402594617756323,
+      "observed": 0.30902111530303955
+     },
+     {
+      "bin": 5,
+      "n": 700,
+      "mean_pred": 0.5503878067203942,
+      "observed": 0.4757142961025238
+     },
+     {
+      "bin": 6,
+      "n": 221,
+      "mean_pred": 0.6433959925303954,
+      "observed": 0.3891402781009674
+     },
+     {
+      "bin": 7,
+      "n": 286,
+      "mean_pred": 0.7558655770812552,
+      "observed": 0.39510488510131836
+     },
+     {
+      "bin": 8,
+      "n": 47,
+      "mean_pred": 0.8444279577657361,
+      "observed": 0.4680851101875305
+     },
+     {
+      "bin": 9,
+      "n": 88,
+      "mean_pred": 0.9543678254546186,
+      "observed": 0.5227272510528564
+     }
+    ]
+   },
+   "8/1 watch list": {
+    "n": 14109,
+    "positive_rate": 0.208732008934021,
+    "brier_model": 0.15809593472143507,
+    "brier_raw": 0.1969213142225608,
+    "brier_baseline": 0.2055425614855766,
+    "brier_loss_rate": 0.16809905701204547,
+    "auc": 0.6771744796973537,
+    "auc_drought": 0.5868852952644901,
+    "unit": "Brier",
+    "skill": 0.23083601966043887,
+    "skill_vs_loss_rate": 0.059507307586464386,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 3125,
+      "mean_pred": 0.057461188632485054,
+      "observed": 0.07295999675989151
+     },
+     {
+      "bin": 1,
+      "n": 5387,
+      "mean_pred": 0.1495108052317224,
+      "observed": 0.17783552408218384
+     },
+     {
+      "bin": 2,
+      "n": 2741,
+      "mean_pred": 0.24651872062745875,
+      "observed": 0.26815029978752136
+     },
+     {
+      "bin": 3,
+      "n": 1141,
+      "mean_pred": 0.3401837692265611,
+      "observed": 0.2997370660305023
+     },
+     {
+      "bin": 4,
+      "n": 623,
+      "mean_pred": 0.44240004624150137,
+      "observed": 0.30337077379226685
+     },
+     {
+      "bin": 5,
+      "n": 642,
+      "mean_pred": 0.5465141478978754,
+      "observed": 0.4423676133155823
+     },
+     {
+      "bin": 6,
+      "n": 213,
+      "mean_pred": 0.6343755676427376,
+      "observed": 0.40375587344169617
+     },
+     {
+      "bin": 7,
+      "n": 154,
+      "mean_pred": 0.7548832715271233,
+      "observed": 0.44805195927619934
+     },
+     {
+      "bin": 8,
+      "n": 34,
+      "mean_pred": 0.8490115685742988,
+      "observed": 0.529411792755127
+     },
+     {
+      "bin": 9,
+      "n": 49,
+      "mean_pred": 0.9738331502474022,
+      "observed": 0.7346938848495483
+     }
+    ],
+    "losses": 2945,
+    "list_length": 1313,
+    "catch_model": 0.5171363290175172,
+    "catch_drought": 0.5171363290175172,
+    "losses_caught_model": 679,
+    "losses_caught_drought": 679,
+    "years_model_at_least_drought": "4/10"
+   }
+  },
+  "soybeans": {
+   "first quarter": {
+    "n": 578358,
+    "positive_rate": 0.2346297651529312,
+    "brier_model": 0.18510599874274805,
+    "brier_raw": 0.23200194981510347,
+    "brier_baseline": 0.2332966778362191,
+    "brier_loss_rate": 0.18107719240354178,
+    "auc": 0.5546944256347748,
+    "auc_drought": 0.5325561521229497,
+    "unit": "Brier",
+    "skill": 0.20656393198750256,
+    "skill_vs_loss_rate": -0.02224910981736361,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 43265,
+      "mean_pred": 0.0674239275138841,
+      "observed": 0.10301629453897476
+     },
+     {
+      "bin": 1,
+      "n": 172930,
+      "mean_pred": 0.15453628265407302,
+      "observed": 0.21912913024425507
+     },
+     {
+      "bin": 2,
+      "n": 173934,
+      "mean_pred": 0.23213384773020787,
+      "observed": 0.27053365111351013
+     },
+     {
+      "bin": 3,
+      "n": 143431,
+      "mean_pred": 0.35877696380750573,
+      "observed": 0.21263882517814636
+     },
+     {
+      "bin": 4,
+      "n": 26134,
+      "mean_pred": 0.45146751839107174,
+      "observed": 0.2893548607826233
+     },
+     {
+      "bin": 5,
+      "n": 8398,
+      "mean_pred": 0.554548616203222,
+      "observed": 0.3891402781009674
+     },
+     {
+      "bin": 6,
+      "n": 8481,
+      "mean_pred": 0.6604800524935256,
+      "observed": 0.4461737871170044
+     },
+     {
+      "bin": 7,
+      "n": 1738,
+      "mean_pred": 0.7408175347184837,
+      "observed": 0.6576524972915649
+     },
+     {
+      "bin": 8,
+      "n": 45,
+      "mean_pred": 0.8523163545789466,
+      "observed": 0.800000011920929
+     },
+     {
+      "bin": 9,
+      "n": 2,
+      "mean_pred": 1.0,
+      "observed": 1.0
+     }
+    ]
+   },
+   "second quarter": {
+    "n": 578358,
+    "positive_rate": 0.2346297651529312,
+    "brier_model": 0.18056268736201347,
+    "brier_raw": 0.21503306300774436,
+    "brier_baseline": 0.23903015087540935,
+    "brier_loss_rate": 0.18107719240354178,
+    "auc": 0.6104453465979164,
+    "auc_drought": 0.5479352074306744,
+    "unit": "Brier",
+    "skill": 0.24460288084690662,
+    "skill_vs_loss_rate": 0.0028413575155379345,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 87443,
+      "mean_pred": 0.05891197099591038,
+      "observed": 0.10020241886377335
+     },
+     {
+      "bin": 1,
+      "n": 165198,
+      "mean_pred": 0.14584765133312105,
+      "observed": 0.21606193482875824
+     },
+     {
+      "bin": 2,
+      "n": 123993,
+      "mean_pred": 0.23482250254392925,
+      "observed": 0.2610873281955719
+     },
+     {
+      "bin": 3,
+      "n": 138985,
+      "mean_pred": 0.35573610904959596,
+      "observed": 0.2444940060377121
+     },
+     {
+      "bin": 4,
+      "n": 30426,
+      "mean_pred": 0.45696371279793935,
+      "observed": 0.36067837476730347
+     },
+     {
+      "bin": 5,
+      "n": 12744,
+      "mean_pred": 0.5559739403409538,
+      "observed": 0.3754708170890808
+     },
+     {
+      "bin": 6,
+      "n": 14454,
+      "mean_pred": 0.6570991363281737,
+      "observed": 0.42507264018058777
+     },
+     {
+      "bin": 7,
+      "n": 4205,
+      "mean_pred": 0.7442738326786291,
+      "observed": 0.5636147260665894
+     },
+     {
+      "bin": 8,
+      "n": 748,
+      "mean_pred": 0.8470928798970349,
+      "observed": 0.6470588445663452
+     },
+     {
+      "bin": 9,
+      "n": 162,
+      "mean_pred": 0.9966109764139006,
+      "observed": 0.8271604776382446
+     }
+    ]
+   },
+   "third quarter": {
+    "n": 578358,
+    "positive_rate": 0.2346297651529312,
+    "brier_model": 0.16767532964536985,
+    "brier_raw": 0.17540816057839134,
+    "brier_baseline": 0.22644797858765678,
+    "brier_loss_rate": 0.18107719240354178,
+    "auc": 0.6778109431271672,
+    "auc_drought": 0.576273399573654,
+    "unit": "Brier",
+    "skill": 0.25954150400833165,
+    "skill_vs_loss_rate": 0.07401187626272143,
+    "decision": "model",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 156629,
+      "mean_pred": 0.0495825792470941,
+      "observed": 0.0979895144701004
+     },
+     {
+      "bin": 1,
+      "n": 155875,
+      "mean_pred": 0.14500097211896823,
+      "observed": 0.2091483622789383
+     },
+     {
+      "bin": 2,
+      "n": 103015,
+      "mean_pred": 0.23707322922055402,
+      "observed": 0.284803181886673
+     },
+     {
+      "bin": 3,
+      "n": 96655,
+      "mean_pred": 0.3508678616234098,
+      "observed": 0.2536444067955017
+     },
+     {
+      "bin": 4,
+      "n": 29921,
+      "mean_pred": 0.4564366570329135,
+      "observed": 0.43487852811813354
+     },
+     {
+      "bin": 5,
+      "n": 12956,
+      "mean_pred": 0.5503212301100929,
+      "observed": 0.4563136696815491
+     },
+     {
+      "bin": 6,
+      "n": 13818,
+      "mean_pred": 0.6544605657154645,
+      "observed": 0.5652047991752625
+     },
+     {
+      "bin": 7,
+      "n": 6226,
+      "mean_pred": 0.7477778160778162,
+      "observed": 0.7079986929893494
+     },
+     {
+      "bin": 8,
+      "n": 2128,
+      "mean_pred": 0.849969876211255,
+      "observed": 0.8317669034004211
+     },
+     {
+      "bin": 9,
+      "n": 1135,
+      "mean_pred": 0.9718466907544971,
+      "observed": 0.866960346698761
+     }
+    ]
+   },
+   "last quarter": {
+    "n": 578358,
+    "positive_rate": 0.2346297651529312,
+    "brier_model": 0.16746061522430492,
+    "brier_raw": 0.18578378418210417,
+    "brier_baseline": 0.22572351380978564,
+    "brier_loss_rate": 0.18107719240354178,
+    "auc": 0.6915496543052663,
+    "auc_drought": 0.6063827968808763,
+    "unit": "Brier",
+    "skill": 0.2581162130701994,
+    "skill_vs_loss_rate": 0.07519763808183788,
+    "decision": "model",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 151068,
+      "mean_pred": 0.04615476772108715,
+      "observed": 0.08687478303909302
+     },
+     {
+      "bin": 1,
+      "n": 142066,
+      "mean_pred": 0.14877550869855458,
+      "observed": 0.19918911159038544
+     },
+     {
+      "bin": 2,
+      "n": 99832,
+      "mean_pred": 0.2391500719987465,
+      "observed": 0.2794795334339142
+     },
+     {
+      "bin": 3,
+      "n": 93407,
+      "mean_pred": 0.3504812238781821,
+      "observed": 0.247090682387352
+     },
+     {
+      "bin": 4,
+      "n": 38021,
+      "mean_pred": 0.45584654514255707,
+      "observed": 0.3851029574871063
+     },
+     {
+      "bin": 5,
+      "n": 15311,
+      "mean_pred": 0.5479301786968624,
+      "observed": 0.4415126442909241
+     },
+     {
+      "bin": 6,
+      "n": 20853,
+      "mean_pred": 0.6520308457155327,
+      "observed": 0.462715208530426
+     },
+     {
+      "bin": 7,
+      "n": 9033,
+      "mean_pred": 0.7525177564807485,
+      "observed": 0.5649285912513733
+     },
+     {
+      "bin": 8,
+      "n": 4866,
+      "mean_pred": 0.8543879695797005,
+      "observed": 0.8142211437225342
+     },
+     {
+      "bin": 9,
+      "n": 3901,
+      "mean_pred": 0.9768164374979578,
+      "observed": 0.8154319524765015
+     }
+    ]
+   },
+   "end of season": {
+    "n": 12573,
+    "positive_rate": 0.2346297651529312,
+    "brier_model": 0.17302439319439447,
+    "brier_raw": 0.1989282123416961,
+    "brier_baseline": 0.24791219279408255,
+    "brier_loss_rate": 0.18107719240354192,
+    "auc": 0.6818118843096607,
+    "auc_drought": 0.5932237030983325,
+    "unit": "Brier",
+    "skill": 0.3020738865469612,
+    "skill_vs_loss_rate": 0.04447163721868008,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 3227,
+      "mean_pred": 0.04458091475586664,
+      "observed": 0.08893709629774094
+     },
+     {
+      "bin": 1,
+      "n": 2917,
+      "mean_pred": 0.1471513170190823,
+      "observed": 0.20466232299804688
+     },
+     {
+      "bin": 2,
+      "n": 1978,
+      "mean_pred": 0.23977094683826516,
+      "observed": 0.26592516899108887
+     },
+     {
+      "bin": 3,
+      "n": 2176,
+      "mean_pred": 0.3509659700398675,
+      "observed": 0.24954044818878174
+     },
+     {
+      "bin": 4,
+      "n": 852,
+      "mean_pred": 0.4554313532241975,
+      "observed": 0.36032864451408386
+     },
+     {
+      "bin": 5,
+      "n": 341,
+      "mean_pred": 0.5490476358211461,
+      "observed": 0.39002931118011475
+     },
+     {
+      "bin": 6,
+      "n": 541,
+      "mean_pred": 0.6475652871024797,
+      "observed": 0.3752310574054718
+     },
+     {
+      "bin": 7,
+      "n": 248,
+      "mean_pred": 0.7534302740406864,
+      "observed": 0.5604838728904724
+     },
+     {
+      "bin": 8,
+      "n": 135,
+      "mean_pred": 0.8578123095121238,
+      "observed": 0.7925925850868225
+     },
+     {
+      "bin": 9,
+      "n": 158,
+      "mean_pred": 0.9770565550131415,
+      "observed": 0.6835442781448364
+     }
+    ]
+   },
+   "8/1 watch list": {
+    "n": 12573,
+    "positive_rate": 0.2346297651529312,
+    "brier_model": 0.17841128824031202,
+    "brier_raw": 0.1953531803536332,
+    "brier_baseline": 0.23248230334844508,
+    "brier_loss_rate": 0.18107719240354192,
+    "auc": 0.6308221298900762,
+    "auc_drought": 0.5681614493524518,
+    "unit": "Brier",
+    "skill": 0.23258120867415566,
+    "skill_vs_loss_rate": 0.014722473481302734,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 2746,
+      "mean_pred": 0.058684184621555315,
+      "observed": 0.10997814685106277
+     },
+     {
+      "bin": 1,
+      "n": 3557,
+      "mean_pred": 0.14329075824518317,
+      "observed": 0.21535001695156097
+     },
+     {
+      "bin": 2,
+      "n": 2439,
+      "mean_pred": 0.23625165832133355,
+      "observed": 0.2915129065513611
+     },
+     {
+      "bin": 3,
+      "n": 2519,
+      "mean_pred": 0.3546033689644878,
+      "observed": 0.24692338705062866
+     },
+     {
+      "bin": 4,
+      "n": 606,
+      "mean_pred": 0.4529021095988848,
+      "observed": 0.3894389569759369
+     },
+     {
+      "bin": 5,
+      "n": 265,
+      "mean_pred": 0.5548032025870414,
+      "observed": 0.3962264060974121
+     },
+     {
+      "bin": 6,
+      "n": 334,
+      "mean_pred": 0.6569795836000607,
+      "observed": 0.416167676448822
+     },
+     {
+      "bin": 7,
+      "n": 96,
+      "mean_pred": 0.7411883503569454,
+      "observed": 0.6458333134651184
+     },
+     {
+      "bin": 8,
+      "n": 6,
+      "mean_pred": 0.841719032584373,
+      "observed": 0.5
+     },
+     {
+      "bin": 9,
+      "n": 5,
+      "mean_pred": 0.991589750681797,
+      "observed": 0.800000011920929
+     }
+    ],
+    "losses": 2950,
+    "list_length": 1109,
+    "catch_model": 0.47520288548241657,
+    "catch_drought": 0.5121731289449954,
+    "losses_caught_model": 527,
+    "losses_caught_drought": 568,
+    "years_model_at_least_drought": "5/10"
+   }
+  },
+  "wheat": {
+   "first quarter": {
+    "n": 573316,
+    "positive_rate": 0.24737143516540527,
+    "brier_model": 0.1844139379350592,
+    "brier_raw": 0.23400053431265488,
+    "brier_baseline": 0.2979595894759609,
+    "brier_loss_rate": 0.1884869550346593,
+    "auc": 0.5978113272469141,
+    "auc_drought": 0.521883906155993,
+    "unit": "Brier",
+    "skill": 0.38107735260543596,
+    "skill_vs_loss_rate": 0.021609013201211336,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 56400,
+      "mean_pred": 0.07350817408035232,
+      "observed": 0.1601773053407669
+     },
+     {
+      "bin": 1,
+      "n": 85489,
+      "mean_pred": 0.1416338518423935,
+      "observed": 0.15805542469024658
+     },
+     {
+      "bin": 2,
+      "n": 233664,
+      "mean_pred": 0.2426560899788988,
+      "observed": 0.24142786860466003
+     },
+     {
+      "bin": 3,
+      "n": 157430,
+      "mean_pred": 0.3444712953142258,
+      "observed": 0.3198755085468292
+     },
+     {
+      "bin": 4,
+      "n": 32431,
+      "mean_pred": 0.4217558795760382,
+      "observed": 0.2709752917289734
+     },
+     {
+      "bin": 5,
+      "n": 1739,
+      "mean_pred": 0.5800058974225094,
+      "observed": 0.392754465341568
+     },
+     {
+      "bin": 6,
+      "n": 4939,
+      "mean_pred": 0.6667847460113014,
+      "observed": 0.47297024726867676
+     },
+     {
+      "bin": 7,
+      "n": 852,
+      "mean_pred": 0.7354951406360432,
+      "observed": 0.5539906024932861
+     },
+     {
+      "bin": 8,
+      "n": 372,
+      "mean_pred": 0.8459526687182798,
+      "observed": 0.6075268983840942
+     },
+     {
+      "bin": 9,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     }
+    ]
+   },
+   "second quarter": {
+    "n": 578968,
+    "positive_rate": 0.24744027853012085,
+    "brier_model": 0.18459616735754178,
+    "brier_raw": 0.22657154515391467,
+    "brier_baseline": 0.2872697627502729,
+    "brier_loss_rate": 0.18851388584342252,
+    "auc": 0.6108727587884064,
+    "auc_drought": 0.5315588453260218,
+    "unit": "Brier",
+    "skill": 0.3574117735530228,
+    "skill_vs_loss_rate": 0.02078212153100889,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 100383,
+      "mean_pred": 0.06723450426217778,
+      "observed": 0.16443023085594177
+     },
+     {
+      "bin": 1,
+      "n": 81796,
+      "mean_pred": 0.14083278083358117,
+      "observed": 0.16071690618991852
+     },
+     {
+      "bin": 2,
+      "n": 183174,
+      "mean_pred": 0.24162011781889223,
+      "observed": 0.22516842186450958
+     },
+     {
+      "bin": 3,
+      "n": 173179,
+      "mean_pred": 0.34836788851188977,
+      "observed": 0.3449667692184448
+     },
+     {
+      "bin": 4,
+      "n": 29775,
+      "mean_pred": 0.4275905889105725,
+      "observed": 0.2762720286846161
+     },
+     {
+      "bin": 5,
+      "n": 3104,
+      "mean_pred": 0.5521011845389494,
+      "observed": 0.2635309398174286
+     },
+     {
+      "bin": 6,
+      "n": 3938,
+      "mean_pred": 0.67164185908939,
+      "observed": 0.43905535340309143
+     },
+     {
+      "bin": 7,
+      "n": 1195,
+      "mean_pred": 0.7389003236955424,
+      "observed": 0.3983263671398163
+     },
+     {
+      "bin": 8,
+      "n": 2418,
+      "mean_pred": 0.8465096894941616,
+      "observed": 0.5669975280761719
+     },
+     {
+      "bin": 9,
+      "n": 6,
+      "mean_pred": 0.9924195911044356,
+      "observed": 0.3333333432674408
+     }
+    ]
+   },
+   "third quarter": {
+    "n": 578968,
+    "positive_rate": 0.24744027853012085,
+    "brier_model": 0.18428012907705885,
+    "brier_raw": 0.22502177722649105,
+    "brier_baseline": 0.25982437716765,
+    "brier_loss_rate": 0.18851388584342252,
+    "auc": 0.6148320382335065,
+    "auc_drought": 0.5578614497592979,
+    "unit": "Brier",
+    "skill": 0.2907511947650959,
+    "skill_vs_loss_rate": 0.022458593686197625,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 110375,
+      "mean_pred": 0.06342475090958903,
+      "observed": 0.16489240527153015
+     },
+     {
+      "bin": 1,
+      "n": 80198,
+      "mean_pred": 0.13955107592659463,
+      "observed": 0.1515623778104782
+     },
+     {
+      "bin": 2,
+      "n": 184624,
+      "mean_pred": 0.24079033565850608,
+      "observed": 0.23246164619922638
+     },
+     {
+      "bin": 3,
+      "n": 165771,
+      "mean_pred": 0.3483641548440177,
+      "observed": 0.351406455039978
+     },
+     {
+      "bin": 4,
+      "n": 25849,
+      "mean_pred": 0.43259609998199355,
+      "observed": 0.2512282729148865
+     },
+     {
+      "bin": 5,
+      "n": 4284,
+      "mean_pred": 0.5443572352667703,
+      "observed": 0.3076564073562622
+     },
+     {
+      "bin": 6,
+      "n": 3086,
+      "mean_pred": 0.6651993912217254,
+      "observed": 0.3697342872619629
+     },
+     {
+      "bin": 7,
+      "n": 972,
+      "mean_pred": 0.7401960045067919,
+      "observed": 0.5
+     },
+     {
+      "bin": 8,
+      "n": 3560,
+      "mean_pred": 0.8467907274117957,
+      "observed": 0.598876416683197
+     },
+     {
+      "bin": 9,
+      "n": 249,
+      "mean_pred": 0.9912625006381365,
+      "observed": 0.654618501663208
+     }
+    ]
+   },
+   "last quarter": {
+    "n": 578968,
+    "positive_rate": 0.24744027853012085,
+    "brier_model": 0.18008986993914478,
+    "brier_raw": 0.21786075861247847,
+    "brier_baseline": 0.24199092177806028,
+    "brier_loss_rate": 0.18851388584342252,
+    "auc": 0.6392533375910778,
+    "auc_drought": 0.5720713223629998,
+    "unit": "Brier",
+    "skill": 0.255799066279385,
+    "skill_vs_loss_rate": 0.04468644772022068,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 109543,
+      "mean_pred": 0.06480483966628475,
+      "observed": 0.16424600780010223
+     },
+     {
+      "bin": 1,
+      "n": 78948,
+      "mean_pred": 0.13918189995311778,
+      "observed": 0.14165019989013672
+     },
+     {
+      "bin": 2,
+      "n": 200741,
+      "mean_pred": 0.24061133409307003,
+      "observed": 0.2193722277879715
+     },
+     {
+      "bin": 3,
+      "n": 153923,
+      "mean_pred": 0.34962643184152187,
+      "observed": 0.353852242231369
+     },
+     {
+      "bin": 4,
+      "n": 23386,
+      "mean_pred": 0.4454242272909651,
+      "observed": 0.4123407304286957
+     },
+     {
+      "bin": 5,
+      "n": 5514,
+      "mean_pred": 0.5369666600856008,
+      "observed": 0.34693506360054016
+     },
+     {
+      "bin": 6,
+      "n": 2233,
+      "mean_pred": 0.6649185654357395,
+      "observed": 0.46215853095054626
+     },
+     {
+      "bin": 7,
+      "n": 1000,
+      "mean_pred": 0.7414294538545869,
+      "observed": 0.574999988079071
+     },
+     {
+      "bin": 8,
+      "n": 2924,
+      "mean_pred": 0.8468017213304092,
+      "observed": 0.6388508677482605
+     },
+     {
+      "bin": 9,
+      "n": 756,
+      "mean_pred": 0.9925091958225385,
+      "observed": 0.7288359999656677
+     }
+    ]
+   },
+   "end of season": {
+    "n": 7618,
+    "positive_rate": 0.24744027853012085,
+    "brier_model": 0.17808381622192657,
+    "brier_raw": 0.2179560409579866,
+    "brier_baseline": 0.25059070622210555,
+    "brier_loss_rate": 0.18851388584342257,
+    "auc": 0.6482953869842842,
+    "auc_drought": 0.5660952621543754,
+    "unit": "Brier",
+    "skill": 0.28934389105362157,
+    "skill_vs_loss_rate": 0.05532785860750389,
+    "decision": "model",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 1380,
+      "mean_pred": 0.06447453567505128,
+      "observed": 0.15797100961208344
+     },
+     {
+      "bin": 1,
+      "n": 962,
+      "mean_pred": 0.13873684676729137,
+      "observed": 0.14345113933086395
+     },
+     {
+      "bin": 2,
+      "n": 2557,
+      "mean_pred": 0.24191380322300868,
+      "observed": 0.20258115231990814
+     },
+     {
+      "bin": 3,
+      "n": 2090,
+      "mean_pred": 0.3474419902011423,
+      "observed": 0.3478468954563141
+     },
+     {
+      "bin": 4,
+      "n": 484,
+      "mean_pred": 0.44023241973221194,
+      "observed": 0.42975205183029175
+     },
+     {
+      "bin": 5,
+      "n": 79,
+      "mean_pred": 0.5345724849967619,
+      "observed": 0.4177215099334717
+     },
+     {
+      "bin": 6,
+      "n": 22,
+      "mean_pred": 0.6717132298729833,
+      "observed": 0.5
+     },
+     {
+      "bin": 7,
+      "n": 19,
+      "mean_pred": 0.7459865342365256,
+      "observed": 0.6315789222717285
+     },
+     {
+      "bin": 8,
+      "n": 11,
+      "mean_pred": 0.8473013628277535,
+      "observed": 0.8181818127632141
+     },
+     {
+      "bin": 9,
+      "n": 14,
+      "mean_pred": 0.9939537095272776,
+      "observed": 0.7857142686843872
+     }
+    ]
+   },
+   "5/1 watch list": {
+    "n": 7618,
+    "positive_rate": 0.24744027853012085,
+    "brier_model": 0.18021190217954924,
+    "brier_raw": 0.21879426066712465,
+    "brier_baseline": 0.2431084274087687,
+    "brier_loss_rate": 0.18851388584342257,
+    "auc": 0.6414837825220546,
+    "auc_drought": 0.5753393842063793,
+    "unit": "Brier",
+    "skill": 0.2587179963262386,
+    "skill_vs_loss_rate": 0.044039109515618735,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 1460,
+      "mean_pred": 0.06764235527553403,
+      "observed": 0.1684931516647339
+     },
+     {
+      "bin": 1,
+      "n": 1068,
+      "mean_pred": 0.1409272553110731,
+      "observed": 0.13014981150627136
+     },
+     {
+      "bin": 2,
+      "n": 2539,
+      "mean_pred": 0.23982495879455443,
+      "observed": 0.21662071347236633
+     },
+     {
+      "bin": 3,
+      "n": 2053,
+      "mean_pred": 0.3504875417061222,
+      "observed": 0.3516804575920105
+     },
+     {
+      "bin": 4,
+      "n": 277,
+      "mean_pred": 0.4445458896102252,
+      "observed": 0.42599278688430786
+     },
+     {
+      "bin": 5,
+      "n": 77,
+      "mean_pred": 0.5367812872093904,
+      "observed": 0.4545454680919647
+     },
+     {
+      "bin": 6,
+      "n": 47,
+      "mean_pred": 0.6660931386198918,
+      "observed": 0.3191489279270172
+     },
+     {
+      "bin": 7,
+      "n": 14,
+      "mean_pred": 0.7417898778190176,
+      "observed": 0.6428571343421936
+     },
+     {
+      "bin": 8,
+      "n": 69,
+      "mean_pred": 0.8464558392102088,
+      "observed": 0.5942028760910034
+     },
+     {
+      "bin": 9,
+      "n": 14,
+      "mean_pred": 1.0,
+      "observed": 0.7142857313156128
+     }
+    ],
+    "losses": 1885,
+    "list_length": 784,
+    "catch_model": 0.47066326530612246,
+    "catch_drought": 0.5191326530612245,
+    "losses_caught_model": 369,
+    "losses_caught_drought": 407,
+    "years_model_at_least_drought": "5/10"
+   }
+  },
+  "sorghum": {
+   "first quarter": {
+    "n": 45980,
+    "positive_rate": 0.37685951590538025,
+    "brier_model": 0.24083581915846827,
+    "brier_raw": 0.25122301765617616,
+    "brier_baseline": 0.33336233144845584,
+    "brier_loss_rate": 0.23596809152798862,
+    "auc": 0.5978547471833493,
+    "auc_drought": 0.5967695987665661,
+    "unit": "Brier",
+    "skill": 0.27755539112040895,
+    "skill_vs_loss_rate": -0.020628753654611254,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 594,
+      "mean_pred": 0.026385098854847258,
+      "observed": 0.13973063230514526
+     },
+     {
+      "bin": 1,
+      "n": 3601,
+      "mean_pred": 0.16631115696197996,
+      "observed": 0.30352678894996643
+     },
+     {
+      "bin": 2,
+      "n": 16505,
+      "mean_pred": 0.2645414259076853,
+      "observed": 0.3090578615665436
+     },
+     {
+      "bin": 3,
+      "n": 12241,
+      "mean_pred": 0.35601060788840266,
+      "observed": 0.442365825176239
+     },
+     {
+      "bin": 4,
+      "n": 1269,
+      "mean_pred": 0.4288072060719049,
+      "observed": 0.5350669622421265
+     },
+     {
+      "bin": 5,
+      "n": 5518,
+      "mean_pred": 0.5544634667797979,
+      "observed": 0.2984777092933655
+     },
+     {
+      "bin": 6,
+      "n": 4835,
+      "mean_pred": 0.6783643135280938,
+      "observed": 0.5191313624382019
+     },
+     {
+      "bin": 7,
+      "n": 1114,
+      "mean_pred": 0.7519915745187461,
+      "observed": 0.6552962064743042
+     },
+     {
+      "bin": 8,
+      "n": 38,
+      "mean_pred": 0.8295541357869856,
+      "observed": 0.2631579041481018
+     },
+     {
+      "bin": 9,
+      "n": 265,
+      "mean_pred": 0.9949875076544998,
+      "observed": 0.22641509771347046
+     }
+    ]
+   },
+   "second quarter": {
+    "n": 45980,
+    "positive_rate": 0.37685951590538025,
+    "brier_model": 0.2399430188203994,
+    "brier_raw": 0.2324920106202419,
+    "brier_baseline": 0.32764245324053937,
+    "brier_loss_rate": 0.23596809152798862,
+    "auc": 0.6021585066746125,
+    "auc_drought": 0.6012793265097687,
+    "unit": "Brier",
+    "skill": 0.2676681045229363,
+    "skill_vs_loss_rate": -0.01684518981643457,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 1511,
+      "mean_pred": 0.022755084260572968,
+      "observed": 0.14030443131923676
+     },
+     {
+      "bin": 1,
+      "n": 4876,
+      "mean_pred": 0.1696403510581761,
+      "observed": 0.3305988609790802
+     },
+     {
+      "bin": 2,
+      "n": 16798,
+      "mean_pred": 0.26620426882294146,
+      "observed": 0.301643043756485
+     },
+     {
+      "bin": 3,
+      "n": 10565,
+      "mean_pred": 0.36092345021392885,
+      "observed": 0.4945574998855591
+     },
+     {
+      "bin": 4,
+      "n": 1267,
+      "mean_pred": 0.4276886029900175,
+      "observed": 0.4719810485839844
+     },
+     {
+      "bin": 5,
+      "n": 5441,
+      "mean_pred": 0.5531301372638115,
+      "observed": 0.29608526825904846
+     },
+     {
+      "bin": 6,
+      "n": 4160,
+      "mean_pred": 0.6780782932995232,
+      "observed": 0.5290865302085876
+     },
+     {
+      "bin": 7,
+      "n": 1106,
+      "mean_pred": 0.7551167328225458,
+      "observed": 0.6618444919586182
+     },
+     {
+      "bin": 8,
+      "n": 39,
+      "mean_pred": 0.8202770784101561,
+      "observed": 0.1538461595773697
+     },
+     {
+      "bin": 9,
+      "n": 217,
+      "mean_pred": 0.9981695206645315,
+      "observed": 0.2949308753013611
+     }
+    ]
+   },
+   "third quarter": {
+    "n": 45980,
+    "positive_rate": 0.37685951590538025,
+    "brier_model": 0.2364676402805413,
+    "brier_raw": 0.22407725859625674,
+    "brier_baseline": 0.32394519356241847,
+    "brier_loss_rate": 0.23596809152798862,
+    "auc": 0.6162609011838693,
+    "auc_drought": 0.6094006786826064,
+    "unit": "Brier",
+    "skill": 0.2700381268815517,
+    "skill_vs_loss_rate": -0.00211701823461774,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 1841,
+      "mean_pred": 0.02699787701629452,
+      "observed": 0.13362303376197815
+     },
+     {
+      "bin": 1,
+      "n": 4447,
+      "mean_pred": 0.16580494798201395,
+      "observed": 0.3418034613132477
+     },
+     {
+      "bin": 2,
+      "n": 18502,
+      "mean_pred": 0.26470937425408064,
+      "observed": 0.29386013746261597
+     },
+     {
+      "bin": 3,
+      "n": 9645,
+      "mean_pred": 0.3624358441221773,
+      "observed": 0.5271124839782715
+     },
+     {
+      "bin": 4,
+      "n": 1139,
+      "mean_pred": 0.4244466882376141,
+      "observed": 0.4670763909816742
+     },
+     {
+      "bin": 5,
+      "n": 5085,
+      "mean_pred": 0.5555839034110102,
+      "observed": 0.27944937348365784
+     },
+     {
+      "bin": 6,
+      "n": 3018,
+      "mean_pred": 0.6781187364260408,
+      "observed": 0.5897945761680603
+     },
+     {
+      "bin": 7,
+      "n": 2027,
+      "mean_pred": 0.7539713046310205,
+      "observed": 0.5964479446411133
+     },
+     {
+      "bin": 8,
+      "n": 125,
+      "mean_pred": 0.8257835151974939,
+      "observed": 0.3919999897480011
+     },
+     {
+      "bin": 9,
+      "n": 151,
+      "mean_pred": 0.972137324569155,
+      "observed": 0.33112582564353943
+     }
+    ]
+   },
+   "last quarter": {
+    "n": 47190,
+    "positive_rate": 0.37685951590538025,
+    "brier_model": 0.23952088886901915,
+    "brier_raw": 0.23861015029685187,
+    "brier_baseline": 0.34685314685314683,
+    "brier_loss_rate": 0.2359680915279886,
+    "auc": 0.6039186746279284,
+    "auc_drought": 0.5920699887002413,
+    "unit": "Brier",
+    "skill": 0.30944582443004554,
+    "skill_vs_loss_rate": -0.01505626170905039,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 2381,
+      "mean_pred": 0.02627980519360234,
+      "observed": 0.14237715303897858
+     },
+     {
+      "bin": 1,
+      "n": 4008,
+      "mean_pred": 0.1626172399955817,
+      "observed": 0.3747504949569702
+     },
+     {
+      "bin": 2,
+      "n": 17815,
+      "mean_pred": 0.2646625934566373,
+      "observed": 0.2994106113910675
+     },
+     {
+      "bin": 3,
+      "n": 10886,
+      "mean_pred": 0.359271349898313,
+      "observed": 0.505052387714386
+     },
+     {
+      "bin": 4,
+      "n": 1018,
+      "mean_pred": 0.426830452492254,
+      "observed": 0.43123772740364075
+     },
+     {
+      "bin": 5,
+      "n": 5338,
+      "mean_pred": 0.5554967525945457,
+      "observed": 0.25927314162254333
+     },
+     {
+      "bin": 6,
+      "n": 2658,
+      "mean_pred": 0.6781115172740024,
+      "observed": 0.5729871988296509
+     },
+     {
+      "bin": 7,
+      "n": 2645,
+      "mean_pred": 0.7564675259788214,
+      "observed": 0.5761814713478088
+     },
+     {
+      "bin": 8,
+      "n": 303,
+      "mean_pred": 0.8337215580890696,
+      "observed": 0.5148515105247498
+     },
+     {
+      "bin": 9,
+      "n": 138,
+      "mean_pred": 0.9678375726463635,
+      "observed": 0.6159420013427734
+     }
+    ]
+   },
+   "end of season": {
+    "n": 1210,
+    "positive_rate": 0.37685951590538025,
+    "brier_model": 0.24158760833219062,
+    "brier_raw": 0.25813490916448045,
+    "brier_baseline": 0.36446280991735536,
+    "brier_loss_rate": 0.23596809152798862,
+    "auc": 0.5980414398064124,
+    "auc_drought": 0.5766845828098097,
+    "unit": "Brier",
+    "skill": 0.3371405757778897,
+    "skill_vs_loss_rate": -0.023814731762304753,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 47,
+      "mean_pred": 0.031299468869522215,
+      "observed": 0.1489361673593521
+     },
+     {
+      "bin": 1,
+      "n": 89,
+      "mean_pred": 0.1584508158996776,
+      "observed": 0.3595505654811859
+     },
+     {
+      "bin": 2,
+      "n": 405,
+      "mean_pred": 0.26766822497831366,
+      "observed": 0.2888889014720917
+     },
+     {
+      "bin": 3,
+      "n": 308,
+      "mean_pred": 0.3571935064838637,
+      "observed": 0.48051947355270386
+     },
+     {
+      "bin": 4,
+      "n": 37,
+      "mean_pred": 0.42792299297188885,
+      "observed": 0.5135135054588318
+     },
+     {
+      "bin": 5,
+      "n": 154,
+      "mean_pred": 0.5567251012879271,
+      "observed": 0.2532467544078827
+     },
+     {
+      "bin": 6,
+      "n": 56,
+      "mean_pred": 0.6783378909028779,
+      "observed": 0.5178571343421936
+     },
+     {
+      "bin": 7,
+      "n": 92,
+      "mean_pred": 0.7558208842907785,
+      "observed": 0.554347813129425
+     },
+     {
+      "bin": 8,
+      "n": 13,
+      "mean_pred": 0.8258440654368258,
+      "observed": 0.4615384638309479
+     },
+     {
+      "bin": 9,
+      "n": 9,
+      "mean_pred": 0.964167265575054,
+      "observed": 0.8888888955116272
+     }
+    ]
+   },
+   "8/1 watch list": {
+    "n": 1210,
+    "positive_rate": 0.37685951590538025,
+    "brier_model": 0.2367608226592277,
+    "brier_raw": 0.22612999596822675,
+    "brier_baseline": 0.3256198347107438,
+    "brier_loss_rate": 0.23596809152798862,
+    "auc": 0.6091386872353297,
+    "auc_drought": 0.6022179952533854,
+    "unit": "Brier",
+    "skill": 0.2728918898028794,
+    "skill_vs_loss_rate": -0.00335948443751799,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 47,
+      "mean_pred": 0.02554472047588444,
+      "observed": 0.12765957415103912
+     },
+     {
+      "bin": 1,
+      "n": 141,
+      "mean_pred": 0.1690002197884204,
+      "observed": 0.3120567500591278
+     },
+     {
+      "bin": 2,
+      "n": 447,
+      "mean_pred": 0.26624455744418374,
+      "observed": 0.304250568151474
+     },
+     {
+      "bin": 3,
+      "n": 261,
+      "mean_pred": 0.36248883920169384,
+      "observed": 0.5210728049278259
+     },
+     {
+      "bin": 4,
+      "n": 37,
+      "mean_pred": 0.4250218010980404,
+      "observed": 0.4324324429035187
+     },
+     {
+      "bin": 5,
+      "n": 138,
+      "mean_pred": 0.5538698361290174,
+      "observed": 0.28260868787765503
+     },
+     {
+      "bin": 6,
+      "n": 101,
+      "mean_pred": 0.6777850099237847,
+      "observed": 0.5346534848213196
+     },
+     {
+      "bin": 7,
+      "n": 34,
+      "mean_pred": 0.7587283872058608,
+      "observed": 0.7058823704719543
+     },
+     {
+      "bin": 8,
+      "n": 2,
+      "mean_pred": 0.8103499677717858,
+      "observed": 0.0
+     },
+     {
+      "bin": 9,
+      "n": 2,
+      "mean_pred": 1.0,
+      "observed": 0.5
+     }
+    ],
+    "losses": 456,
+    "list_length": 221,
+    "catch_model": 0.6244343891402715,
+    "catch_drought": 0.6380090497737556,
+    "losses_caught_model": 138,
+    "losses_caught_drought": 141,
+    "years_model_at_least_drought": "6/10"
+   }
+  },
+  "cotton": {
+   "first quarter": {
+    "n": 150350,
+    "positive_rate": 0.3056202232837677,
+    "brier_model": 0.22356482812692266,
+    "brier_raw": 0.2500150910110964,
+    "brier_baseline": 0.33080146325241105,
+    "brier_loss_rate": 0.212429090681149,
+    "auc": 0.5146595224694508,
+    "auc_drought": 0.5291243970415953,
+    "unit": "Brier",
+    "skill": 0.3241721909907749,
+    "skill_vs_loss_rate": -0.05242096273192698,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 610,
+      "mean_pred": 0.026860322789248048,
+      "observed": 0.3016393482685089
+     },
+     {
+      "bin": 1,
+      "n": 15836,
+      "mean_pred": 0.17495294032480171,
+      "observed": 0.26749178767204285
+     },
+     {
+      "bin": 2,
+      "n": 27439,
+      "mean_pred": 0.2504402359545484,
+      "observed": 0.29738694429397583
+     },
+     {
+      "bin": 3,
+      "n": 64085,
+      "mean_pred": 0.3426644374600769,
+      "observed": 0.31152376532554626
+     },
+     {
+      "bin": 4,
+      "n": 36372,
+      "mean_pred": 0.43988292344638336,
+      "observed": 0.3127955496311188
+     },
+     {
+      "bin": 5,
+      "n": 3417,
+      "mean_pred": 0.5372724394920297,
+      "observed": 0.2642669081687927
+     },
+     {
+      "bin": 6,
+      "n": 754,
+      "mean_pred": 0.6188568097370426,
+      "observed": 0.4031830132007599
+     },
+     {
+      "bin": 7,
+      "n": 6,
+      "mean_pred": 0.7405083327500263,
+      "observed": 0.8333333134651184
+     },
+     {
+      "bin": 8,
+      "n": 1,
+      "mean_pred": 0.8369306590767619,
+      "observed": 1.0
+     },
+     {
+      "bin": 9,
+      "n": 1830,
+      "mean_pred": 0.9999968404625041,
+      "observed": 0.44590163230895996
+     }
+    ]
+   },
+   "second quarter": {
+    "n": 150350,
+    "positive_rate": 0.3056202232837677,
+    "brier_model": 0.22769293146811725,
+    "brier_raw": 0.252267693431372,
+    "brier_baseline": 0.3327569005653475,
+    "brier_loss_rate": 0.212429090681149,
+    "auc": 0.5072281105774643,
+    "auc_drought": 0.5176948123689333,
+    "unit": "Brier",
+    "skill": 0.31573791232797466,
+    "skill_vs_loss_rate": -0.07185381596289409,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 1571,
+      "mean_pred": 0.018873495402034868,
+      "observed": 0.245066836476326
+     },
+     {
+      "bin": 1,
+      "n": 14284,
+      "mean_pred": 0.17737863623229502,
+      "observed": 0.24194903671741486
+     },
+     {
+      "bin": 2,
+      "n": 29957,
+      "mean_pred": 0.25730359254082796,
+      "observed": 0.3302733898162842
+     },
+     {
+      "bin": 3,
+      "n": 60569,
+      "mean_pred": 0.3447003644285823,
+      "observed": 0.3043966293334961
+     },
+     {
+      "bin": 4,
+      "n": 35429,
+      "mean_pred": 0.43850547789279964,
+      "observed": 0.31389540433883667
+     },
+     {
+      "bin": 5,
+      "n": 5178,
+      "mean_pred": 0.5245971472329818,
+      "observed": 0.2740440368652344
+     },
+     {
+      "bin": 6,
+      "n": 707,
+      "mean_pred": 0.6223853259744798,
+      "observed": 0.22913719713687897
+     },
+     {
+      "bin": 7,
+      "n": 34,
+      "mean_pred": 0.7367738372843315,
+      "observed": 0.14705882966518402
+     },
+     {
+      "bin": 8,
+      "n": 19,
+      "mean_pred": 0.8839430461073419,
+      "observed": 0.0
+     },
+     {
+      "bin": 9,
+      "n": 2602,
+      "mean_pred": 0.9998429486040922,
+      "observed": 0.41160646080970764
+     }
+    ]
+   },
+   "third quarter": {
+    "n": 150350,
+    "positive_rate": 0.3056202232837677,
+    "brier_model": 0.22376328762890016,
+    "brier_raw": 0.25206293891541903,
+    "brier_baseline": 0.3180246092450948,
+    "brier_loss_rate": 0.212429090681149,
+    "auc": 0.5371697212737484,
+    "auc_drought": 0.5472678219287165,
+    "unit": "Brier",
+    "skill": 0.29639631297699176,
+    "skill_vs_loss_rate": -0.05335520154705886,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 1946,
+      "mean_pred": 0.013899149755908485,
+      "observed": 0.21479958295822144
+     },
+     {
+      "bin": 1,
+      "n": 13893,
+      "mean_pred": 0.1780807049659711,
+      "observed": 0.20578709244728088
+     },
+     {
+      "bin": 2,
+      "n": 31158,
+      "mean_pred": 0.2531765224201707,
+      "observed": 0.30765774846076965
+     },
+     {
+      "bin": 3,
+      "n": 56629,
+      "mean_pred": 0.34504896808301827,
+      "observed": 0.30984124541282654
+     },
+     {
+      "bin": 4,
+      "n": 34397,
+      "mean_pred": 0.44115847557980536,
+      "observed": 0.3224990665912628
+     },
+     {
+      "bin": 5,
+      "n": 7931,
+      "mean_pred": 0.522774647104095,
+      "observed": 0.3337536156177521
+     },
+     {
+      "bin": 6,
+      "n": 1615,
+      "mean_pred": 0.6231949443963108,
+      "observed": 0.37523218989372253
+     },
+     {
+      "bin": 7,
+      "n": 171,
+      "mean_pred": 0.7233290935109242,
+      "observed": 0.2982456088066101
+     },
+     {
+      "bin": 8,
+      "n": 56,
+      "mean_pred": 0.8502750563871038,
+      "observed": 0.0535714291036129
+     },
+     {
+      "bin": 9,
+      "n": 2554,
+      "mean_pred": 0.9999301442592622,
+      "observed": 0.4467501938343048
+     }
+    ]
+   },
+   "last quarter": {
+    "n": 150350,
+    "positive_rate": 0.3056202232837677,
+    "brier_model": 0.22538637146363874,
+    "brier_raw": 0.2510091302879314,
+    "brier_baseline": 0.35100764881942137,
+    "brier_loss_rate": 0.212429090681149,
+    "auc": 0.5519656629519843,
+    "auc_drought": 0.5297135087697356,
+    "unit": "Brier",
+    "skill": 0.35788757817186334,
+    "skill_vs_loss_rate": -0.060995792718137265,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 2638,
+      "mean_pred": 0.015157134389263792,
+      "observed": 0.2896133363246918
+     },
+     {
+      "bin": 1,
+      "n": 13856,
+      "mean_pred": 0.17510163405175394,
+      "observed": 0.22553406655788422
+     },
+     {
+      "bin": 2,
+      "n": 27487,
+      "mean_pred": 0.2528161665594695,
+      "observed": 0.2705642580986023
+     },
+     {
+      "bin": 3,
+      "n": 54343,
+      "mean_pred": 0.3464009367563265,
+      "observed": 0.3070864677429199
+     },
+     {
+      "bin": 4,
+      "n": 37597,
+      "mean_pred": 0.4414543192933218,
+      "observed": 0.33255311846733093
+     },
+     {
+      "bin": 5,
+      "n": 8367,
+      "mean_pred": 0.5247388516221282,
+      "observed": 0.32508665323257446
+     },
+     {
+      "bin": 6,
+      "n": 1626,
+      "mean_pred": 0.6280374604687955,
+      "observed": 0.3782287836074829
+     },
+     {
+      "bin": 7,
+      "n": 399,
+      "mean_pred": 0.7238851051508801,
+      "observed": 0.4661654233932495
+     },
+     {
+      "bin": 8,
+      "n": 116,
+      "mean_pred": 0.8456639831941092,
+      "observed": 0.2931034564971924
+     },
+     {
+      "bin": 9,
+      "n": 3921,
+      "mean_pred": 0.9998849027874639,
+      "observed": 0.47895944118499756
+     }
+    ]
+   },
+   "end of season": {
+    "n": 3007,
+    "positive_rate": 0.3056202232837677,
+    "brier_model": 0.22675507776844786,
+    "brier_raw": 0.2638586026052105,
+    "brier_baseline": 0.3854339873628201,
+    "brier_loss_rate": 0.21242909068114899,
+    "auc": 0.5486087659833486,
+    "auc_drought": 0.5095420642961074,
+    "unit": "Brier",
+    "skill": 0.4116889397327673,
+    "skill_vs_loss_rate": -0.06743891357517429,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 44,
+      "mean_pred": 0.020554012173330357,
+      "observed": 0.34090909361839294
+     },
+     {
+      "bin": 1,
+      "n": 287,
+      "mean_pred": 0.1735133194247663,
+      "observed": 0.23344947397708893
+     },
+     {
+      "bin": 2,
+      "n": 501,
+      "mean_pred": 0.2528811575783241,
+      "observed": 0.257485032081604
+     },
+     {
+      "bin": 3,
+      "n": 1065,
+      "mean_pred": 0.34667446887988274,
+      "observed": 0.3079812228679657
+     },
+     {
+      "bin": 4,
+      "n": 761,
+      "mean_pred": 0.44078020422198494,
+      "observed": 0.33639946579933167
+     },
+     {
+      "bin": 5,
+      "n": 220,
+      "mean_pred": 0.5215470965181337,
+      "observed": 0.290909081697464
+     },
+     {
+      "bin": 6,
+      "n": 30,
+      "mean_pred": 0.6270272288809678,
+      "observed": 0.3333333432674408
+     },
+     {
+      "bin": 7,
+      "n": 9,
+      "mean_pred": 0.7200425093372167,
+      "observed": 0.7777777910232544
+     },
+     {
+      "bin": 8,
+      "n": 3,
+      "mean_pred": 0.860990860990861,
+      "observed": 0.3333333432674408
+     },
+     {
+      "bin": 9,
+      "n": 87,
+      "mean_pred": 1.0,
+      "observed": 0.48275861144065857
+     }
+    ]
+   },
+   "8/1 watch list": {
+    "n": 3007,
+    "positive_rate": 0.3056202232837677,
+    "brier_model": 0.22450366360369817,
+    "brier_raw": 0.2546441458103859,
+    "brier_baseline": 0.3302294645826405,
+    "brier_loss_rate": 0.21242909068114899,
+    "auc": 0.5235476884336214,
+    "auc_drought": 0.5276659933544291,
+    "unit": "Brier",
+    "skill": 0.32015859369957667,
+    "skill_vs_loss_rate": -0.05684048678941456,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 26,
+      "mean_pred": 0.021360960218673716,
+      "observed": 0.26923078298568726
+     },
+     {
+      "bin": 1,
+      "n": 310,
+      "mean_pred": 0.1779009147815862,
+      "observed": 0.2290322631597519
+     },
+     {
+      "bin": 2,
+      "n": 648,
+      "mean_pred": 0.2494584101804111,
+      "observed": 0.31018519401550293
+     },
+     {
+      "bin": 3,
+      "n": 1160,
+      "mean_pred": 0.34290965479570756,
+      "observed": 0.30603447556495667
+     },
+     {
+      "bin": 4,
+      "n": 648,
+      "mean_pred": 0.4415009068211215,
+      "observed": 0.327160507440567
+     },
+     {
+      "bin": 5,
+      "n": 145,
+      "mean_pred": 0.5222642777806278,
+      "observed": 0.32413792610168457
+     },
+     {
+      "bin": 6,
+      "n": 23,
+      "mean_pred": 0.6187275253350767,
+      "observed": 0.260869562625885
+     },
+     {
+      "bin": 7,
+      "n": 2,
+      "mean_pred": 0.7403846153846154,
+      "observed": 0.0
+     },
+     {
+      "bin": 8,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 9,
+      "n": 45,
+      "mean_pred": 1.0,
+      "observed": 0.4444444477558136
+     }
+    ],
+    "losses": 919,
+    "list_length": 372,
+    "catch_model": 0.4220430107526882,
+    "catch_drought": 0.40053763440860213,
+    "losses_caught_model": 157,
+    "losses_caught_drought": 149,
+    "years_model_at_least_drought": "6/10"
+   }
+  },
+  "rice": {
+   "first quarter": {
+    "n": 23940,
+    "positive_rate": 0.10338345915079117,
+    "brier_model": 0.1009320258003625,
+    "brier_raw": 0.17782565055559638,
+    "brier_baseline": 0.1595655806182122,
+    "brier_loss_rate": 0.09336530018299853,
+    "auc": 0.4879662123212087,
+    "auc_drought": 0.5276496622408572,
+    "unit": "Brier",
+    "skill": 0.3674574089893512,
+    "skill_vs_loss_rate": -0.08104430235358295,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 11555,
+      "mean_pred": 0.041716735996029014,
+      "observed": 0.10272609442472458
+     },
+     {
+      "bin": 1,
+      "n": 8982,
+      "mean_pred": 0.15235082429348826,
+      "observed": 0.10777109861373901
+     },
+     {
+      "bin": 2,
+      "n": 2778,
+      "mean_pred": 0.22399183890194277,
+      "observed": 0.08531317859888077
+     },
+     {
+      "bin": 3,
+      "n": 533,
+      "mean_pred": 0.33031539211133953,
+      "observed": 0.11444652825593948
+     },
+     {
+      "bin": 4,
+      "n": 20,
+      "mean_pred": 0.41451949316823666,
+      "observed": 0.30000001192092896
+     },
+     {
+      "bin": 5,
+      "n": 27,
+      "mean_pred": 0.5443413545973224,
+      "observed": 0.5925925970077515
+     },
+     {
+      "bin": 6,
+      "n": 2,
+      "mean_pred": 0.6793581592659628,
+      "observed": 0.0
+     },
+     {
+      "bin": 7,
+      "n": 3,
+      "mean_pred": 0.7437069811748146,
+      "observed": 0.0
+     },
+     {
+      "bin": 8,
+      "n": 1,
+      "mean_pred": 0.8416929457458613,
+      "observed": 0.0
+     },
+     {
+      "bin": 9,
+      "n": 39,
+      "mean_pred": 0.9978056197798156,
+      "observed": 0.0
+     }
+    ]
+   },
+   "second quarter": {
+    "n": 24472,
+    "positive_rate": 0.10338345915079117,
+    "brier_model": 0.10482003535877073,
+    "brier_raw": 0.17007147100150552,
+    "brier_baseline": 0.14645308924485126,
+    "brier_loss_rate": 0.09336530018299855,
+    "auc": 0.4864502643152284,
+    "auc_drought": 0.5167201133567008,
+    "unit": "Brier",
+    "skill": 0.28427569606589365,
+    "skill_vs_loss_rate": -0.12268728481909852,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 12997,
+      "mean_pred": 0.03877378282567365,
+      "observed": 0.10025390237569809
+     },
+     {
+      "bin": 1,
+      "n": 8584,
+      "mean_pred": 0.15210796309559232,
+      "observed": 0.10973905026912689
+     },
+     {
+      "bin": 2,
+      "n": 2331,
+      "mean_pred": 0.2223702937354512,
+      "observed": 0.10596310347318649
+     },
+     {
+      "bin": 3,
+      "n": 374,
+      "mean_pred": 0.32333423666903593,
+      "observed": 0.04545454680919647
+     },
+     {
+      "bin": 4,
+      "n": 32,
+      "mean_pred": 0.40107983283207815,
+      "observed": 0.5
+     },
+     {
+      "bin": 5,
+      "n": 8,
+      "mean_pred": 0.547933441934304,
+      "observed": 0.0
+     },
+     {
+      "bin": 6,
+      "n": 1,
+      "mean_pred": 0.6656591437872659,
+      "observed": 1.0
+     },
+     {
+      "bin": 7,
+      "n": 1,
+      "mean_pred": 0.7961781202210774,
+      "observed": 1.0
+     },
+     {
+      "bin": 8,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 9,
+      "n": 144,
+      "mean_pred": 1.0,
+      "observed": 0.02083333395421505
+     }
+    ]
+   },
+   "third quarter": {
+    "n": 24472,
+    "positive_rate": 0.10338345915079117,
+    "brier_model": 0.10103289089595113,
+    "brier_raw": 0.1641295134883501,
+    "brier_baseline": 0.16745668519123896,
+    "brier_loss_rate": 0.09336530018299855,
+    "auc": 0.5106057904003477,
+    "auc_drought": 0.4892717163430863,
+    "unit": "Brier",
+    "skill": 0.3966625412382342,
+    "skill_vs_loss_rate": -0.08212462979205237,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 12906,
+      "mean_pred": 0.03465478951033213,
+      "observed": 0.09778397530317307
+     },
+     {
+      "bin": 1,
+      "n": 8691,
+      "mean_pred": 0.1516792603181519,
+      "observed": 0.10838798433542252
+     },
+     {
+      "bin": 2,
+      "n": 2245,
+      "mean_pred": 0.21995806419073186,
+      "observed": 0.10423162579536438
+     },
+     {
+      "bin": 3,
+      "n": 400,
+      "mean_pred": 0.32550014311744035,
+      "observed": 0.14000000059604645
+     },
+     {
+      "bin": 4,
+      "n": 62,
+      "mean_pred": 0.4248002995633254,
+      "observed": 0.19354838132858276
+     },
+     {
+      "bin": 5,
+      "n": 106,
+      "mean_pred": 0.5468540377169816,
+      "observed": 0.22641509771347046
+     },
+     {
+      "bin": 6,
+      "n": 1,
+      "mean_pred": 0.6770864060788616,
+      "observed": 0.0
+     },
+     {
+      "bin": 7,
+      "n": 1,
+      "mean_pred": 0.7205590457751816,
+      "observed": 0.0
+     },
+     {
+      "bin": 8,
+      "n": 3,
+      "mean_pred": 0.8209646688007691,
+      "observed": 0.0
+     },
+     {
+      "bin": 9,
+      "n": 57,
+      "mean_pred": 1.0,
+      "observed": 0.0
+     }
+    ]
+   },
+   "last quarter": {
+    "n": 24472,
+    "positive_rate": 0.10338345915079117,
+    "brier_model": 0.09900821271107416,
+    "brier_raw": 0.1439472627603111,
+    "brier_baseline": 0.20178162798300098,
+    "brier_loss_rate": 0.09336530018299855,
+    "auc": 0.5182221148604856,
+    "auc_drought": 0.487614454636604,
+    "unit": "Brier",
+    "skill": 0.5093298943974469,
+    "skill_vs_loss_rate": -0.060439076584291485,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 13681,
+      "mean_pred": 0.031051697331779714,
+      "observed": 0.09451063722372055
+     },
+     {
+      "bin": 1,
+      "n": 8245,
+      "mean_pred": 0.15257213079938634,
+      "observed": 0.11510006338357925
+     },
+     {
+      "bin": 2,
+      "n": 2039,
+      "mean_pred": 0.22165204576455177,
+      "observed": 0.06718979775905609
+     },
+     {
+      "bin": 3,
+      "n": 389,
+      "mean_pred": 0.3403127492450555,
+      "observed": 0.3084833025932312
+     },
+     {
+      "bin": 4,
+      "n": 21,
+      "mean_pred": 0.45347501820078323,
+      "observed": 0.6666666865348816
+     },
+     {
+      "bin": 5,
+      "n": 63,
+      "mean_pred": 0.5504992327357238,
+      "observed": 0.2698412835597992
+     },
+     {
+      "bin": 6,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 7,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 8,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 9,
+      "n": 34,
+      "mean_pred": 1.0,
+      "observed": 0.0
+     }
+    ]
+   },
+   "end of season": {
+    "n": 532,
+    "positive_rate": 0.10338345915079117,
+    "brier_model": 0.10008612177428285,
+    "brier_raw": 0.14262024291922876,
+    "brier_baseline": 0.2462406015037594,
+    "brier_loss_rate": 0.09336530018299853,
+    "auc": 0.534019439679817,
+    "auc_drought": 0.48467695826186397,
+    "unit": "Brier",
+    "skill": 0.5935433833288666,
+    "skill_vs_loss_rate": -0.07198414805191344,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 290,
+      "mean_pred": 0.030764866752230856,
+      "observed": 0.09310344606637955
+     },
+     {
+      "bin": 1,
+      "n": 184,
+      "mean_pred": 0.15206166357611267,
+      "observed": 0.11413043737411499
+     },
+     {
+      "bin": 2,
+      "n": 44,
+      "mean_pred": 0.2248800773609436,
+      "observed": 0.09090909361839294
+     },
+     {
+      "bin": 3,
+      "n": 10,
+      "mean_pred": 0.3383525480367585,
+      "observed": 0.30000001192092896
+     },
+     {
+      "bin": 4,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 5,
+      "n": 3,
+      "mean_pred": 0.5454954394422555,
+      "observed": 0.0
+     },
+     {
+      "bin": 6,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 7,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 8,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 9,
+      "n": 1,
+      "mean_pred": 1.0,
+      "observed": 0.0
+     }
+    ]
+   },
+   "8/1 watch list": {
+    "n": 532,
+    "positive_rate": 0.10338345915079117,
+    "brier_model": 0.10167352542717979,
+    "brier_raw": 0.1652851401904971,
+    "brier_baseline": 0.19360902255639098,
+    "brier_loss_rate": 0.09336530018299853,
+    "auc": 0.49834190966266434,
+    "auc_drought": 0.4738136077758719,
+    "unit": "Brier",
+    "skill": 0.47485130556058597,
+    "skill_vs_loss_rate": -0.08898622108960086,
+    "decision": "baseline",
+    "reliability": [
+     {
+      "bin": 0,
+      "n": 291,
+      "mean_pred": 0.03233227265710334,
+      "observed": 0.10309278219938278
+     },
+     {
+      "bin": 1,
+      "n": 178,
+      "mean_pred": 0.1529214591216274,
+      "observed": 0.10112359374761581
+     },
+     {
+      "bin": 2,
+      "n": 47,
+      "mean_pred": 0.2170212354742772,
+      "observed": 0.10638298094272614
+     },
+     {
+      "bin": 3,
+      "n": 12,
+      "mean_pred": 0.333237090517612,
+      "observed": 0.1666666716337204
+     },
+     {
+      "bin": 4,
+      "n": 2,
+      "mean_pred": 0.41763796697936983,
+      "observed": 0.0
+     },
+     {
+      "bin": 5,
+      "n": 1,
+      "mean_pred": 0.5555555555555556,
+      "observed": 0.0
+     },
+     {
+      "bin": 6,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 7,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 8,
+      "n": 0,
+      "mean_pred": null,
+      "observed": null
+     },
+     {
+      "bin": 9,
+      "n": 1,
+      "mean_pred": 1.0,
+      "observed": 0.0
+     }
+    ],
+    "losses": 55,
+    "list_length": 59,
+    "catch_model": 0.1016949152542373,
+    "catch_drought": 0.05084745762711865,
+    "losses_caught_model": 6,
+    "losses_caught_drought": 3,
+    "years_model_at_least_drought": "10/10"
+   }
+  }
+ },
+ "by_region": {
+  "corn": {
+   "first quarter": {
+    "Northeast": {
+     "n": 41572,
+     "skill": 0.2079518937109308,
+     "auc": 0.4640219527092316
+    },
+    "Northern Plains": {
+     "n": 56962,
+     "skill": 0.0985334208389872,
+     "auc": 0.5769884232017448
+    },
+    "Northwest": {
+     "n": 4560,
+     "skill": 0.6391437469307691,
+     "auc": 0.468657389086752
+    },
+    "Ohio Valley": {
+     "n": 160474,
+     "skill": 0.10774031912808202,
+     "auc": 0.5726937788839159
+    },
+    "South": {
+     "n": 83334,
+     "skill": 0.26201174513549297,
+     "auc": 0.5254686441540434
+    },
+    "Southeast": {
+     "n": 79572,
+     "skill": 0.21790547342877775,
+     "auc": 0.41717627369531585
+    },
+    "Southwest": {
+     "n": 6232,
+     "skill": 0.3414364367269347,
+     "auc": 0.48522551110228057
+    },
+    "Upper Midwest": {
+     "n": 102144,
+     "skill": 0.10608467377027475,
+     "auc": 0.477531571740323
+    },
+    "West": {
+     "n": 1292,
+     "skill": 0.4795824361782942,
+     "auc": 0.3452373457567363
+    }
+   },
+   "second quarter": {
+    "Northeast": {
+     "n": 41572,
+     "skill": 0.2174686512363868,
+     "auc": 0.5508327889870288
+    },
+    "Northern Plains": {
+     "n": 56962,
+     "skill": 0.15159936386814776,
+     "auc": 0.6848351976202702
+    },
+    "Northwest": {
+     "n": 4560,
+     "skill": 0.5606808738339202,
+     "auc": 0.4633089302202875
+    },
+    "Ohio Valley": {
+     "n": 160474,
+     "skill": 0.14309502116054196,
+     "auc": 0.6362061088966218
+    },
+    "South": {
+     "n": 83334,
+     "skill": 0.25501923252712455,
+     "auc": 0.6044915837538165
+    },
+    "Southeast": {
+     "n": 79572,
+     "skill": 0.23633139413261617,
+     "auc": 0.5947090631121463
+    },
+    "Southwest": {
+     "n": 6232,
+     "skill": 0.31787947605681,
+     "auc": 0.4765866754151082
+    },
+    "Upper Midwest": {
+     "n": 102144,
+     "skill": 0.16721712903644015,
+     "auc": 0.5644488451932191
+    },
+    "West": {
+     "n": 1292,
+     "skill": 0.4493582854602859,
+     "auc": 0.3801781667086376
+    }
+   },
+   "third quarter": {
+    "Northeast": {
+     "n": 41572,
+     "skill": 0.2979032001582793,
+     "auc": 0.680194807041478
+    },
+    "Northern Plains": {
+     "n": 56962,
+     "skill": 0.2416349945800903,
+     "auc": 0.7745734810779868
+    },
+    "Northwest": {
+     "n": 4560,
+     "skill": 0.6198864467695878,
+     "auc": 0.40687354350789257
+    },
+    "Ohio Valley": {
+     "n": 160474,
+     "skill": 0.19913770241102868,
+     "auc": 0.7604699419807214
+    },
+    "South": {
+     "n": 83334,
+     "skill": 0.2138552592369134,
+     "auc": 0.6457281720349173
+    },
+    "Southeast": {
+     "n": 79572,
+     "skill": 0.19759288807733022,
+     "auc": 0.5847033767188804
+    },
+    "Southwest": {
+     "n": 6232,
+     "skill": 0.3104135992353658,
+     "auc": 0.47887430430252353
+    },
+    "Upper Midwest": {
+     "n": 102144,
+     "skill": 0.3417471633932463,
+     "auc": 0.6441182372343255
+    },
+    "West": {
+     "n": 1292,
+     "skill": 0.43782696683351274,
+     "auc": 0.361032852765886
+    }
+   },
+   "last quarter": {
+    "Northeast": {
+     "n": 42666,
+     "skill": 0.28687493232704575,
+     "auc": 0.6803610053956188
+    },
+    "Northern Plains": {
+     "n": 58461,
+     "skill": 0.2191527808791477,
+     "auc": 0.7775419480581159
+    },
+    "Northwest": {
+     "n": 4680,
+     "skill": 0.6694853488744967,
+     "auc": 0.39273055529465795
+    },
+    "Ohio Valley": {
+     "n": 164697,
+     "skill": 0.24529427990545338,
+     "auc": 0.7491292672111718
+    },
+    "South": {
+     "n": 85527,
+     "skill": 0.2437308302674921,
+     "auc": 0.6343473049431668
+    },
+    "Southeast": {
+     "n": 81666,
+     "skill": 0.2061223431839262,
+     "auc": 0.5508808983430339
+    },
+    "Southwest": {
+     "n": 6396,
+     "skill": 0.32972681711334684,
+     "auc": 0.5210155953980936
+    },
+    "Upper Midwest": {
+     "n": 104832,
+     "skill": 0.33852367092740976,
+     "auc": 0.6270584437194098
+    },
+    "West": {
+     "n": 1326,
+     "skill": 0.44393507923364073,
+     "auc": 0.39107046799354483
+    }
+   },
+   "end of season": {
+    "Northeast": {
+     "n": 1094,
+     "skill": 0.25221020167912167,
+     "auc": 0.660014044424733
+    },
+    "Northern Plains": {
+     "n": 1499,
+     "skill": 0.2206012283817108,
+     "auc": 0.7834974511998012
+    },
+    "Northwest": {
+     "n": 120,
+     "skill": 0.673593289246671,
+     "auc": 0.3780952380952381
+    },
+    "Ohio Valley": {
+     "n": 4223,
+     "skill": 0.28081168347878815,
+     "auc": 0.7452813789403464
+    },
+    "South": {
+     "n": 2193,
+     "skill": 0.29741586806958475,
+     "auc": 0.6364773355444996
+    },
+    "Southeast": {
+     "n": 2094,
+     "skill": 0.25157632566046406,
+     "auc": 0.5848025492721232
+    },
+    "Southwest": {
+     "n": 164,
+     "skill": 0.3340606840818702,
+     "auc": 0.5249374478732276
+    },
+    "Upper Midwest": {
+     "n": 2688,
+     "skill": 0.3326911413687713,
+     "auc": 0.5994158361186768
+    },
+    "West": {
+     "n": 34,
+     "skill": 0.44169177525722303,
+     "auc": 0.39204545454545453
+    }
+   }
+  },
+  "soybeans": {
+   "first quarter": {
+    "Northeast": {
+     "n": 46230,
+     "skill": 0.2810474969335026,
+     "auc": 0.5557105161396707
+    },
+    "Northern Plains": {
+     "n": 60122,
+     "skill": 0.07026230258372645,
+     "auc": 0.5532155603449432
+    },
+    "Ohio Valley": {
+     "n": 190164,
+     "skill": 0.13898808260491313,
+     "auc": 0.5520128224938733
+    },
+    "South": {
+     "n": 83950,
+     "skill": 0.27318756932473864,
+     "auc": 0.5230053759639347
+    },
+    "Southeast": {
+     "n": 80914,
+     "skill": 0.301731646316989,
+     "auc": 0.5472623632073162
+    },
+    "Upper Midwest": {
+     "n": 116978,
+     "skill": 0.16426229289542915,
+     "auc": 0.5489585853400908
+    }
+   },
+   "second quarter": {
+    "Northeast": {
+     "n": 46230,
+     "skill": 0.27413498590488783,
+     "auc": 0.5906293065839996
+    },
+    "Northern Plains": {
+     "n": 60122,
+     "skill": 0.058222188414324805,
+     "auc": 0.6101728121592217
+    },
+    "Ohio Valley": {
+     "n": 190164,
+     "skill": 0.17956844151818596,
+     "auc": 0.607297937137151
+    },
+    "South": {
+     "n": 83950,
+     "skill": 0.30123888780841446,
+     "auc": 0.5906282275547918
+    },
+    "Southeast": {
+     "n": 80914,
+     "skill": 0.29757611742105716,
+     "auc": 0.5932655463575353
+    },
+    "Upper Midwest": {
+     "n": 116978,
+     "skill": 0.30735527070942215,
+     "auc": 0.6032303662499086
+    }
+   },
+   "third quarter": {
+    "Northeast": {
+     "n": 46230,
+     "skill": 0.2981289243724462,
+     "auc": 0.6656924292158802
+    },
+    "Northern Plains": {
+     "n": 60122,
+     "skill": 0.07194538159075614,
+     "auc": 0.70735925312211
+    },
+    "Ohio Valley": {
+     "n": 190164,
+     "skill": 0.1982843417884126,
+     "auc": 0.6793962037288654
+    },
+    "South": {
+     "n": 83950,
+     "skill": 0.2896673841990748,
+     "auc": 0.675904842249265
+    },
+    "Southeast": {
+     "n": 80914,
+     "skill": 0.28183701225580304,
+     "auc": 0.6178073312998584
+    },
+    "Upper Midwest": {
+     "n": 116978,
+     "skill": 0.35486849613574056,
+     "auc": 0.6430119410167484
+    }
+   },
+   "last quarter": {
+    "Northeast": {
+     "n": 46230,
+     "skill": 0.27647001402155413,
+     "auc": 0.6478871726291826
+    },
+    "Northern Plains": {
+     "n": 60122,
+     "skill": 0.17592021323799467,
+     "auc": 0.7259753750742413
+    },
+    "Ohio Valley": {
+     "n": 190164,
+     "skill": 0.20094044785627807,
+     "auc": 0.7057849678120294
+    },
+    "South": {
+     "n": 83950,
+     "skill": 0.2578575199619251,
+     "auc": 0.6949430696751254
+    },
+    "Southeast": {
+     "n": 80914,
+     "skill": 0.26857692297503855,
+     "auc": 0.6543072508088205
+    },
+    "Upper Midwest": {
+     "n": 116978,
+     "skill": 0.3532023539153857,
+     "auc": 0.6423114160455281
+    }
+   },
+   "end of season": {
+    "Northeast": {
+     "n": 1005,
+     "skill": 0.2822654781390356,
+     "auc": 0.6407022773226507
+    },
+    "Northern Plains": {
+     "n": 1307,
+     "skill": 0.3324305489174094,
+     "auc": 0.7067330043271466
+    },
+    "Ohio Valley": {
+     "n": 4134,
+     "skill": 0.3077596638918272,
+     "auc": 0.7023068886230521
+    },
+    "South": {
+     "n": 1825,
+     "skill": 0.23562443854805915,
+     "auc": 0.6750806611589535
+    },
+    "Southeast": {
+     "n": 1759,
+     "skill": 0.27079867468622065,
+     "auc": 0.6358757213317993
+    },
+    "Upper Midwest": {
+     "n": 2543,
+     "skill": 0.36986686310595274,
+     "auc": 0.6392294351743147
+    }
+   }
+  },
+  "wheat": {
+   "first quarter": {
+    "Northeast": {
+     "n": 14931,
+     "skill": 0.14411778396489539,
+     "auc": 0.34300737050477104
+    },
+    "Northern Plains": {
+     "n": 59980,
+     "skill": 0.4404414567809598,
+     "auc": 0.5068082012300046
+    },
+    "Northwest": {
+     "n": 32057,
+     "skill": 0.5034502682114776,
+     "auc": 0.4831696131178168
+    },
+    "Ohio Valley": {
+     "n": 195442,
+     "skill": 0.32929439345276024,
+     "auc": 0.647391168930544
+    },
+    "South": {
+     "n": 142371,
+     "skill": 0.4038454411807034,
+     "auc": 0.4930918738705394
+    },
+    "Southeast": {
+     "n": 61421,
+     "skill": 0.28502624545325006,
+     "auc": 0.6085753799448332
+    },
+    "Southwest": {
+     "n": 10310,
+     "skill": 0.5275103789263264,
+     "auc": 0.5073900058275058
+    },
+    "Upper Midwest": {
+     "n": 51084,
+     "skill": 0.2969507689414792,
+     "auc": 0.6395326702769142
+    },
+    "West": {
+     "n": 5720,
+     "skill": 0.5168109189132333,
+     "auc": 0.5273983439589488
+    }
+   },
+   "second quarter": {
+    "Northeast": {
+     "n": 15048,
+     "skill": 0.1268625341567896,
+     "auc": 0.38866046539149335
+    },
+    "Northern Plains": {
+     "n": 60572,
+     "skill": 0.3906369452821641,
+     "auc": 0.5361750083626076
+    },
+    "Northwest": {
+     "n": 32376,
+     "skill": 0.41041584752371474,
+     "auc": 0.47543881653918485
+    },
+    "Ohio Valley": {
+     "n": 197372,
+     "skill": 0.3245117120026836,
+     "auc": 0.6525946274820263
+    },
+    "South": {
+     "n": 143792,
+     "skill": 0.37558736770015333,
+     "auc": 0.5406908318427335
+    },
+    "Southeast": {
+     "n": 62016,
+     "skill": 0.3169049034473016,
+     "auc": 0.5667699254357379
+    },
+    "Southwest": {
+     "n": 10412,
+     "skill": 0.38263576087632567,
+     "auc": 0.5264807112413953
+    },
+    "Upper Midwest": {
+     "n": 51604,
+     "skill": 0.35256188035862424,
+     "auc": 0.6435863150563703
+    },
+    "West": {
+     "n": 5776,
+     "skill": 0.5395958384574489,
+     "auc": 0.5230674707291842
+    }
+   },
+   "third quarter": {
+    "Northeast": {
+     "n": 15048,
+     "skill": 0.05729056046826331,
+     "auc": 0.5106102784547144
+    },
+    "Northern Plains": {
+     "n": 60572,
+     "skill": 0.3264842817311129,
+     "auc": 0.5424389171753613
+    },
+    "Northwest": {
+     "n": 32376,
+     "skill": 0.29410504459830367,
+     "auc": 0.47816743094866687
+    },
+    "Ohio Valley": {
+     "n": 197372,
+     "skill": 0.24084914786863532,
+     "auc": 0.6780776661609974
+    },
+    "South": {
+     "n": 143792,
+     "skill": 0.3191215156490548,
+     "auc": 0.5504961915243395
+    },
+    "Southeast": {
+     "n": 62016,
+     "skill": 0.21292225169310108,
+     "auc": 0.502997197497036
+    },
+    "Southwest": {
+     "n": 10412,
+     "skill": 0.3579180919208229,
+     "auc": 0.5619493787708545
+    },
+    "Upper Midwest": {
+     "n": 51604,
+     "skill": 0.36234166559334924,
+     "auc": 0.6508562624474827
+    },
+    "West": {
+     "n": 5776,
+     "skill": 0.477872355589412,
+     "auc": 0.5039472541017758
+    }
+   },
+   "last quarter": {
+    "Northeast": {
+     "n": 15048,
+     "skill": 0.02636513998113743,
+     "auc": 0.489513474021705
+    },
+    "Northern Plains": {
+     "n": 60572,
+     "skill": 0.2411581495722196,
+     "auc": 0.6272227028456532
+    },
+    "Northwest": {
+     "n": 32376,
+     "skill": 0.21505723437465174,
+     "auc": 0.5672450127244273
+    },
+    "Ohio Valley": {
+     "n": 197372,
+     "skill": 0.265624715185538,
+     "auc": 0.6961893779176809
+    },
+    "South": {
+     "n": 143792,
+     "skill": 0.24174736457826407,
+     "auc": 0.6056373810723531
+    },
+    "Southeast": {
+     "n": 62016,
+     "skill": 0.24676356947896194,
+     "auc": 0.47843425041928556
+    },
+    "Southwest": {
+     "n": 10412,
+     "skill": 0.16270922830061174,
+     "auc": 0.6891389233449648
+    },
+    "Upper Midwest": {
+     "n": 51604,
+     "skill": 0.3352119253415915,
+     "auc": 0.6583034321015453
+    },
+    "West": {
+     "n": 5776,
+     "skill": 0.5286032180290181,
+     "auc": 0.5070859533617996
+    }
+   },
+   "end of season": {
+    "Northeast": {
+     "n": 198,
+     "skill": 0.1918368048649215,
+     "auc": 0.4579113924050633
+    },
+    "Northern Plains": {
+     "n": 797,
+     "skill": 0.10305224891683828,
+     "auc": 0.6421251825948386
+    },
+    "Northwest": {
+     "n": 426,
+     "skill": 0.1732288960096331,
+     "auc": 0.6209043878137576
+    },
+    "Ohio Valley": {
+     "n": 2597,
+     "skill": 0.34790790577194763,
+     "auc": 0.6895602636817414
+    },
+    "South": {
+     "n": 1892,
+     "skill": 0.2865213322069309,
+     "auc": 0.6021718490702523
+    },
+    "Southeast": {
+     "n": 816,
+     "skill": 0.3011158318106276,
+     "auc": 0.5665048122778115
+    },
+    "Southwest": {
+     "n": 137,
+     "skill": 0.04426776748418504,
+     "auc": 0.7452030343596608
+    },
+    "Upper Midwest": {
+     "n": 679,
+     "skill": 0.3752000778352128,
+     "auc": 0.6605040957781978
+    },
+    "West": {
+     "n": 76,
+     "skill": 0.510081336078297,
+     "auc": 0.5143066764490095
+    }
+   }
+  },
+  "sorghum": {
+   "first quarter": {
+    "Northern Plains": {
+     "n": 4522,
+     "skill": 0.17378741936404718,
+     "auc": 0.5124688010251744
+    },
+    "Ohio Valley": {
+     "n": 456,
+     "skill": -0.5918172302370783,
+     "auc": 0.3038277511961722
+    },
+    "South": {
+     "n": 38950,
+     "skill": 0.30530792554677255,
+     "auc": 0.6171743228946001
+    },
+    "Southwest": {
+     "n": 2052,
+     "skill": -0.04811557286958856,
+     "auc": 0.5372465031975651
+    }
+   },
+   "second quarter": {
+    "Northern Plains": {
+     "n": 4522,
+     "skill": 0.19279127328470813,
+     "auc": 0.5475524163085597
+    },
+    "Ohio Valley": {
+     "n": 456,
+     "skill": -0.3537700379116866,
+     "auc": 0.30861244019138756
+    },
+    "South": {
+     "n": 38950,
+     "skill": 0.2908360446663135,
+     "auc": 0.6143604023347469
+    },
+    "Southwest": {
+     "n": 2052,
+     "skill": -0.003173896895607431,
+     "auc": 0.5745239988372491
+    }
+   },
+   "third quarter": {
+    "Northern Plains": {
+     "n": 4522,
+     "skill": 0.1915602540153858,
+     "auc": 0.5611864190786429
+    },
+    "Ohio Valley": {
+     "n": 456,
+     "skill": -0.30097875131770335,
+     "auc": 0.4055023923444976
+    },
+    "South": {
+     "n": 38950,
+     "skill": 0.28865465195773277,
+     "auc": 0.622064542338874
+    },
+    "Southwest": {
+     "n": 2052,
+     "skill": 0.09894148005045411,
+     "auc": 0.6800623482439041
+    }
+   },
+   "last quarter": {
+    "Northern Plains": {
+     "n": 4641,
+     "skill": 0.3246727018155312,
+     "auc": 0.531359476613819
+    },
+    "Ohio Valley": {
+     "n": 468,
+     "skill": -0.5585486693240764,
+     "auc": 0.3834498834498835
+    },
+    "South": {
+     "n": 39975,
+     "skill": 0.31393948247765635,
+     "auc": 0.6106006880433418
+    },
+    "Southwest": {
+     "n": 2106,
+     "skill": 0.2541423856925876,
+     "auc": 0.6959283000949668
+    }
+   },
+   "end of season": {
+    "Northern Plains": {
+     "n": 119,
+     "skill": 0.3746703072490243,
+     "auc": 0.5245601173020528
+    },
+    "Ohio Valley": {
+     "n": 12,
+     "skill": -1.2146035816500609,
+     "auc": 0.40909090909090906
+    },
+    "South": {
+     "n": 1025,
+     "skill": 0.3438881447542341,
+     "auc": 0.607443278130148
+    },
+    "Southwest": {
+     "n": 54,
+     "skill": 0.1529582894596484,
+     "auc": 0.6435185185185186
+    }
+   }
+  },
+  "cotton": {
+   "first quarter": {
+    "Ohio Valley": {
+     "n": 7300,
+     "skill": 0.20953080832458515,
+     "auc": 0.6174201149425289
+    },
+    "South": {
+     "n": 73750,
+     "skill": 0.355006965446625,
+     "auc": 0.5138800875101419
+    },
+    "Southeast": {
+     "n": 63600,
+     "skill": 0.25611119682397177,
+     "auc": 0.4907508264070656
+    },
+    "Southwest": {
+     "n": 4100,
+     "skill": 0.5054870763877806,
+     "auc": 0.47531752055660975
+    },
+    "West": {
+     "n": 1600,
+     "skill": 0.5272894484889765,
+     "auc": 0.3107236363636363
+    }
+   },
+   "second quarter": {
+    "Ohio Valley": {
+     "n": 7300,
+     "skill": 0.32144413040288944,
+     "auc": 0.6897541379310346
+    },
+    "South": {
+     "n": 73750,
+     "skill": 0.310365329624944,
+     "auc": 0.5159650555527958
+    },
+    "Southeast": {
+     "n": 63600,
+     "skill": 0.29279844252808374,
+     "auc": 0.4721425510094748
+    },
+    "Southwest": {
+     "n": 4100,
+     "skill": 0.5049596588983551,
+     "auc": 0.3947065148640101
+    },
+    "West": {
+     "n": 1600,
+     "skill": 0.4876322331254693,
+     "auc": 0.25322
+    }
+   },
+   "third quarter": {
+    "Ohio Valley": {
+     "n": 7300,
+     "skill": 0.3620076210630536,
+     "auc": 0.712131264367816
+    },
+    "South": {
+     "n": 73750,
+     "skill": 0.30785037871570176,
+     "auc": 0.5481754321692911
+    },
+    "Southeast": {
+     "n": 63600,
+     "skill": 0.25344990766241005,
+     "auc": 0.5019779039047312
+    },
+    "Southwest": {
+     "n": 4100,
+     "skill": 0.4207857287153266,
+     "auc": 0.3981218216318786
+    },
+    "West": {
+     "n": 1600,
+     "skill": 0.4605380778172282,
+     "auc": 0.24197090909090913
+    }
+   },
+   "last quarter": {
+    "Ohio Valley": {
+     "n": 7300,
+     "skill": 0.22027600031784067,
+     "auc": 0.6826155747126439
+    },
+    "South": {
+     "n": 73750,
+     "skill": 0.3361678110279477,
+     "auc": 0.5327317019356548
+    },
+    "Southeast": {
+     "n": 63600,
+     "skill": 0.3887177533830367,
+     "auc": 0.5623388418974147
+    },
+    "Southwest": {
+     "n": 4100,
+     "skill": 0.3753034404634499,
+     "auc": 0.44093396584440225
+    },
+    "West": {
+     "n": 1600,
+     "skill": 0.4489130971334808,
+     "auc": 0.22508
+    }
+   },
+   "end of season": {
+    "Ohio Valley": {
+     "n": 146,
+     "skill": 0.478670283298385,
+     "auc": 0.6310344827586206
+    },
+    "South": {
+     "n": 1475,
+     "skill": 0.3602887842962591,
+     "auc": 0.5229921100127498
+    },
+    "Southeast": {
+     "n": 1272,
+     "skill": 0.46464876957761236,
+     "auc": 0.579348242029052
+    },
+    "Southwest": {
+     "n": 82,
+     "skill": 0.40910733131845267,
+     "auc": 0.42694497153700195
+    },
+    "West": {
+     "n": 32,
+     "skill": 0.3898682442482406,
+     "auc": 0.12272727272727273
+    }
+   }
+  },
+  "rice": {
+   "first quarter": {
+    "Ohio Valley": {
+     "n": 945,
+     "skill": -0.0712095587730559,
+     "auc": 0.32722222222222225
+    },
+    "South": {
+     "n": 20205,
+     "skill": 0.1573780359048924,
+     "auc": 0.486781547127459
+    },
+    "West": {
+     "n": 2790,
+     "skill": 0.9177793058450282,
+     "auc": 0.4442622950819672
+    }
+   },
+   "second quarter": {
+    "Ohio Valley": {
+     "n": 966,
+     "skill": -0.19877037359735938,
+     "auc": 0.37282608695652175
+    },
+    "South": {
+     "n": 20654,
+     "skill": 0.03470089146019106,
+     "auc": 0.47807508062037785
+    },
+    "West": {
+     "n": 2852,
+     "skill": 0.9256613027785826,
+     "auc": 0.6161796151104776
+    }
+   },
+   "third quarter": {
+    "Ohio Valley": {
+     "n": 966,
+     "skill": 0.6161869413158194,
+     "auc": 0.4342391304347826
+    },
+    "South": {
+     "n": 20654,
+     "skill": 0.2026095335115421,
+     "auc": 0.5004830940391539
+    },
+    "West": {
+     "n": 2852,
+     "skill": 0.9295602044010363,
+     "auc": 0.6268709907341411
+    }
+   },
+   "last quarter": {
+    "Ohio Valley": {
+     "n": 966,
+     "skill": -0.1362773586313788,
+     "auc": 0.6108695652173913
+    },
+    "South": {
+     "n": 20654,
+     "skill": 0.4073183812432072,
+     "auc": 0.5075923639685366
+    },
+    "West": {
+     "n": 2852,
+     "skill": 0.9297870136442621,
+     "auc": 0.6015680684248039
+    }
+   },
+   "end of season": {
+    "Ohio Valley": {
+     "n": 21,
+     "skill": -0.127988536319652,
+     "auc": 0.625
+    },
+    "South": {
+     "n": 449,
+     "skill": 0.5318068073655948,
+     "auc": 0.5247284162378503
+    },
+    "West": {
+     "n": 62,
+     "skill": 0.9294107525871336,
+     "auc": 0.5819672131147541
+    }
+   }
+  }
+ },
+ "outputs": [
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/alpha_epsilon/daily_loss_corn.npy",
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/alpha_epsilon/daily_loss_soybeans.npy",
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/alpha_epsilon/daily_loss_wheat.npy",
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/alpha_epsilon/daily_loss_sorghum.npy",
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/alpha_epsilon/daily_loss_cotton.npy",
+  "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/alpha_epsilon/daily_loss_rice.npy"
+ ],
+ "notes": [
+  "corn: on 8/1 the warning's watch list (year by year, 1,313 counties over the ten years, the D2+ list's length) is 52% losses vs the drought list's 52% (model \u2265 drought in 4/10 years); AUC 0.68 vs 0.59.",
+  "soybeans: on 8/1 the warning's watch list (year by year, 1,109 counties over the ten years, the D2+ list's length) is 48% losses vs the drought list's 51% (model \u2265 drought in 5/10 years); AUC 0.63 vs 0.57.",
+  "wheat: on 5/1 the warning's watch list (year by year, 784 counties over the ten years, the D2+ list's length) is 47% losses vs the drought list's 52% (model \u2265 drought in 5/10 years); AUC 0.64 vs 0.58.",
+  "sorghum: on 8/1 the warning's watch list (year by year, 221 counties over the ten years, the D2+ list's length) is 62% losses vs the drought list's 64% (model \u2265 drought in 6/10 years); AUC 0.61 vs 0.60.",
+  "cotton: on 8/1 the warning's watch list (year by year, 372 counties over the ten years, the D2+ list's length) is 42% losses vs the drought list's 40% (model \u2265 drought in 6/10 years); AUC 0.52 vs 0.53.",
+  "rice: on 8/1 the warning's watch list (year by year, 59 counties over the ten years, the D2+ list's length) is 10% losses vs the drought list's 5% (model \u2265 drought in 10/10 years); AUC 0.50 vs 0.47."
+ ],
+ "deviations": [
+  "Serving rule tightened beyond the plan: the model serves only where it beats both the D2+ list and the training loss rate by 5% on Brier and its watch list holds more losses than the drought list (the D2+ list is a 0/1 guess, so beating it alone is cheap).",
+  "Inputs added beyond the plan (PLAN \u00a7 5a): the drought map in effect (D2+ flag), Delta Beta's 4- and 8-week drought chance and Alpha Delta's nowcast for the same day, from the leave-one-year-out files."
+ ],
+ "data_version": "season.parquet 2026-10-19",
+ "software": {
+  "python": "3.12.7",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "scikit-learn": "1.6.1",
+  "lightgbm": "4.7.0"
+ },
+ "seconds": 854.3759119510651,
+ "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+ "run_at": "2026-10-20T14:56:55+00:00"
+}

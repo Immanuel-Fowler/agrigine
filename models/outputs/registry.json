@@ -1,5 +1,5 @@
 {
- "built_at": "2026-10-20T20:01:08+00:00",
+ "built_at": "2026-10-21T00:24:45+00:00",
  "cards": [
   {
    "code": "Alpha Beta",
@@ -8073,6 +8073,515 @@
    "run_at": "2026-10-19T19:59:56+00:00"
   },
   {
+   "code": "Beta Delta",
+   "working_id": "L3",
+   "family": "Beta \u00b7 Land use",
+   "name": "Irrigated share",
+   "kind": "stat",
+   "algorithm": "Last value plus the state's last change, or a ridge line on the county's last two shares, the state's change and the soil; the ridge serves only where it beats the drift by 5%",
+   "target": "irrigated_share[county, crop, T+h], h = 1, 2, 3",
+   "grain": "County \u00d7 crop \u00d7 season",
+   "horizon": "1, 2, 3 seasons",
+   "features": [
+    "share_t0",
+    "share_t1",
+    "state_drift",
+    "droughty_pct",
+    "aws_100cm_mm",
+    "h"
+   ],
+   "method": "Chosen per crop \u00d7 horizon: {'corn@1': 'ridge', 'corn@2': 'ridge', 'corn@3': 'ridge', 'soybeans@1': 'ridge', 'soybeans@2': 'drift', 'soybeans@3': 'ridge', 'wheat@1': 'drift', 'wheat@2': 'ridge', 'wheat@3': 'drift', 'sorghum@1': 'ridge', 'sorghum@2': 'drift', 'sorghum@3': 'drift', 'cotton@1': 'drift', 'cotton@2': 'ridge', 'cotton@3': 'ridge'}.",
+   "baseline": "The last reported share.",
+   "test": "MAE on the share, rolling origin 2016\u20132025.",
+   "scores": {
+    "corn": {
+     "1": {
+      "n": 217,
+      "mae_model": 0.18284775108751805,
+      "mae_baseline": 0.16666908819613543,
+      "bias_model": 0.006892010095854716,
+      "bias_baseline": 0.007185782114139203,
+      "skill": -0.09707056699286465,
+      "decision": "baseline",
+      "variant": "ridge",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.19284931488919407,
+      "mae_ridge": 0.18284775108751805
+     },
+     "2": {
+      "n": 183,
+      "mae_model": 0.15337501103820195,
+      "mae_baseline": 0.10889467163469488,
+      "bias_model": -0.014065450124058057,
+      "bias_baseline": 0.008943992154719981,
+      "skill": -0.4084712202698375,
+      "decision": "baseline",
+      "variant": "ridge",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.17843461979670347,
+      "mae_ridge": 0.15337501103820195
+     },
+     "3": {
+      "n": 191,
+      "mae_model": 0.17173257585828944,
+      "mae_baseline": 0.1212036219310897,
+      "bias_model": -0.009903896868989525,
+      "bias_baseline": 0.003301069962122128,
+      "skill": -0.4168931020553821,
+      "decision": "baseline",
+      "variant": "ridge",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.21863904438084336,
+      "mae_ridge": 0.17173257585828944
+     }
+    },
+    "soybeans": {
+     "1": {
+      "n": 133,
+      "mae_model": 0.23035080178701073,
+      "mae_baseline": 0.23612141637903256,
+      "bias_model": 0.01887870210208514,
+      "bias_baseline": 0.0020948771542822443,
+      "skill": 0.024439183368096473,
+      "decision": "baseline",
+      "variant": "ridge",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.27021721640866664,
+      "mae_ridge": 0.23035080178701073
+     },
+     "2": {
+      "n": 108,
+      "mae_model": 0.17394529016207566,
+      "mae_baseline": 0.13674111307081666,
+      "bias_model": 0.04078317709627326,
+      "bias_baseline": 0.005118685863458396,
+      "skill": -0.27207747732747634,
+      "decision": "baseline",
+      "variant": "drift",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.17394529016207566,
+      "mae_ridge": 0.17560130487236947
+     },
+     "3": {
+      "n": 115,
+      "mae_model": 0.19163114159137037,
+      "mae_baseline": 0.16707823535514524,
+      "bias_model": 0.003170999794334574,
+      "bias_baseline": -0.011964205836546702,
+      "skill": -0.14695454607857772,
+      "decision": "baseline",
+      "variant": "ridge",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.2649207375797979,
+      "mae_ridge": 0.19163114159137037
+     }
+    },
+    "wheat": {
+     "1": {
+      "n": 79,
+      "mae_model": 0.17092217427690118,
+      "mae_baseline": 0.16898015454078713,
+      "bias_model": -0.000727155673769114,
+      "bias_baseline": 0.004742348958725407,
+      "skill": -0.011492590602675268,
+      "decision": "baseline",
+      "variant": "drift",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.17092217427690118,
+      "mae_ridge": 0.1831296721357278
+     },
+     "2": {
+      "n": 92,
+      "mae_model": 0.1920002045248414,
+      "mae_baseline": 0.1809691883799233,
+      "bias_model": 0.07736460414788829,
+      "bias_baseline": 0.04270528837480792,
+      "skill": -0.06095521698290329,
+      "decision": "baseline",
+      "variant": "ridge",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.21903462338380902,
+      "mae_ridge": 0.1920002045248414
+     },
+     "3": {
+      "n": 101,
+      "mae_model": 0.19810093505805385,
+      "mae_baseline": 0.17829916155757952,
+      "bias_model": -0.0855951853054645,
+      "bias_baseline": -0.034394777809907705,
+      "skill": -0.11105926313668935,
+      "decision": "baseline",
+      "variant": "drift",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.19810093505805385,
+      "mae_ridge": 0.20795800275813026
+     }
+    },
+    "sorghum": {
+     "1": {
+      "n": 29,
+      "mae_model": 0.2676867724642405,
+      "mae_baseline": 0.31513011989623363,
+      "bias_model": 0.04218552492969726,
+      "bias_baseline": 0.03658825160009251,
+      "skill": 0.15055161165684616,
+      "decision": "model",
+      "variant": "ridge",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.31760638490856297,
+      "mae_ridge": 0.2676867724642405
+     },
+     "2": {
+      "n": 35,
+      "mae_model": 0.21114503647133923,
+      "mae_baseline": 0.20993062012725092,
+      "bias_model": -0.07501322836011552,
+      "bias_baseline": -0.002507409136036882,
+      "skill": -0.005784846171331237,
+      "decision": "baseline",
+      "variant": "drift",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.21114503647133923,
+      "mae_ridge": 0.23095070223971215
+     },
+     "3": {
+      "n": 30,
+      "mae_model": 0.24426002876846642,
+      "mae_baseline": 0.21995537476267404,
+      "bias_model": 0.05305870090754214,
+      "bias_baseline": 0.023929686096969417,
+      "skill": -0.1104981136833616,
+      "decision": "baseline",
+      "variant": "drift",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.24426002876846642,
+      "mae_ridge": 0.2487698811450764
+     }
+    },
+    "cotton": {
+     "1": {
+      "n": 98,
+      "mae_model": 0.19356634006497778,
+      "mae_baseline": 0.18551392490493349,
+      "bias_model": -0.08836932381141148,
+      "bias_baseline": -0.08366830292368473,
+      "skill": -0.04340598779402005,
+      "decision": "baseline",
+      "variant": "drift",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.19356634006497778,
+      "mae_ridge": 0.18748011850612492
+     },
+     "2": {
+      "n": 79,
+      "mae_model": 0.1915254684482327,
+      "mae_baseline": 0.17540759187567706,
+      "bias_model": -0.014143828835200494,
+      "bias_baseline": -0.060710807145010044,
+      "skill": -0.09188813551456465,
+      "decision": "baseline",
+      "variant": "ridge",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.234794304741147,
+      "mae_ridge": 0.1915254684482327
+     },
+     "3": {
+      "n": 77,
+      "mae_model": 0.2195288471835388,
+      "mae_baseline": 0.17711345838214157,
+      "bias_model": -0.0064876922276577535,
+      "bias_baseline": -0.05551138402235532,
+      "skill": -0.2394814554966309,
+      "decision": "baseline",
+      "variant": "ridge",
+      "unit": "share (0\u20131)",
+      "mae_drift": 0.2378805449909236,
+      "mae_ridge": 0.2195288471835388
+     }
+    },
+    "rice": {}
+   },
+   "by_region": {
+    "corn": {
+     "1": {
+      "Northeast": {
+       "n": 7,
+       "mae_model": 0.05929415069800708,
+       "mae_baseline": 0.04233389833632954,
+       "skill": -0.4006305355328643
+      },
+      "Northern Plains": {
+       "n": 126,
+       "mae_model": 0.16079466519520264,
+       "mae_baseline": 0.13630813514850557,
+       "skill": -0.17964100249790205
+      },
+      "South": {
+       "n": 68,
+       "mae_model": 0.22930559899139982,
+       "mae_baseline": 0.2293531968294177,
+       "skill": 0.00020753073720303217
+      },
+      "Southwest": {
+       "n": 16,
+       "mae_model": 0.2131246490684153,
+       "mae_baseline": 0.19375077731843615,
+       "skill": -0.09999377560244582
+      }
+     },
+     "2": {
+      "Northeast": {
+       "n": 7,
+       "mae_model": 0.09068646273002359,
+       "mae_baseline": 0.04594362627217906,
+       "skill": -0.9738638433278903
+      },
+      "Northern Plains": {
+       "n": 124,
+       "mae_model": 0.14568074559392435,
+       "mae_baseline": 0.10321143109093311,
+       "skill": -0.4114787873212822
+      },
+      "South": {
+       "n": 45,
+       "mae_model": 0.18639521917470567,
+       "mae_baseline": 0.13866123784471182,
+       "skill": -0.3442489196833194
+      },
+      "Southwest": {
+       "n": 7,
+       "mae_model": 0.1400892091960584,
+       "mae_baseline": 0.08116376670802453,
+       "skill": -0.7260067500318221
+      }
+     },
+     "3": {
+      "Northeast": {
+       "n": 5,
+       "mae_model": 0.14690939922432147,
+       "mae_baseline": 0.061236472575173964,
+       "skill": -1.3990506481896934
+      },
+      "Northern Plains": {
+       "n": 130,
+       "mae_model": 0.15985550210983107,
+       "mae_baseline": 0.10422806553154447,
+       "skill": -0.5337088076478886
+      },
+      "South": {
+       "n": 50,
+       "mae_model": 0.20525321815581724,
+       "mae_baseline": 0.1715057630525937,
+       "skill": -0.1967715515943016
+      },
+      "Southwest": {
+       "n": 6,
+       "mae_model": 0.1704164684571288,
+       "mae_baseline": 0.1197954590386323,
+       "skill": -0.42256200547778655
+      }
+     }
+    },
+    "soybeans": {
+     "1": {
+      "Northeast": {
+       "n": 5,
+       "mae_model": 0.27663655796638775,
+       "mae_baseline": 0.2927676110916943,
+       "skill": 0.05509848943042517
+      },
+      "Northern Plains": {
+       "n": 71,
+       "mae_model": 0.1955324786409553,
+       "mae_baseline": 0.21383012233252882,
+       "skill": 0.08557093589984821
+      },
+      "South": {
+       "n": 57,
+       "mae_model": 0.2696608397251344,
+       "mae_baseline": 0.2589188006551459,
+       "skill": -0.04148806128719795
+      }
+     },
+     "2": {
+      "Northeast": {
+       "n": 2,
+       "mae_model": 0.4787975267423451,
+       "mae_baseline": 0.3236718951231179,
+       "skill": -0.47926815382046284
+      },
+      "Northern Plains": {
+       "n": 62,
+       "mae_model": 0.1730703459970905,
+       "mae_baseline": 0.13050501588473704,
+       "skill": -0.32615857577418694
+      },
+      "South": {
+       "n": 44,
+       "mae_model": 0.1613212461863607,
+       "mae_baseline": 0.1370314871942788,
+       "skill": -0.17725677134076978
+      }
+     },
+     "3": {
+      "Northeast": {
+       "n": 1,
+       "mae_model": 0.11786429317432429,
+       "mae_baseline": 0.023173803526448322,
+       "skill": -4.086100477196394
+      },
+      "Northern Plains": {
+       "n": 69,
+       "mae_model": 0.1815170449056476,
+       "mae_baseline": 0.1592403892514842,
+       "skill": -0.13989325044277834
+      },
+      "South": {
+       "n": 45,
+       "mae_model": 0.20877868647430187,
+       "mae_baseline": 0.18229414231028543,
+       "skill": -0.14528466920750938
+      }
+     }
+    },
+    "wheat": {
+     "1": {
+      "Northern Plains": {
+       "n": 13,
+       "mae_model": 0.13311431444439056,
+       "mae_baseline": 0.12878565020301952,
+       "skill": -0.0336113863194174
+      },
+      "Northwest": {
+       "n": 7,
+       "mae_model": 0.3149711326157224,
+       "mae_baseline": 0.28898867527225264,
+       "skill": -0.08990821982554165
+      },
+      "South": {
+       "n": 59,
+       "mae_model": 0.16216216528454339,
+       "mae_baseline": 0.16359827168096883,
+       "skill": 0.008778249193402088
+      }
+     },
+     "2": {
+      "Northern Plains": {
+       "n": 18,
+       "mae_model": 0.21291849135223692,
+       "mae_baseline": 0.22138052567649324,
+       "skill": 0.0382239327438495
+      },
+      "Northwest": {
+       "n": 5,
+       "mae_model": 0.2674307989202747,
+       "mae_baseline": 0.17651738238906653,
+       "skill": -0.5150394556091002
+      },
+      "South": {
+       "n": 69,
+       "mae_model": 0.18107727503396776,
+       "mae_baseline": 0.17074969502653237,
+       "skill": -0.06048373911198257
+      }
+     },
+     "3": {
+      "Northern Plains": {
+       "n": 20,
+       "mae_model": 0.23326904895584563,
+       "mae_baseline": 0.2050659731554405,
+       "skill": -0.13753171901916228
+      },
+      "Northwest": {
+       "n": 3,
+       "mae_model": 0.1637118482816259,
+       "mae_baseline": 0.06529914986892749,
+       "skill": -1.5071053545143926
+      },
+      "South": {
+       "n": 78,
+       "mae_model": 0.1904061271397647,
+       "mae_baseline": 0.17578203082820426,
+       "skill": -0.08319448946321994
+      }
+     }
+    },
+    "sorghum": {
+     "1": {
+      "South": {
+       "n": 29,
+       "mae_model": 0.2676867724642405,
+       "mae_baseline": 0.31513011989623363,
+       "skill": 0.15055161165684616
+      }
+     },
+     "2": {
+      "South": {
+       "n": 35,
+       "mae_model": 0.21114503647133923,
+       "mae_baseline": 0.20993062012725092,
+       "skill": -0.005784846171331237
+      }
+     },
+     "3": {
+      "South": {
+       "n": 30,
+       "mae_model": 0.24426002876846642,
+       "mae_baseline": 0.21995537476267404,
+       "skill": -0.1104981136833616
+      }
+     }
+    },
+    "cotton": {
+     "1": {
+      "South": {
+       "n": 98,
+       "mae_model": 0.19356634006497778,
+       "mae_baseline": 0.18551392490493349,
+       "skill": -0.04340598779402005
+      }
+     },
+     "2": {
+      "South": {
+       "n": 79,
+       "mae_model": 0.1915254684482327,
+       "mae_baseline": 0.17540759187567706,
+       "skill": -0.09188813551456465
+      }
+     },
+     "3": {
+      "South": {
+       "n": 77,
+       "mae_model": 0.2195288471835388,
+       "mae_baseline": 0.17711345838214157,
+       "skill": -0.2394814554966309
+      }
+     }
+    },
+    "rice": {}
+   },
+   "outputs": [
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/beta_delta/forecast.parquet"
+   ],
+   "notes": [
+    "6 forecasts for 2026\u20132028."
+   ],
+   "deviations": [
+    "The LightGBM challenger the plan allowed is not run: with a slowly moving 0\u20131 share and a last-value baseline the ridge line is the fair test of whether anything moves it."
+   ],
+   "data_version": "season.parquet 2026-10-19",
+   "software": {
+    "python": "3.12.7",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.7.0"
+   },
+   "seconds": 1.1178507804870605,
+   "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+   "run_at": "2026-10-21T00:22:21+00:00"
+  },
+  {
    "code": "Beta Gamma",
    "working_id": "L2",
    "family": "Beta \u00b7 Land use",
@@ -9806,6 +10315,224 @@
    "seconds": 1288.960744857788,
    "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
    "run_at": "2026-10-20T15:28:06+00:00"
+  },
+  {
+   "code": "Delta Epsilon",
+   "working_id": "D4",
+   "family": "Delta \u00b7 Drought and water",
+   "name": "Season drought summary, one season out",
+   "kind": "ml",
+   "algorithm": "LightGBM: Poisson for weeks in D2+, L2 for the mean DSCI, stacked binaries P(level \u2265 j) made monotone for the worst level (expected level = \u03a3 P(\u2265 j)); one pooled model across crop windows",
+   "target": "Next season's weeks in D2+, mean DSCI and worst Drought Monitor level for the county and crop window",
+   "grain": "County \u00d7 crop \u00d7 season",
+   "horizon": "1 season (2026)",
+   "features": [
+    "wk_t0",
+    "dsci_t0",
+    "sv_t0",
+    "typ_wk",
+    "typ_dsci",
+    "typ_sv",
+    "dsci_end",
+    "soil_end",
+    "soil_end_mean",
+    "aws_100cm_mm",
+    "droughty_pct",
+    "crop_code",
+    "region_code"
+   ],
+   "method": "Features at the year's end: the ending season's summary and the county's typical season through it, the DSCI on the last map of the year, Dec 31 soil moisture and its county mean, soil, crop, region. Rolling origin 2016\u20132025.",
+   "baseline": "The county's typical season through the origin (expanding mean weeks and DSCI; expected level) and, for P(D2+), the pooled base rate.",
+   "test": "MAE per target and Brier/AUC for P(D2+), pooled over 2016\u20132025.",
+   "scores": {
+    "weeks in D2+": {
+     "next season": {
+      "n": 78420,
+      "mae_model": 3.7809769142610534,
+      "mae_baseline": 4.856348324337721,
+      "bias_model": 0.7407898686683071,
+      "unit": "weeks",
+      "skill": 0.2214362187916823,
+      "decision": "model"
+     }
+    },
+    "mean DSCI": {
+     "next season": {
+      "n": 78420,
+      "mae_model": 53.098457274947776,
+      "mae_baseline": 62.75188534730311,
+      "bias_model": 13.334781919275654,
+      "unit": "DSCI",
+      "skill": 0.1538348691665279,
+      "decision": "model"
+     }
+    },
+    "worst level (expected)": {
+     "next season": {
+      "n": 78420,
+      "mae_model": 0.9253374813815815,
+      "mae_baseline": 1.0155588022031683,
+      "bias_model": -0.04221784455481864,
+      "unit": "levels 0\u20135",
+      "skill": 0.08883909097716391,
+      "decision": "model"
+     }
+    },
+    "severe drought (D2+) next season": {
+     "next season": {
+      "n": 78420,
+      "positive_rate": 0.3446952308084672,
+      "brier_model": 0.19076844229820622,
+      "brier_baseline": 0.22588042866636474,
+      "auc": 0.7251931595898365,
+      "unit": "Brier",
+      "skill": 0.15544501387510845,
+      "decision": "model"
+     }
+    }
+   },
+   "by_region": {
+    "weeks in D2+": {
+     "next season": {
+      "Northeast": {
+       "n": 4220,
+       "skill": 0.05194536972936181
+      },
+      "Northern Plains": {
+       "n": 8350,
+       "skill": 0.31199505494165614
+      },
+      "Northwest": {
+       "n": 1440,
+       "skill": 0.40554441165696886
+      },
+      "Ohio Valley": {
+       "n": 18300,
+       "skill": 0.01615797839571853
+      },
+      "South": {
+       "n": 20820,
+       "skill": 0.23220926978995438
+      },
+      "Southeast": {
+       "n": 13990,
+       "skill": 0.20621316638524134
+      },
+      "Southwest": {
+       "n": 2200,
+       "skill": 0.3024350028202749
+      },
+      "Upper Midwest": {
+       "n": 7960,
+       "skill": 0.11318572462899079
+      },
+      "West": {
+       "n": 1140,
+       "skill": 0.33415332163161193
+      }
+     }
+    },
+    "mean DSCI": {
+     "next season": {
+      "Northeast": {
+       "n": 4220,
+       "skill": 0.020310731265907433
+      },
+      "Northern Plains": {
+       "n": 8350,
+       "skill": 0.24195384659562535
+      },
+      "Northwest": {
+       "n": 1440,
+       "skill": 0.3429980133492617
+      },
+      "Ohio Valley": {
+       "n": 18300,
+       "skill": 0.054963341402332944
+      },
+      "South": {
+       "n": 20820,
+       "skill": 0.16752501657791663
+      },
+      "Southeast": {
+       "n": 13990,
+       "skill": 0.10317658182228562
+      },
+      "Southwest": {
+       "n": 2200,
+       "skill": 0.21145102862343734
+      },
+      "Upper Midwest": {
+       "n": 7960,
+       "skill": 0.14193417089562166
+      },
+      "West": {
+       "n": 1140,
+       "skill": 0.22118251504408992
+      }
+     }
+    },
+    "worst level (expected)": {
+     "next season": {
+      "Northeast": {
+       "n": 4220,
+       "skill": 0.027640209644990477
+      },
+      "Northern Plains": {
+       "n": 8350,
+       "skill": 0.1868248406943026
+      },
+      "Northwest": {
+       "n": 1440,
+       "skill": 0.24136179392963353
+      },
+      "Ohio Valley": {
+       "n": 18300,
+       "skill": 0.05381047777738823
+      },
+      "South": {
+       "n": 20820,
+       "skill": 0.08345728377811712
+      },
+      "Southeast": {
+       "n": 13990,
+       "skill": -0.010682004156024938
+      },
+      "Southwest": {
+       "n": 2200,
+       "skill": 0.1630061522720515
+      },
+      "Upper Midwest": {
+       "n": 7960,
+       "skill": 0.1476144946980853
+      },
+      "West": {
+       "n": 1140,
+       "skill": 0.23966801301883267
+      }
+     }
+    }
+   },
+   "outputs": [
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/delta_epsilon/forecast.parquet"
+   ],
+   "notes": [
+    "7,842 county \u00d7 crop forecasts for 2026; 2027\u20132028 stay the typical season (one season out only)."
+   ],
+   "deviations": [
+    "One pooled model across crops (crop as a feature) rather than one per crop window: the drought state at the year's end is county-wide and the windows overlap."
+   ],
+   "data_version": "season.parquet 2026-10-19",
+   "software": {
+    "python": "3.12.7",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.7.0"
+   },
+   "seconds": 69.1137809753418,
+   "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+   "run_at": "2026-10-21T00:22:53+00:00"
   },
   {
    "code": "Delta Gamma",
@@ -20004,6 +20731,116 @@
    "seconds": 148.24143624305725,
    "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
    "run_at": "2026-10-20T19:59:59+00:00"
+  },
+  {
+   "code": "Zeta Gamma",
+   "working_id": "R2",
+   "family": "Zeta \u00b7 Risk and loss",
+   "name": "Storm frequency",
+   "kind": "stat",
+   "algorithm": "A Poisson rate per county and crop window: the county's mean through the origin shrunk toward its climate region's, w = n/(n+k), k chosen on the backtest, with or without a national reporting-trend factor",
+   "target": "Damaging storm reports (hail, wind, tornado, flood) in the county's crop window next season",
+   "grain": "County \u00d7 crop \u00d7 season",
+   "horizon": "1 season (2026; carried to 2027\u20132028)",
+   "features": [
+    "the county's own report count by season through the origin",
+    "its climate region's rate",
+    "the national yearly count (the reporting trend)"
+   ],
+   "method": "k \u2208 [0, 2, 5, 10, 20, 50], with and without the trend factor; the best by MAE serves if it beats the county mean by 5%.",
+   "baseline": "The county's own mean reports per season through the origin (what the app shows for 2026\u20132028).",
+   "test": "MAE in reports per season, rolling origin 2016\u20132025, pooled over every county and crop window.",
+   "scores": {
+    "damaging reports per season": {
+     "next season": {
+      "n": 186540,
+      "mae_model": 4.711216597997346,
+      "mae_baseline": 4.711216597997346,
+      "unit": "reports per season",
+      "k": 0,
+      "year_term": false,
+      "mae_by_variant": {
+       "k=0": 4.7112,
+       "k=0+trend": 4.8394,
+       "k=2": 4.7469,
+       "k=2+trend": 4.8716,
+       "k=5": 4.8287,
+       "k=5+trend": 4.9514,
+       "k=10": 4.9786,
+       "k=10+trend": 5.103,
+       "k=20": 5.2323,
+       "k=20+trend": 5.3645,
+       "k=50": 5.6583,
+       "k=50+trend": 5.8078
+      },
+      "mean_reports": 8.14865444408706,
+      "skill": 0.0,
+      "decision": "baseline"
+     }
+    }
+   },
+   "by_region": {
+    "damaging reports per season": {
+     "next season": {
+      "Northeast": {
+       "n": 14760,
+       "skill": 0.0
+      },
+      "Northern Plains": {
+       "n": 17460,
+       "skill": 0.0
+      },
+      "Northwest": {
+       "n": 7140,
+       "skill": 0.0
+      },
+      "Ohio Valley": {
+       "n": 40020,
+       "skill": 0.0
+      },
+      "South": {
+       "n": 39420,
+       "skill": 0.0
+      },
+      "Southeast": {
+       "n": 34320,
+       "skill": 0.0
+      },
+      "Southwest": {
+       "n": 8460,
+       "skill": 0.0
+      },
+      "Upper Midwest": {
+       "n": 20460,
+       "skill": 0.0
+      },
+      "West": {
+       "n": 4500,
+       "skill": 0.0
+      }
+     }
+    }
+   },
+   "outputs": [
+    "/Users/mannyfowler/Desktop/DSU-Hackathon/models/outputs/zeta_gamma/forecast.parquet"
+   ],
+   "notes": [
+    "55,962 county \u00d7 crop \u00d7 year rates; by type from the county's own mix."
+   ],
+   "deviations": [
+    "Damage dollars are not modeled, as the plan said: the county average is shown with a note that the top 1% of county-years hold most of the dollars."
+   ],
+   "data_version": "season.parquet 2026-10-19",
+   "software": {
+    "python": "3.12.7",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.7.0"
+   },
+   "seconds": 20.099080085754395,
+   "hardware": "arm64 \u00b7 8 cores \u00b7 Darwin 24.3.0",
+   "run_at": "2026-10-21T00:21:43+00:00"
   }
  ],
  "serving": {
@@ -20733,6 +21570,95 @@
    "skill": 0.22456226066706753,
    "decision": "model"
   },
+  "L3:corn@1": {
+   "model": "baseline",
+   "skill": -0.09707056699286465,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:corn@2": {
+   "model": "baseline",
+   "skill": -0.4084712202698375,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:corn@3": {
+   "model": "baseline",
+   "skill": -0.4168931020553821,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:soybeans@1": {
+   "model": "baseline",
+   "skill": 0.024439183368096473,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:soybeans@2": {
+   "model": "baseline",
+   "skill": -0.27207747732747634,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:soybeans@3": {
+   "model": "baseline",
+   "skill": -0.14695454607857772,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:wheat@1": {
+   "model": "baseline",
+   "skill": -0.011492590602675268,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:wheat@2": {
+   "model": "baseline",
+   "skill": -0.06095521698290329,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:wheat@3": {
+   "model": "baseline",
+   "skill": -0.11105926313668935,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:sorghum@1": {
+   "model": "Beta Delta",
+   "skill": 0.15055161165684616,
+   "decision": "model"
+  },
+  "L3:sorghum@2": {
+   "model": "baseline",
+   "skill": -0.005784846171331237,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:sorghum@3": {
+   "model": "baseline",
+   "skill": -0.1104981136833616,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:cotton@1": {
+   "model": "baseline",
+   "skill": -0.04340598779402005,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:cotton@2": {
+   "model": "baseline",
+   "skill": -0.09188813551456465,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
+  "L3:cotton@3": {
+   "model": "baseline",
+   "skill": -0.2394814554966309,
+   "decision": "baseline",
+   "tested_by": "Beta Delta"
+  },
   "L2:corn@season_end": {
    "model": "Beta Gamma",
    "skill": 0.32959789815539586,
@@ -20872,6 +21798,26 @@
    "skill": 0.0,
    "decision": "baseline",
    "tested_by": "Delta Delta"
+  },
+  "D4:weeks in D2+@next season": {
+   "model": "Delta Epsilon",
+   "skill": 0.2214362187916823,
+   "decision": "model"
+  },
+  "D4:mean DSCI@next season": {
+   "model": "Delta Epsilon",
+   "skill": 0.1538348691665279,
+   "decision": "model"
+  },
+  "D4:worst level (expected)@next season": {
+   "model": "Delta Epsilon",
+   "skill": 0.08883909097716391,
+   "decision": "model"
+  },
+  "D4:severe drought (D2+) next season@next season": {
+   "model": "Delta Epsilon",
+   "skill": 0.15544501387510845,
+   "decision": "model"
   },
   "D2:1\u20134 weeks@all counties": {
    "model": "baseline",
@@ -21988,6 +22934,12 @@
    "skill": -0.022134601809471022,
    "decision": "baseline",
    "tested_by": "Zeta Beta"
+  },
+  "R2:damaging reports per season@next season": {
+   "model": "baseline",
+   "skill": 0.0,
+   "decision": "baseline",
+   "tested_by": "Zeta Gamma"
   }
  }
 }

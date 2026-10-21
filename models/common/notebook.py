@@ -35,6 +35,9 @@ MODELS = {
     'theta_alpha': ('theta_farm/theta_alpha_farm_yield', 'models.theta_farm.theta_alpha_farm_yield.run', ['backtest.parquet'], 'none'),
     'theta_beta': ('theta_farm/theta_beta_trust_slider', 'models.theta_farm.theta_beta_trust_slider.run', [], 'none'),
     'zeta_beta': ('zeta_risk/zeta_beta_insurance_risk', 'models.zeta_risk.zeta_beta_insurance_risk.run', [], 'none'),
+    'beta_delta': ('beta_land/beta_delta_irrigated_share', 'models.beta_land.beta_delta_irrigated_share.run', [], 'none'),
+    'delta_epsilon': ('delta_drought/delta_epsilon_season_drought', 'models.delta_drought.delta_epsilon_season_drought.run', ['backtest.parquet'], 'none'),
+    'zeta_gamma': ('zeta_risk/zeta_gamma_storm_frequency', 'models.zeta_risk.zeta_gamma_storm_frequency.run', [], 'none'),
     'delta_beta': ('delta_drought/delta_beta_drought_chance', 'models.delta_drought.delta_beta_drought_chance.run', ['backtest_4w.parquet', 'backtest_8w.parquet'], 'chance'),
 }
 

@@ -246,6 +246,41 @@ Working id L1 · Statistical model: Ridge regression on log changes in planted a
 
 - 10,086 acreage forecasts for 2026–2028.
 
+### Beta Delta · Irrigated share
+
+Working id L3 · Statistical model: Last value plus the state's last change, or a ridge line on the county's last two shares, the state's change and the soil; the ridge serves only where it beats the drift by 5%
+
+- **Target:** irrigated_share[county, crop, T+h], h = 1, 2, 3
+- **Grain / horizon:** County × crop × season; 1, 2, 3 seasons
+- **Features:** share_t0, share_t1, state_drift, droughty_pct, aws_100cm_mm, h
+- **Method:** Chosen per crop × horizon: {'corn@1': 'ridge', 'corn@2': 'ridge', 'corn@3': 'ridge', 'soybeans@1': 'ridge', 'soybeans@2': 'drift', 'soybeans@3': 'ridge', 'wheat@1': 'drift', 'wheat@2': 'ridge', 'wheat@3': 'drift', 'sorghum@1': 'ridge', 'sorghum@2': 'drift', 'sorghum@3': 'drift', 'cotton@1': 'drift', 'cotton@2': 'ridge', 'cotton@3': 'ridge'}.
+- **Baseline:** The last reported share.
+- **Test:** MAE on the share, rolling origin 2016–2025.
+- **Run:** 2026-10-21T00:22:21+00:00 · 1 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| corn | 1 | 217 | 0.183 | 0.167 | -10% | — |  (+0.0 pts) | — | baseline |
+| corn | 2 | 183 | 0.153 | 0.109 | -41% | — |  (+0.0 pts) | — | baseline |
+| corn | 3 | 191 | 0.172 | 0.121 | -42% | — |  (+0.0 pts) | — | baseline |
+| soybeans | 1 | 133 | 0.230 | 0.236 | +2% | — |  (+0.0 pts) | — | baseline |
+| soybeans | 2 | 108 | 0.174 | 0.137 | -27% | — |  (+0.0 pts) | — | baseline |
+| soybeans | 3 | 115 | 0.192 | 0.167 | -15% | — |  (+0.0 pts) | — | baseline |
+| wheat | 1 | 79 | 0.171 | 0.169 | -1% | — |  (+0.0 pts) | — | baseline |
+| wheat | 2 | 92 | 0.192 | 0.181 | -6% | — |  (+0.0 pts) | — | baseline |
+| wheat | 3 | 101 | 0.198 | 0.178 | -11% | — |  (+0.0 pts) | — | baseline |
+| sorghum | 1 | 29 | 0.268 | 0.315 | +15% | — |  (+0.0 pts) | — | model |
+| sorghum | 2 | 35 | 0.211 | 0.210 | -1% | — |  (+0.0 pts) | — | baseline |
+| sorghum | 3 | 30 | 0.244 | 0.220 | -11% | — |  (+0.0 pts) | — | baseline |
+| cotton | 1 | 98 | 0.194 | 0.186 | -4% | — |  (+0.0 pts) | — | baseline |
+| cotton | 2 | 79 | 0.192 | 0.175 | -9% | — |  (+0.0 pts) | — | baseline |
+| cotton | 3 | 77 | 0.220 | 0.177 | -24% | — |  (+0.0 pts) | — | baseline |
+
+- 6 forecasts for 2026–2028.
+
+**Deviations from the plan:**
+- The LightGBM challenger the plan allowed is not run: with a slowly moving 0–1 share and a last-value baseline the ridge line is the fair test of whether anything moves it.
+
 ### Beta Gamma · Harvest ratio and production
 
 Working id L2 · Machine learning: Gradient-boosted trees (LightGBM) on the logit of harvested ÷ planted acres; production is yield × planted acres × ratio, never fitted
@@ -334,6 +369,30 @@ Working id D3 · Statistical model: Departure from the calendar-day normal fadin
 
 **Deviations from the plan:**
 - Pulled forward from step 4 to step 4a so the daily layers past 2025 recover the Dec 31 departure (PLAN § 5a #2); the fade is a candidate and the baseline is the normal alone, so the card says what the fade itself is worth.
+
+### Delta Epsilon · Season drought summary, one season out
+
+Working id D4 · Machine learning: LightGBM: Poisson for weeks in D2+, L2 for the mean DSCI, stacked binaries P(level ≥ j) made monotone for the worst level (expected level = Σ P(≥ j)); one pooled model across crop windows
+
+- **Target:** Next season's weeks in D2+, mean DSCI and worst Drought Monitor level for the county and crop window
+- **Grain / horizon:** County × crop × season; 1 season (2026)
+- **Features:** wk_t0, dsci_t0, sv_t0, typ_wk, typ_dsci, typ_sv, dsci_end, soil_end, soil_end_mean, aws_100cm_mm, droughty_pct, crop_code, region_code
+- **Method:** Features at the year's end: the ending season's summary and the county's typical season through it, the DSCI on the last map of the year, Dec 31 soil moisture and its county mean, soil, crop, region. Rolling origin 2016–2025.
+- **Baseline:** The county's typical season through the origin (expanding mean weeks and DSCI; expected level) and, for P(D2+), the pooled base rate.
+- **Test:** MAE per target and Brier/AUC for P(D2+), pooled over 2016–2025.
+- **Run:** 2026-10-21T00:22:53+00:00 · 69 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| weeks in D2+ | next season | 78,420 | 3.781 | 4.856 | +22% | — |  (+0.0 pts) | — | model |
+| mean DSCI | next season | 78,420 | 53.098 | 62.752 | +15% | — |  (+0.0 pts) | — | model |
+| worst level (expected) | next season | 78,420 | 0.925 | 1.016 | +9% | — |  (+0.0 pts) | — | model |
+| severe drought (D2+) next season | next season | 78,420 | 0.191 | 0.226 | +16% | — |  (+0.0 pts) | — | model |
+
+- 7,842 county × crop forecasts for 2026; 2027–2028 stay the typical season (one season out only).
+
+**Deviations from the plan:**
+- One pooled model across crops (crop as a feature) rather than one per crop window: the drought state at the year's end is county-wide and the windows overlap.
 
 ### Delta Gamma · Drought intensity path
 
@@ -703,9 +762,30 @@ Working id R1 · Machine learning: Two-stage gradient-boosted trees per cause gr
 - The plan's forward-looking inputs (Gamma Beta's temperature trend, Delta's drought outlook, Alpha Gamma's q10) are represented by the county's typical season through the origin and its yield volatility: a season ahead those forecasts are the county's climatology, which is what these columns are.
 - Price decline is modeled like the other groups rather than separately; its card row is labeled a market effect and the app shows its expected value only as part of the total.
 
+### Zeta Gamma · Storm frequency
+
+Working id R2 · Statistical model: A Poisson rate per county and crop window: the county's mean through the origin shrunk toward its climate region's, w = n/(n+k), k chosen on the backtest, with or without a national reporting-trend factor
+
+- **Target:** Damaging storm reports (hail, wind, tornado, flood) in the county's crop window next season
+- **Grain / horizon:** County × crop × season; 1 season (2026; carried to 2027–2028)
+- **Features:** the county's own report count by season through the origin, its climate region's rate, the national yearly count (the reporting trend)
+- **Method:** k ∈ [0, 2, 5, 10, 20, 50], with and without the trend factor; the best by MAE serves if it beats the county mean by 5%.
+- **Baseline:** The county's own mean reports per season through the origin (what the app shows for 2026–2028).
+- **Test:** MAE in reports per season, rolling origin 2016–2025, pooled over every county and crop window.
+- **Run:** 2026-10-21T00:21:43+00:00 · 20 s · arm64 · 8 cores · Darwin 24.3.0 · season.parquet 2026-10-19
+
+| Target | Horizon | n | Error (model) | Error (baseline) | Skill now | vs previous | vs first | Coverage | Serves |
+|---|---|---|---|---|---|---|---|---|---|
+| damaging reports per season | next season | 186,540 | 4.711 | 4.711 | +0% | — |  (+0.0 pts) | — | baseline |
+
+- 55,962 county × crop × year rates; by type from the county's own mix.
+
+**Deviations from the plan:**
+- Damage dollars are not modeled, as the plan said: the county average is shown with a note that the top 1% of county-years hold most of the dollars.
+
 ## Where the models stand
 
-16 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
+19 models are built and tested; the table says what each one serves in the app after the 5% rule and its skill one step ahead (the nearest horizon the card scores). *Serves* counts the targets (crop × horizon, or field × horizon) where the model beat its baseline by 5% and therefore replaces it; everywhere else the baseline is shown and labeled.
 
 | Model | Predicts | Serves | Skill, nearest horizon | Run |
 |---|---|---|---|---|
@@ -714,15 +794,18 @@ Working id R1 · Machine learning: Two-stage gradient-boosted trees per cause gr
 | **Alpha Epsilon** (Y4) · Crop-loss warning | 1 if the final yield ends ≤ 90% of the trailing trend, on day d of the season | the model for 5 of 36 targets | corn +19%, soybeans +21%, wheat +38%, sorghum +28%, cotton +32%, rice +37% | 2026-10-20 |
 | **Alpha Gamma** (Y2) · Yield range | q10 and q90 of the yield anomaly (% of the served trailing trend) at T+h, h = 1, 2, 3 | the model for 2 of 18 targets | corn +5%, soybeans +4%, wheat +0%, sorghum -3%, cotton +5%, rice +3% | 2026-10-19 |
 | **Beta Beta** (L1) · Planted acres | log(acres_planted[T+h] / acres_planted[T]), h = 1, 2, 3 | the model for 5 of 18 targets | corn +8%, soybeans +7%, wheat +0%, sorghum +6%, cotton +0%, rice +3% | 2026-10-19 |
+| **Beta Delta** (L3) · Irrigated share | irrigated_share[county, crop, T+h], h = 1, 2, 3 | the model for 1 of 15 targets | corn -10%, soybeans +2%, wheat -1%, sorghum +15%, cotton -4% | 2026-10-21 |
 | **Beta Gamma** (L2) · Harvest ratio and production | logit(acres_harvested / acres_planted) at season end; production = yield × harvested acres | the model everywhere | corn +33%, soybeans +47%, wheat +9%, sorghum +32%, cotton +33%, rice +50% | 2026-10-20 |
 | **Gamma Beta** (C1) · Season temperature | Season tavg_c, gdd, extreme_heat_days, hot_nights for each crop window, and the monthly mean high (trend) and monthly rain (the record's median, p10/p90 kept) county-wide, at T+h, h = 1, 2, 3 | the model for 42 of 144 targets | corn:tavg_c +6%, corn:gdd +8%, corn:extreme_heat_days -6%, corn:hot_nights +9%, soybeans:tavg_c +6%, soybeans:gdd +11%, soybeans:extreme_heat_days -7%, soybeans:hot_nights +7% … | 2026-10-20 |
 | **Gamma Gamma** (C2) · Season rainfall distribution | p10, p50, p90 of season precip_mm for each crop window at T+h, h = 1, 2, 3 | the baseline everywhere | corn +0%, soybeans +0%, wheat -0%, sorghum +0%, cotton +0%, rice +1% | 2026-10-19 |
 | **Delta Beta** (D1) · Severe drought in 4 and 8 weeks | 1 if any Drought Monitor map in the next 28 (56) days shows D2+ on > 1% of the county | the model everywhere | all days +79%, onsets +56% | 2026-10-20 |
 | **Delta Delta** (D3) · Soil moisture and water balance past the records | Root-zone soil moisture, 30-day water balance, 30-day rain and days since rain on every day after the records, as the normal plus a fading departure | the model for 6 of 16 targets | soil +67%, wb30 +28%, rain30 +27%, dry +14% | 2026-10-20 |
+| **Delta Epsilon** (D4) · Season drought summary, one season out | Next season's weeks in D2+, mean DSCI and worst Drought Monitor level for the county and crop window | the model everywhere | weeks in D2+ +22%, mean DSCI +15%, worst level (expected) +9%, severe drought (D2+) next season +16% | 2026-10-21 |
 | **Delta Gamma** (D2) · Drought intensity path | DSCI[w+k] − DSCI[w] for the county, k = 1..26 weeks; the map level from the DSCI | the baseline everywhere | 1–4 weeks -16%, 5–12 weeks -2%, 13–26 weeks +7% | 2026-10-20 |
 | **Epsilon Alpha** (F1) · Freeze dates and safe planting | q10/q50/q90 of last_spring_freeze_doy and first_fall_freeze_doy at T+h, h = 1, 2, 3; safe planting date = spring q90; frost-free days = fall q10 − spring q90 | the baseline everywhere | spring -6%, fall -3% | 2026-10-19 |
 | **Epsilon Beta** (F2) · Frost risk by date | Spring: P(another freeze on or after day d); fall: P(a freeze has come by day d). Safe planting date = first spring day at ≤ 10%; frost-free end = last fall day at ≤ 10%; the freeze-date quantiles are the curve's crossings | the baseline everywhere | spring +0%, fall +0% | 2026-10-20 |
 | **Zeta Beta** (R1) · Insurance loss risk by cause | Next season's crop-insurance indemnity per planted acre, by cause group (drought, heat, wet, hail, wind, freeze, price, other), and the chance of any | the model for 4 of 8 targets | drought +8%, heat +4%, wet -9%, hail +5%, wind -0%, freeze +10%, price +23%, other -2% | 2026-10-20 |
+| **Zeta Gamma** (R2) · Storm frequency | Damaging storm reports (hail, wind, tornado, flood) in the county's crop window next season | the baseline everywhere | damaging reports per season +0% | 2026-10-21 |
 | **Theta Alpha** (P1) · Farm yield, the county as evidence | The farm's yield per acre for a season, from its own records and the county's yield (forecast for 2026–2028) | the model everywhere | farm yield +51% | 2026-10-20 |
 | **Theta Beta** (P2) · Farm yield with a trust slider | The farm's yield per acre for a season | the model everywhere | farm yield +51% | 2026-10-20 |
 
@@ -739,15 +822,18 @@ Where a built model departs from `models/PLAN.md`, by choice or by necessity; ea
 - **Alpha Delta**: Centering: the plan fits on the anomaly minus the training mean so an ordinary season predicts the trend; tested, it shifted every prediction 6–16 points low nationally (training seasons run above their trailing trends), so the model fits the raw anomaly. Corn −3% → +1%, wheat 0% → +6%, sorghum +2% → +6%.
 - **Alpha Epsilon**: Serving rule tightened beyond the plan: the model serves only where it beats both the D2+ list and the training loss rate by 5% on Brier and its watch list holds more losses than the drought list (the D2+ list is a 0/1 guess, so beating it alone is cheap).
 - **Alpha Epsilon**: Inputs added beyond the plan (PLAN § 5a): the drought map in effect (D2+ flag), Delta Beta's 4- and 8-week drought chance and Alpha Delta's nowcast for the same day, from the leave-one-year-out files.
+- **Beta Delta**: The LightGBM challenger the plan allowed is not run: with a slowly moving 0–1 share and a last-value baseline the ridge line is the fair test of whether anything moves it.
 - **Beta Gamma**: The production range is Monte Carlo through the three intervals as the plan said (PLAN § 5a #4), with the yield band taken as a normal in anomaly % and the acreage and ratio errors bootstrapped from the backtests.
 - **Gamma Beta**: Monthly targets added on 2026-10-20 (PLAN § 5a #3): the monthly mean high on the shrunk warming trend; monthly rain as the record's distribution rather than a trend, since rain carries no usable trend at the county scale (Gamma Gamma).
 - **Gamma Gamma**: Thin counties pool their 4 nearest neighbors with equal weights; the plan said inverse-distance weights. Every county has 20 seasons from 2020 on, so the pooling only affects the early backtest folds.
 - **Delta Delta**: Pulled forward from step 4 to step 4a so the daily layers past 2025 recover the Dec 31 departure (PLAN § 5a #2); the fade is a candidate and the baseline is the normal alone, so the card says what the fade itself is worth.
+- **Delta Epsilon**: One pooled model across crops (crop as a feature) rather than one per crop window: the drought state at the year's end is county-wide and the windows overlap.
 - **Delta Gamma**: Pulled forward from step 4 to step 4a so the weekly drought map exists past 2025 (PLAN § 5a #2). Training origins every 2nd week and horizons sampled inside each bucket (every k for 1–4, every 2nd for 5–12, every 3rd for 13–26) to keep a fold to minutes.
 - **Epsilon Alpha**: The risk curve by date (frost_spring, frost_fall channels) is not produced and the survival challenger is not built; only q10/q50/q90 and the safe date. Step 4a adds Epsilon Beta (PLAN § 5a #1).
 - **Epsilon Beta**: Built as the parametric and pooled curves against the empirical one rather than a fitted discrete-time hazard (PLAN § 5a #1 named lifelines/logistic hazard): with 26 seasons per county, the normal survival function with neighbor-shrunk mean and sd is the smooth hazard; a learned hazard is the next challenger if this one leaves skill on the table.
 - **Zeta Beta**: The plan's forward-looking inputs (Gamma Beta's temperature trend, Delta's drought outlook, Alpha Gamma's q10) are represented by the county's typical season through the origin and its yield volatility: a season ahead those forecasts are the county's climatology, which is what these columns are.
 - **Zeta Beta**: Price decline is modeled like the other groups rather than separately; its card row is labeled a market effect and the app shows its expected value only as part of the total.
+- **Zeta Gamma**: Damage dollars are not modeled, as the plan said: the county average is shown with a note that the top 1% of county-years hold most of the dollars.
 - **Theta Alpha**: No real farm records exist in the open data, so the test farms are made from county records (a farm ratio, a drift and 8% noise on the county's reported yields). The numbers say how the formulas behave; a real farm's gain will differ. The hierarchical Bayesian challenger is not built.
 - **Theta Alpha**: By the decision of 2026-10-20 the county forecast is evidence, not the answer: an input to the farm's own model and a prior with a tested weight; the farm's own record stays primary.
 - **Theta Beta**: Added by the decision of 2026-10-20 (not in the original plan): the slider exposes Theta Alpha's weight to the farmer; the default and the reported score are always the tested weight, so the slider cannot manufacture a better score.

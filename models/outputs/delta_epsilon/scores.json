@@ -1,0 +1,171 @@
+{
+ "scores": {
+  "weeks in D2+": {
+   "next season": {
+    "n": 78420,
+    "mae_model": 3.7809769142610534,
+    "mae_baseline": 4.856348324337721,
+    "bias_model": 0.7407898686683071,
+    "unit": "weeks",
+    "skill": 0.2214362187916823,
+    "decision": "model"
+   }
+  },
+  "mean DSCI": {
+   "next season": {
+    "n": 78420,
+    "mae_model": 53.098457274947776,
+    "mae_baseline": 62.75188534730311,
+    "bias_model": 13.334781919275654,
+    "unit": "DSCI",
+    "skill": 0.1538348691665279,
+    "decision": "model"
+   }
+  },
+  "worst level (expected)": {
+   "next season": {
+    "n": 78420,
+    "mae_model": 0.9253374813815815,
+    "mae_baseline": 1.0155588022031683,
+    "bias_model": -0.04221784455481864,
+    "unit": "levels 0\u20135",
+    "skill": 0.08883909097716391,
+    "decision": "model"
+   }
+  },
+  "severe drought (D2+) next season": {
+   "next season": {
+    "n": 78420,
+    "positive_rate": 0.3446952308084672,
+    "brier_model": 0.19076844229820622,
+    "brier_baseline": 0.22588042866636474,
+    "auc": 0.7251931595898365,
+    "unit": "Brier",
+    "skill": 0.15544501387510845,
+    "decision": "model"
+   }
+  }
+ },
+ "by_region": {
+  "weeks in D2+": {
+   "next season": {
+    "Northeast": {
+     "n": 4220,
+     "skill": 0.05194536972936181
+    },
+    "Northern Plains": {
+     "n": 8350,
+     "skill": 0.31199505494165614
+    },
+    "Northwest": {
+     "n": 1440,
+     "skill": 0.40554441165696886
+    },
+    "Ohio Valley": {
+     "n": 18300,
+     "skill": 0.01615797839571853
+    },
+    "South": {
+     "n": 20820,
+     "skill": 0.23220926978995438
+    },
+    "Southeast": {
+     "n": 13990,
+     "skill": 0.20621316638524134
+    },
+    "Southwest": {
+     "n": 2200,
+     "skill": 0.3024350028202749
+    },
+    "Upper Midwest": {
+     "n": 7960,
+     "skill": 0.11318572462899079
+    },
+    "West": {
+     "n": 1140,
+     "skill": 0.33415332163161193
+    }
+   }
+  },
+  "mean DSCI": {
+   "next season": {
+    "Northeast": {
+     "n": 4220,
+     "skill": 0.020310731265907433
+    },
+    "Northern Plains": {
+     "n": 8350,
+     "skill": 0.24195384659562535
+    },
+    "Northwest": {
+     "n": 1440,
+     "skill": 0.3429980133492617
+    },
+    "Ohio Valley": {
+     "n": 18300,
+     "skill": 0.054963341402332944
+    },
+    "South": {
+     "n": 20820,
+     "skill": 0.16752501657791663
+    },
+    "Southeast": {
+     "n": 13990,
+     "skill": 0.10317658182228562
+    },
+    "Southwest": {
+     "n": 2200,
+     "skill": 0.21145102862343734
+    },
+    "Upper Midwest": {
+     "n": 7960,
+     "skill": 0.14193417089562166
+    },
+    "West": {
+     "n": 1140,
+     "skill": 0.22118251504408992
+    }
+   }
+  },
+  "worst level (expected)": {
+   "next season": {
+    "Northeast": {
+     "n": 4220,
+     "skill": 0.027640209644990477
+    },
+    "Northern Plains": {
+     "n": 8350,
+     "skill": 0.1868248406943026
+    },
+    "Northwest": {
+     "n": 1440,
+     "skill": 0.24136179392963353
+    },
+    "Ohio Valley": {
+     "n": 18300,
+     "skill": 0.05381047777738823
+    },
+    "South": {
+     "n": 20820,
+     "skill": 0.08345728377811712
+    },
+    "Southeast": {
+     "n": 13990,
+     "skill": -0.010682004156024938
+    },
+    "Southwest": {
+     "n": 2200,
+     "skill": 0.1630061522720515
+    },
+    "Upper Midwest": {
+     "n": 7960,
+     "skill": 0.1476144946980853
+    },
+    "West": {
+     "n": 1140,
+     "skill": 0.23966801301883267
+    }
+   }
+  }
+ }
+}

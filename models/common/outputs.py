@@ -87,6 +87,25 @@ def future_crop_rows(season: pd.DataFrame | None = None) -> pd.DataFrame:
         piv = z.pivot_table(index=['fips', 'crop', 'year'], columns='g', values='usd').reindex(columns=range(8)).reset_index()
         piv.columns = ['fips', 'crop', 'year'] + [f'ins_{g}' for g in range(8)]
         rows = rows.merge(piv, on=['fips', 'crop', 'year'], how='left')
+    # Beta Delta: the irrigated share where it serves (else the last value, filled by build_app).
+    bd = D.OUT / 'beta_delta' / 'forecast.parquet'
+    if bd.exists():
+        b = pd.read_parquet(bd); b['irrigated_share'] = np.where(b.served.eq('model'), b.share_model, b.share_last)
+        rows = rows.merge(b[['fips', 'crop', 'year', 'irrigated_share']], on=['fips', 'crop', 'year'], how='left')
+    # Delta Epsilon: 2026's drought summary where it serves (weeks in D2+, mean DSCI, worst level); typical otherwise.
+    de = D.OUT / 'delta_epsilon' / 'forecast.parquet'
+    if de.exists():
+        e = pd.read_parquet(de)
+        e['weeks_in_d2_plus_m'] = np.where(e.served_weeks.eq('model'), e.weeks_model, np.nan); e['mean_dsci_m'] = np.where(e.served_dsci.eq('model'), e.dsci_model, np.nan); e['max_drought_severity_m'] = np.where(e.served_level.eq('model'), e.level_model, np.nan)
+        rows = rows.merge(e[['fips', 'crop', 'year', 'weeks_in_d2_plus_m', 'mean_dsci_m', 'max_drought_severity_m']], on=['fips', 'crop', 'year'], how='left')
+        for col in ('weeks_in_d2_plus', 'mean_dsci', 'max_drought_severity'):
+            rows[col] = rows[f'{col}_m'].fillna(rows[col]); rows = rows.drop(columns=[f'{col}_m'])
+    # Zeta Gamma: damaging storm reports by type where it serves (else the county mean, filled by build_app).
+    zg = D.OUT / 'zeta_gamma' / 'forecast.parquet'
+    if zg.exists():
+        z = pd.read_parquet(zg); z = z[z.served.eq('model')]
+        if len(z):
+            rows = rows.merge(z[['fips', 'crop', 'year', 'storm_0', 'storm_1', 'storm_2', 'storm_3']], on=['fips', 'crop', 'year'], how='left')
     rows = rows[rows.year.isin(FUTURE_YEARS)].copy()
     rows['status'] = 'predicted'
     return rows

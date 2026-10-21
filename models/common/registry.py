@@ -185,6 +185,8 @@ def _headline(c: Card) -> str:
     """The nearest-horizon skills in one line: 'corn +35%, soybeans +34%, …'."""
     parts = []
     for tgt, byh in c.scores.items():
+        if not byh:
+            continue
         h = '1' if '1' in byh else next(iter(byh))
         s = byh[h]
         if s.get('skill') is not None:

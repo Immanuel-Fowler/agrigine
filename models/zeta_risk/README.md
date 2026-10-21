@@ -6,7 +6,7 @@ Insurance and storm money is zero-heavy and concentrated in a few years. Models 
 |---|---|---|---|---|
 | Zeta Alpha | experimental | All of risk and loss in one model | Multi-task gradient-boosted trees with Tweedie loss across every cause and storm type | planned |
 | Zeta Beta | R1 | Insurance loss risk by cause | Two-stage gradient boosting: a classifier for any payout, then a Gamma-loss regressor for the amount | built; serves for drought (+8%), hail (+5%), freeze (+10%), price (+23%); the 10-year mean for heat, wet, wind, other |
-| Zeta Gamma | R2 | Storm frequency | Poisson rate model with shrinkage toward the regional rate | planned |
+| Zeta Gamma | R2 | Storm frequency | Poisson rate model with shrinkage toward the regional rate and a reporting trend | built; the county's own mean serves (every k > 0 and the trend are worse) |
 
 The plan for each is in [`../PLAN.md`](../PLAN.md) § 4. Each model folder holds its card (`README.md`), `notebook.ipynb`, `run.py` and `model.py`.
 

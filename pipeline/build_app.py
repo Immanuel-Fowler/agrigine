@@ -156,7 +156,10 @@ def main():
                 if f'{col}_mean' in f:
                     f[col] = f[col].fillna(f[f'{col}_mean']); f = f.drop(columns=[f'{col}_mean'])
             last = s.sort_values('year').groupby('fips')[['irrigated_share', 'yield_irrigated', 'yield_non_irrigated']].last().reset_index()
-            f = f.merge(last, on='fips', how='left')
+            f = f.merge(last, on='fips', how='left', suffixes=('', '_last'))
+            for col in ('irrigated_share', 'yield_irrigated', 'yield_non_irrigated'):
+                if f'{col}_last' in f:
+                    f[col] = f[col].fillna(f[f'{col}_last']); f = f.drop(columns=[f'{col}_last'])
             s = pd.concat([s, f], ignore_index=True)
         arr = np.stack([grid(s, col, order, sc) for _, col, sc in CROP_FIELDS])
         arr.tofile(APP / 'season' / f'{k}.bin')

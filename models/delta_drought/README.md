@@ -8,7 +8,7 @@ Drought has real memory over weeks to months. This is where short-horizon models
 | Delta Beta | D1 | Severe drought in 4 and 8 weeks | Gradient-boosted tree classifier with calibrated probabilities | built; serves both horizons: +79% / +66% vs the usual rate, onset AUC 0.93 / 0.87 |
 | Delta Gamma | D2 | Drought intensity path | Gradient-boosted tree regressors, one per horizon bucket, fading to the normal beyond 26 weeks | built; persistence serves (the model loses to "no change" out to 12 weeks, +7% at 13–26 but only +4.7% over the fade); 2026–2028 maps = last map, then the fade |
 | Delta Delta | D3 | Soil moisture and water balance | The measured fade or an AR(2) on departures from the calendar-day normal, against the normal alone | built; the fade serves: +67% soil, +28% water balance, +27% 30-day rain in the first month, nothing past 90 days; the AR(2) never beat the fade |
-| Delta Epsilon | D4 | Season drought summary | Gradient-boosted trees: Poisson loss for weeks, an ordinal classifier for severity | planned |
+| Delta Epsilon | D4 | Season drought summary | LightGBM: Poisson for weeks, L2 for DSCI, stacked binaries for the worst level, from the year's end | built, serving for 2026: weeks +22%, DSCI +15%, level +9%, P(D2+) +16% over the typical season |
 
 The plan for each is in [`../PLAN.md`](../PLAN.md) § 4. Each model folder holds its card (`README.md`), `notebook.ipynb`, `run.py` and `model.py`.
 

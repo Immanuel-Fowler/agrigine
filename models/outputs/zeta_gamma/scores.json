@@ -1,0 +1,73 @@
+{
+ "scores": {
+  "damaging reports per season": {
+   "next season": {
+    "n": 186540,
+    "mae_model": 4.711216597997346,
+    "mae_baseline": 4.711216597997346,
+    "unit": "reports per season",
+    "k": 0,
+    "year_term": false,
+    "mae_by_variant": {
+     "k=0": 4.7112,
+     "k=0+trend": 4.8394,
+     "k=2": 4.7469,
+     "k=2+trend": 4.8716,
+     "k=5": 4.8287,
+     "k=5+trend": 4.9514,
+     "k=10": 4.9786,
+     "k=10+trend": 5.103,
+     "k=20": 5.2323,
+     "k=20+trend": 5.3645,
+     "k=50": 5.6583,
+     "k=50+trend": 5.8078
+    },
+    "mean_reports": 8.14865444408706,
+    "skill": 0.0,
+    "decision": "baseline"
+   }
+  }
+ },
+ "by_region": {
+  "damaging reports per season": {
+   "next season": {
+    "Northeast": {
+     "n": 14760,
+     "skill": 0.0
+    },
+    "Northern Plains": {
+     "n": 17460,
+     "skill": 0.0
+    },
+    "Northwest": {
+     "n": 7140,
+     "skill": 0.0
+    },
+    "Ohio Valley": {
+     "n": 40020,
+     "skill": 0.0
+    },
+    "South": {
+     "n": 39420,
+     "skill": 0.0
+    },
+    "Southeast": {
+     "n": 34320,
+     "skill": 0.0
+    },
+    "Southwest": {
+     "n": 8460,
+     "skill": 0.0
+    },
+    "Upper Midwest": {
+     "n": 20460,
+     "skill": 0.0
+    },
+    "West": {
+     "n": 4500,
+     "skill": 0.0
+    }
+   }
+  }
+ }
+}
